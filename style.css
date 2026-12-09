@@ -721,3 +721,120 @@ button.mh-back {
 .mh-fact {
   color: var(--brand-primary-deep);
 }
+
+
+/* --- أول شاشة للزائر الجديد (هيرو ثابت فوق التطبيق) --- */
+.tr-landing {
+  display: none;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 28px 18px 0;
+}
+html.tr-landing-on .tr-landing {
+  display: block;
+}
+html.tr-landing-on .mh-header {
+  display: none;
+}
+.tr-hero {
+  display: block;
+}
+.tr-brand {
+  margin: 0;
+  font-family: var(--ds-font-display);
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ds-ink);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.tr-brand::before {
+  content: "";
+  flex: none;
+  width: 34px;
+  height: 34px;
+  background: url("./icon.svg") center / contain no-repeat;
+}
+.tr-fact {
+  margin: 6px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--brand-primary-deep);
+}
+.tr-line {
+  margin: 12px 0 0;
+  font-size: 15px;
+  line-height: 1.8;
+  color: var(--ds-ink);
+}
+.tr-steps {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+.tr-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--ds-ink);
+}
+.tr-num {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin-top: 1px;
+  border-radius: 999px;
+  background: var(--brand-primary-soft);
+  color: var(--brand-primary-deep);
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.tr-cta {
+  display: flex;
+  width: 100%;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  margin: 20px 0 0;
+  padding: 0 22px;
+  border-radius: 12px;
+  border: 1px solid var(--brand-primary);
+  background: var(--brand-primary);
+  color: #06222e;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.tr-cta:active {
+  background: var(--brand-primary-deep);
+  border-color: var(--brand-primary-deep);
+}
+.tr-cta:focus-visible {
+  outline: 2px solid var(--ds-ink);
+  outline-offset: 2px;
+}
+.tr-note {
+  margin: 10px 0 0;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--ds-ink-3);
+}
+@media (min-width: 768px) {
+  .tr-brand {
+    font-size: 44px;
+  }
+}
