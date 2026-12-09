@@ -41,6 +41,28 @@
                 root.classList.add(signedIn ? "tr-app" : "tr-landing-on");
             })();
         </script>
+        <script>
+            // إعدادات الاتصال بقت جوه الموقع نفسه: الزائر اللي بيفتح اللينك أول
+            // مرة يلاقي تسجيل الدخول على طول، من غير شاشة إعداد.
+            // لو الزائر عنده إعدادات محفوظة عندها أصلاً، بنحترمها ومش بنلمسها.
+            (function () {
+                var KEY = "mahammy.supabase.v1";
+                var current = null;
+                try {
+                    current = JSON.parse(localStorage.getItem(KEY) || "null");
+                } catch (e) {}
+                if (current && current.url && current.anonKey) return;
+                try {
+                    localStorage.setItem(
+                        KEY,
+                        JSON.stringify({
+                            url: "https://tcxegebyoxpshjosbxow.supabase.co",
+                            anonKey: "sb_publishable_7b88WmEYH1wFSyFRxcgADQ_qiG7ZUfW"
+                        })
+                    );
+                } catch (e) {}
+            })();
+        </script>
     </head>
     <body>
         <div class="tr-landing" id="tr-landing">
@@ -54,7 +76,7 @@
                     <li><span class="tr-num">3</span><span>سلّم الإثبات، وبعد الموافقة المبلغ يدخل محفظتك.</span></li>
                 </ol>
                 <button type="button" class="tr-cta" id="tr-cta">ابدأ الآن</button>
-                <p class="tr-note">نسخة تجريبية — الأرصدة أرقام، مفيش فلوس حقيقية.</p>
+                <p class="tr-note">الدخول مجاني — المكافأة بتدخل محفظتك بعد ما المهمة تتقبل.</p>
             </div>
         </div>
         <div id="root"></div>
