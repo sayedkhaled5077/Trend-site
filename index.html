@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="dark">
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-        <meta name="theme-color" content="#fdfcfb" />
+        <meta name="theme-color" content="#0B1220" />
         <title>تريند</title>
-        <meta name="description" content="تريند: انشر مهمة تفاعل مدفوعة، أو نفّذ مهمة واستلم أرباحك في محفظتك." />
+        <meta name="description" content="تريند: انشر حملة تفاعل مدفوعة، أو نفّذ مهمة واستلم أرباحك في محفظتك." />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
         <link
@@ -19,10 +19,15 @@
         <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
         <link rel="stylesheet" href="./style.css" />
         <script>
-            // قبل أول رسم: الزائر اللي داخل بحسابه يشوف التطبيق زي ما هو،
-            // والزائر الجديد يشوف أول شاشة (الهيرو) فوق التطبيق.
+            // قبل أول رسم: الوضع الليلي افتراضي، والزائر اللي داخل بحسابه يشوف التطبيق
+            // على طول، والزائر الجديد يشوف شاشة البداية.
             (function () {
                 var root = document.documentElement;
+                var theme = "dark";
+                try {
+                    if (localStorage.getItem("trend.theme.v1") === "light") theme = "light";
+                } catch (e) {}
+                root.setAttribute("data-theme", theme);
                 var signedIn = false;
                 try {
                     for (var i = 0; i < localStorage.length; i++) {
@@ -66,25 +71,17 @@
     </head>
     <body>
         <div class="tr-landing" id="tr-landing">
-            <div class="tr-hero">
+            <div class="tr-hero-card">
                 <h1 class="tr-brand">تريند</h1>
                 <p class="tr-fact">مهام بفلوس</p>
-                <p class="tr-line">انشر مهمة تفاعل مدفوعة، أو نفّذ مهمة واستلم أرباحك في المحفظة.</p>
-                <p class="tr-motto">ابدأ بمهمة واحدة النهاردة. الباقي بيبقى أسهل.</p>
-                <ol class="tr-steps">
-                    <li><span class="tr-num">1</span><span>سجّل حسابك بالإيميل.</span></li>
-                    <li><span class="tr-num">2</span><span>اختار مهمة من المهام المتاحة ونفّذها من حسابك.</span></li>
-                    <li><span class="tr-num">3</span><span>سلّم الإثبات، وبعد الموافقة المبلغ يدخل محفظتك.</span></li>
-                </ol>
+                <p class="tr-line">انشر حملة تفاعل مدفوعة، أو نفّذ مهمة واستلم أرباحك في المحفظة.</p>
                 <button type="button" class="tr-cta" id="tr-cta">ابدأ الآن</button>
-                <p class="tr-note">الدخول مجاني — المكافأة بتدخل محفظتك بعد ما المهمة تتقبل.</p>
             </div>
         </div>
         <div id="root"></div>
-        <script src="./app (1).js"></script>
+        <script src="./app.js"></script>
         <script>
-            // التطبيق بيكتب عنوان التاب من إعداداته كل مرة يرسم، فبنرجّعه
-            // لـ«تريند» بس.
+            // التطبيق بيكتب عنوان التاب من إعداداته كل مرة يرسم، فبنرجّعه لـ«تريند».
             (function () {
                 var titleEl = document.querySelector("title");
                 function keep() {
@@ -101,8 +98,8 @@
             })();
         </script>
         <script>
-            // الزرار يودّي الزائر على أول خانة في التطبيق، وأول ما يظهر تاب
-            // المهام (يعني دخل بحسابه) الهيرو يختفي ويرجع هيدر التطبيق.
+            // الزرار يودّي الزائر على أول خانة في التطبيق، وأول ما التطبيق يظهر
+            // (يعني دخل بحسابه) الهيرو يختفي.
             (function () {
                 var root = document.documentElement;
                 var hero = document.getElementById("tr-landing");
@@ -126,22 +123,21 @@
                     try {
                         target.focus({ preventScroll: true });
                     } catch (e) {
-                        try { target.focus(); } catch (e2) {}
+                        try {
+                            target.focus();
+                        } catch (e2) {}
                     }
                 }
 
                 cta.addEventListener("click", function () {
-                    if (document.querySelector(".mh-tabs")) {
-                        showApp();
-                    } else {
-                        focusApp();
-                    }
+                    if (document.querySelector(".tr-shell")) showApp();
+                    else focusApp();
                 });
 
                 if (window.MutationObserver) {
                     var rootEl = document.getElementById("root") || document.body;
                     var watcher = new MutationObserver(function () {
-                        if (document.querySelector(".mh-tabs")) {
+                        if (document.querySelector(".tr-shell")) {
                             showApp();
                             watcher.disconnect();
                         }
