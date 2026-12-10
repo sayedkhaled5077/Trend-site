@@ -33,10 +33,4757 @@ Request ID: ${l}`),u){let m=`
 Resources:`;for(let y of u){if(!y||typeof y!="string")throw new Error(`@supabase/auth-js: Invalid SIWE message field "resources". Every resource must be a valid string. Provided value: ${y}`);m+=`
 - ${y}`}p+=m}return`${k}
 ${p}`}var X=class extends Error{constructor({message:e,code:r,cause:n,name:s}){var i;super(e,{cause:n}),this.__isWebAuthnError=!0,this.name=(i=s??(n instanceof Error?n.name:void 0))!==null&&i!==void 0?i:"Unknown Error",this.code=r}toJSON(){return{name:this.name,message:this.message,code:this.code}}},Ir=class extends X{constructor(e,r){super({code:"ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY",cause:r,message:e}),this.name="WebAuthnUnknownError",this.originalError=r}};function Tm({error:t,options:e}){var r,n,s;let{publicKey:i}=e;if(!i)throw Error("options was missing required publicKey property");if(t.name==="AbortError"){if(e.signal instanceof AbortSignal)return new X({message:"Registration ceremony was sent an abort signal",code:"ERROR_CEREMONY_ABORTED",cause:t})}else if(t.name==="ConstraintError"){if(((r=i.authenticatorSelection)===null||r===void 0?void 0:r.requireResidentKey)===!0)return new X({message:"Discoverable credentials were required but no available authenticator supported it",code:"ERROR_AUTHENTICATOR_MISSING_DISCOVERABLE_CREDENTIAL_SUPPORT",cause:t});if(e.mediation==="conditional"&&((n=i.authenticatorSelection)===null||n===void 0?void 0:n.userVerification)==="required")return new X({message:"User verification was required during automatic registration but it could not be performed",code:"ERROR_AUTO_REGISTER_USER_VERIFICATION_FAILURE",cause:t});if(((s=i.authenticatorSelection)===null||s===void 0?void 0:s.userVerification)==="required")return new X({message:"User verification was required but no available authenticator supported it",code:"ERROR_AUTHENTICATOR_MISSING_USER_VERIFICATION_SUPPORT",cause:t})}else{if(t.name==="InvalidStateError")return new X({message:"The authenticator was previously registered",code:"ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED",cause:t});if(t.name==="NotAllowedError")return new X({message:t.message,code:"ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY",cause:t});if(t.name==="NotSupportedError")return i.pubKeyCredParams.filter(a=>a.type==="public-key").length===0?new X({message:'No entry in pubKeyCredParams was of type "public-key"',code:"ERROR_MALFORMED_PUBKEYCREDPARAMS",cause:t}):new X({message:"No available authenticator supported any of the specified pubKeyCredParams algorithms",code:"ERROR_AUTHENTICATOR_NO_SUPPORTED_PUBKEYCREDPARAMS_ALG",cause:t});if(t.name==="SecurityError"){let o=window.location.hostname;if(ic(o)){if(i.rp.id!==o)return new X({message:`The RP ID "${i.rp.id}" is invalid for this domain`,code:"ERROR_INVALID_RP_ID",cause:t})}else return new X({message:`${window.location.hostname} is an invalid domain`,code:"ERROR_INVALID_DOMAIN",cause:t})}else if(t.name==="TypeError"){if(i.user.id.byteLength<1||i.user.id.byteLength>64)return new X({message:"User ID was not between 1 and 64 characters",code:"ERROR_INVALID_USER_ID_LENGTH",cause:t})}else if(t.name==="UnknownError")return new X({message:"The authenticator was unable to process the specified options, or could not create a new credential",code:"ERROR_AUTHENTICATOR_GENERAL_ERROR",cause:t})}return new X({message:"a Non-Webauthn related error has occurred",code:"ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY",cause:t})}function Rm({error:t,options:e}){let{publicKey:r}=e;if(!r)throw Error("options was missing required publicKey property");if(t.name==="AbortError"){if(e.signal instanceof AbortSignal)return new X({message:"Authentication ceremony was sent an abort signal",code:"ERROR_CEREMONY_ABORTED",cause:t})}else{if(t.name==="NotAllowedError")return new X({message:t.message,code:"ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY",cause:t});if(t.name==="SecurityError"){let n=window.location.hostname;if(ic(n)){if(r.rpId!==n)return new X({message:`The RP ID "${r.rpId}" is invalid for this domain`,code:"ERROR_INVALID_RP_ID",cause:t})}else return new X({message:`${window.location.hostname} is an invalid domain`,code:"ERROR_INVALID_DOMAIN",cause:t})}else if(t.name==="UnknownError")return new X({message:"The authenticator was unable to process the specified options, or could not create a new assertion signature",code:"ERROR_AUTHENTICATOR_GENERAL_ERROR",cause:t})}return new X({message:"a Non-Webauthn related error has occurred",code:"ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY",cause:t})}var oc=class{createNewAbortSignal(){if(this.controller){let r=new Error("Cancelling existing WebAuthn API call for new one");r.name="AbortError",this.controller.abort(r)}let e=new AbortController;return this.controller=e,e.signal}cancelCeremony(){if(this.controller){let e=new Error("Manually cancelling existing WebAuthn API call");e.name="AbortError",this.controller.abort(e),this.controller=void 0}}},ia=new oc;function ac(t){if(!t)throw new Error("Credential creation options are required");if(typeof PublicKeyCredential<"u"&&"parseCreationOptionsFromJSON"in PublicKeyCredential&&typeof PublicKeyCredential.parseCreationOptionsFromJSON=="function")return PublicKeyCredential.parseCreationOptionsFromJSON(t);let{challenge:e,user:r,excludeCredentials:n}=t,s=br(t,["challenge","user","excludeCredentials"]),i=ir(e).buffer,o=Object.assign(Object.assign({},r),{id:ir(r.id).buffer}),a=Object.assign(Object.assign({},s),{challenge:i,user:o});if(n&&n.length>0){a.excludeCredentials=new Array(n.length);for(let l=0;l<n.length;l++){let u=n[l];a.excludeCredentials[l]=Object.assign(Object.assign({},u),{id:ir(u.id).buffer,type:u.type||"public-key",transports:u.transports})}}return a}function lc(t){if(!t)throw new Error("Credential request options are required");if(typeof PublicKeyCredential<"u"&&"parseRequestOptionsFromJSON"in PublicKeyCredential&&typeof PublicKeyCredential.parseRequestOptionsFromJSON=="function")return PublicKeyCredential.parseRequestOptionsFromJSON(t);let{challenge:e,allowCredentials:r}=t,n=br(t,["challenge","allowCredentials"]),s=ir(e).buffer,i=Object.assign(Object.assign({},n),{challenge:s});if(r&&r.length>0){i.allowCredentials=new Array(r.length);for(let o=0;o<r.length;o++){let a=r[o];i.allowCredentials[o]=Object.assign(Object.assign({},a),{id:ir(a.id).buffer,type:a.type||"public-key",transports:a.transports})}}return i}function uc(t){var e;if("toJSON"in t&&typeof t.toJSON=="function")return t.toJSON();let r=t;return{id:t.id,rawId:t.id,response:{attestationObject:It(new Uint8Array(t.response.attestationObject)),clientDataJSON:It(new Uint8Array(t.response.clientDataJSON))},type:"public-key",clientExtensionResults:t.getClientExtensionResults(),authenticatorAttachment:(e=r.authenticatorAttachment)!==null&&e!==void 0?e:void 0}}function cc(t){var e;if("toJSON"in t&&typeof t.toJSON=="function")return t.toJSON();let r=t,n=t.getClientExtensionResults(),s=t.response;return{id:t.id,rawId:t.id,response:{authenticatorData:It(new Uint8Array(s.authenticatorData)),clientDataJSON:It(new Uint8Array(s.clientDataJSON)),signature:It(new Uint8Array(s.signature)),userHandle:s.userHandle?It(new Uint8Array(s.userHandle)):void 0},type:"public-key",clientExtensionResults:n,authenticatorAttachment:(e=r.authenticatorAttachment)!==null&&e!==void 0?e:void 0}}function ic(t){return t==="localhost"||/^([a-z0-9]+(-[a-z0-9]+)*\.)+[a-z]{2,}$/i.test(t)}function ri(){var t,e;return!!(oe()&&"PublicKeyCredential"in window&&window.PublicKeyCredential&&"credentials"in navigator&&typeof((t=navigator?.credentials)===null||t===void 0?void 0:t.create)=="function"&&typeof((e=navigator?.credentials)===null||e===void 0?void 0:e.get)=="function")}async function dc(t){try{let e=await navigator.credentials.create(t);return e?e instanceof PublicKeyCredential?{data:e,error:null}:{data:null,error:new Ir("Browser returned unexpected credential type",e)}:{data:null,error:new Ir("Empty credential response",e)}}catch(e){return{data:null,error:Tm({error:e,options:t})}}}async function hc(t){try{let e=await navigator.credentials.get(t);return e?e instanceof PublicKeyCredential?{data:e,error:null}:{data:null,error:new Ir("Browser returned unexpected credential type",e)}:{data:null,error:new Ir("Empty credential response",e)}}catch(e){return{data:null,error:Rm({error:e,options:t})}}}var x0={hints:["security-key"],authenticatorSelection:{authenticatorAttachment:"cross-platform",requireResidentKey:!1,userVerification:"preferred",residentKey:"discouraged"},attestation:"direct"},C0={userVerification:"preferred",hints:["security-key"],attestation:"direct"};function na(...t){let e=s=>s!==null&&typeof s=="object"&&!Array.isArray(s),r=s=>s instanceof ArrayBuffer||ArrayBuffer.isView(s),n={};for(let s of t)if(s)for(let i in s){let o=s[i];if(o!==void 0)if(Array.isArray(o))n[i]=o;else if(r(o))n[i]=o;else if(e(o)){let a=n[i];e(a)?n[i]=na(a,o):n[i]=na(o)}else n[i]=o}return n}function A0(t,e){return na(x0,t,e||{})}function N0(t,e){return na(C0,t,e||{})}var sa=class{constructor(e){this.client=e,this.enroll=this._enroll.bind(this),this.challenge=this._challenge.bind(this),this.verify=this._verify.bind(this),this.authenticate=this._authenticate.bind(this),this.register=this._register.bind(this)}async _enroll(e){return this.client.mfa.enroll(Object.assign(Object.assign({},e),{factorType:"webauthn"}))}async _challenge({factorId:e,webauthn:r,friendlyName:n,signal:s},i){var o;try{let{data:a,error:l}=await this.client.mfa.challenge({factorId:e,webauthn:r});if(!a)return{data:null,error:l};let u=s??ia.createNewAbortSignal();if(a.webauthn.type==="create"){let{user:d}=a.webauthn.credential_options.publicKey;if(!d.name){let f=n;if(f)d.name=`${d.id}:${f}`;else{let g=(await this.client.getUser()).data.user,v=((o=g?.user_metadata)===null||o===void 0?void 0:o.name)||g?.email||g?.id||"User";d.name=`${d.id}:${v}`}}d.displayName||(d.displayName=d.name)}switch(a.webauthn.type){case"create":{let d=A0(a.webauthn.credential_options.publicKey,i?.create),{data:f,error:h}=await dc({publicKey:d,signal:u});return f?{data:{factorId:e,challengeId:a.id,webauthn:{type:a.webauthn.type,credential_response:f}},error:null}:{data:null,error:h}}case"request":{let d=N0(a.webauthn.credential_options.publicKey,i?.request),{data:f,error:h}=await hc(Object.assign(Object.assign({},a.webauthn.credential_options),{publicKey:d,signal:u}));return f?{data:{factorId:e,challengeId:a.id,webauthn:{type:a.webauthn.type,credential_response:f}},error:null}:{data:null,error:h}}}}catch(a){return C(a)?{data:null,error:a}:{data:null,error:new _e("Unexpected error in challenge",a)}}}async _verify({challengeId:e,factorId:r,webauthn:n}){return this.client.mfa.verify({factorId:r,challengeId:e,webauthn:n})}async _authenticate({factorId:e,webauthn:{rpId:r=typeof window<"u"?window.location.hostname:void 0,rpOrigins:n=typeof window<"u"?[window.location.origin]:void 0,signal:s}={}},i){if(!r)return{data:null,error:new nr("rpId is required for WebAuthn authentication")};try{if(!ri())return{data:null,error:new _e("Browser does not support WebAuthn",null)};let{data:o,error:a}=await this.challenge({factorId:e,webauthn:{rpId:r,rpOrigins:n},signal:s},{request:i});if(!o)return{data:null,error:a};let{webauthn:l}=o;return this._verify({factorId:e,challengeId:o.challengeId,webauthn:{type:l.type,rpId:r,rpOrigins:n,credential_response:l.credential_response}})}catch(o){return C(o)?{data:null,error:o}:{data:null,error:new _e("Unexpected error in authenticate",o)}}}async _register({friendlyName:e,webauthn:{rpId:r=typeof window<"u"?window.location.hostname:void 0,rpOrigins:n=typeof window<"u"?[window.location.origin]:void 0,signal:s}={}},i){if(!r)return{data:null,error:new nr("rpId is required for WebAuthn registration")};try{if(!ri())return{data:null,error:new _e("Browser does not support WebAuthn",null)};let{data:o,error:a}=await this._enroll({friendlyName:e});if(!o)return await this.client.mfa.listFactors().then(d=>{var f;return(f=d.data)===null||f===void 0?void 0:f.all.find(h=>h.factor_type==="webauthn"&&h.friendly_name===e&&h.status==="unverified")}).then(d=>d?this.client.mfa.unenroll({factorId:d?.id}):void 0),{data:null,error:a};let{data:l,error:u}=await this._challenge({factorId:o.id,friendlyName:o.friendly_name,webauthn:{rpId:r,rpOrigins:n},signal:s},{create:i});return l?this._verify({factorId:o.id,challengeId:l.challengeId,webauthn:{rpId:r,rpOrigins:n,type:l.webauthn.type,credential_response:l.webauthn.credential_response}}):{data:null,error:u}}catch(o){return C(o)?{data:null,error:o}:{data:null,error:new _e("Unexpected error in register",o)}}}};km();var P0={url:Kp,storageKey:Gp,autoRefreshToken:!0,persistSession:!0,detectSessionInUrl:!0,headers:Jp,flowType:"implicit",debug:!1,hasCustomAuthorizationHeader:!1,throwOnError:!1,lockAcquireTimeout:5e3,skipAutoInitialize:!1,experimental:{}};var On={},xm=!1,oa=class t{get jwks(){var e,r;return(r=(e=On[this.storageKey])===null||e===void 0?void 0:e.jwks)!==null&&r!==void 0?r:{keys:[]}}set jwks(e){On[this.storageKey]=Object.assign(Object.assign({},On[this.storageKey]),{jwks:e})}get jwks_cached_at(){var e,r;return(r=(e=On[this.storageKey])===null||e===void 0?void 0:e.cachedAt)!==null&&r!==void 0?r:Number.MIN_SAFE_INTEGER}set jwks_cached_at(e){On[this.storageKey]=Object.assign(Object.assign({},On[this.storageKey]),{cachedAt:e})}constructor(e){var r,n,s;this.userStorage=null,this.memoryStorage=null,this.stateChangeEmitters=new Map,this.autoRefreshTicker=null,this.autoRefreshTickTimeout=null,this.visibilityChangedCallback=null,this.refreshingDeferred=null,this.lastRefreshFailure=null,this._sessionRemovalEpoch=0,this.initializePromise=null,this._pendingInitNotifications=null,this.detectSessionInUrl=!0,this.hasCustomAuthorizationHeader=!1,this.suppressGetSessionWarning=!1,this.lock=null,this.lockAcquired=!1,this.pendingInLock=[],this.broadcastChannel=null,this.logger=console.log;let i=Object.assign(Object.assign({},P0),e);if(this.storageKey=i.storageKey,this.instanceID=(r=t.nextInstanceID[this.storageKey])!==null&&r!==void 0?r:0,t.nextInstanceID[this.storageKey]=this.instanceID+1,this.logDebugMessages=!!i.debug,typeof i.debug=="function"&&(this.logger=i.debug),this.instanceID>0&&oe()){let o=`${this._logPrefix()} Multiple GoTrueClient instances detected in the same browser context. It is not an error, but this should be avoided as it may produce undefined behavior when used concurrently under the same storage key.`;console.warn(o),this.logDebugMessages&&console.trace(o)}if(this.persistSession=i.persistSession,this.autoRefreshToken=i.autoRefreshToken,this.experimental=(n=i.experimental)!==null&&n!==void 0?n:{},this.admin=new Or({url:i.url,headers:i.headers,fetch:i.fetch,experimental:this.experimental}),this.url=i.url,this.headers=i.headers,this.fetch=Zo(i.fetch),this.detectSessionInUrl=i.detectSessionInUrl,this.flowType=i.flowType,this.hasCustomAuthorizationHeader=i.hasCustomAuthorizationHeader,this.throwOnError=i.throwOnError,this.lockAcquireTimeout=i.lockAcquireTimeout,i.lock!=null&&(this.lock=i.lock,xm||(xm=!0,console.warn(`${this._logPrefix()} The "lock" option is deprecated and will be removed in v3. The client now coordinates session refreshes without a lock, so most apps can drop the option. See https://github.com/supabase/supabase-js/blob/master/packages/core/auth-js/migrations/lockless-coordination.md`))),this.jwks||(this.jwks={keys:[]},this.jwks_cached_at=Number.MIN_SAFE_INTEGER),this.mfa={verify:this._verify.bind(this),enroll:this._enroll.bind(this),unenroll:this._unenroll.bind(this),challenge:this._challenge.bind(this),listFactors:this._listFactors.bind(this),challengeAndVerify:this._challengeAndVerify.bind(this),getAuthenticatorAssuranceLevel:this._getAuthenticatorAssuranceLevel.bind(this),webauthn:new sa(this),recoveryCodes:{getStatus:this._getRecoveryCodesStatus.bind(this),generate:this._generateRecoveryCodes.bind(this),verify:this._verifyRecoveryCode.bind(this),regenerate:this._regenerateRecoveryCodes.bind(this),unenroll:this._unenrollRecoveryCodes.bind(this)}},this.oauth={getAuthorizationDetails:this._getAuthorizationDetails.bind(this),approveAuthorization:this._approveAuthorization.bind(this),denyAuthorization:this._denyAuthorization.bind(this),listGrants:this._listOAuthGrants.bind(this),revokeGrant:this._revokeOAuthGrant.bind(this)},this.passkey={startRegistration:this._startPasskeyRegistration.bind(this),verifyRegistration:this._verifyPasskeyRegistration.bind(this),startAuthentication:this._startPasskeyAuthentication.bind(this),verifyAuthentication:this._verifyPasskeyAuthentication.bind(this),list:this._listPasskeys.bind(this),update:this._updatePasskey.bind(this),delete:this._deletePasskey.bind(this)},this.persistSession?(i.storage?this.storage=i.storage:Xo()?this.storage=globalThis.localStorage:(this.memoryStorage={},this.storage=nc(this.memoryStorage)),i.userStorage&&(this.userStorage=i.userStorage)):(this.memoryStorage={},this.storage=nc(this.memoryStorage)),oe()&&globalThis.BroadcastChannel&&this.persistSession&&this.storageKey){try{this.broadcastChannel=new globalThis.BroadcastChannel(this.storageKey)}catch(o){console.error("Failed to create a new BroadcastChannel, multi-tab state changes will not be available",o)}(s=this.broadcastChannel)===null||s===void 0||s.addEventListener("message",async o=>{this._debug("received broadcast notification from other tab or client",o),(o.data.event==="TOKEN_REFRESHED"||o.data.event==="SIGNED_IN")&&(this.lastRefreshFailure=null);try{await this._notifyAllSubscribers(o.data.event,o.data.session,!1)}catch(a){this._debug("#broadcastChannel","error",a)}})}i.skipAutoInitialize||this.initialize().catch(o=>{this._debug("#initialize()","error",o)})}isThrowOnErrorEnabled(){return this.throwOnError}_returnResult(e){if(this.throwOnError&&e&&e.error)throw e.error;return e}_logPrefix(){return`GoTrueClient@${this.storageKey}:${this.instanceID} (${qo}) ${new Date().toISOString()}`}_debug(...e){return this.logDebugMessages&&this.logger(this._logPrefix(),...e),this}async initialize(){var e;if(this.initializePromise)return await this.initializePromise;this._pendingInitNotifications=[],this.initializePromise=(async()=>this.lock!=null?await this._acquireLock(this.lockAcquireTimeout,async()=>await this._initialize()):await this._initialize())();let r=await this.initializePromise,n=(e=this._pendingInitNotifications)!==null&&e!==void 0?e:[];this._pendingInitNotifications=null;for(let s of n)await this._notifyAllSubscribers(s.event,s.session,s.broadcast);return r}async _initialize(){var e;try{let r={},n="none";if(oe()&&(r=Xu(window.location.href),this._isImplicitGrantCallback(r)?n="implicit":await this._isPKCECallback(r)&&(n="pkce")),oe()&&this.detectSessionInUrl&&n!=="none"){let{data:s,error:i}=await this._getSessionFromURL(r,n);if(i){if(this._debug("#_initialize()","error detecting session from URL",i),Zp(i)){let l=(e=i.details)===null||e===void 0?void 0:e.code;if(l==="identity_already_exists"||l==="identity_not_found"||l==="single_identity_not_deletable")return{error:i}}return{error:i}}let{session:o,redirectType:a}=s;return this._debug("#_initialize()","detected session in URL",o,"redirect type",a),await this._saveSession(o),setTimeout(async()=>{a==="recovery"?await this._notifyAllSubscribers("PASSWORD_RECOVERY",o):await this._notifyAllSubscribers("SIGNED_IN",o)},0),{error:null}}return await this._recoverAndRefresh(),{error:null}}catch(r){return C(r)?this._returnResult({error:r}):this._returnResult({error:new _e("Unexpected error during initialization",r)})}finally{await this._handleVisibilityChange(),this._debug("#_initialize()","end")}}async signInAnonymously(e){var r,n,s;try{let i=await A(this.fetch,"POST",`${this.url}/signup`,{headers:this.headers,body:{data:(n=(r=e?.options)===null||r===void 0?void 0:r.data)!==null&&n!==void 0?n:{},gotrue_meta_security:{captcha_token:(s=e?.options)===null||s===void 0?void 0:s.captchaToken}},xform:Me}),{data:o,error:a}=i;if(a||!o)return this._returnResult({data:{user:null,session:null},error:a});let l=o.session,u=o.user;return o.session&&(await this._saveSession(o.session),await this._notifyAllSubscribers("SIGNED_IN",l)),this._returnResult({data:{user:u,session:l},error:null})}catch(i){if(C(i))return this._returnResult({data:{user:null,session:null},error:i});throw i}}async signUp(e){var r,n,s;let i=null;try{let o;if("email"in e){let{email:f,password:h,options:g}=e,v=null,w=null;this.flowType==="pkce"&&([v,w,i]=await this._getCodeChallengeAndMethod()),o=await A(this.fetch,"POST",`${this.url}/signup`,{headers:this.headers,redirectTo:this._maybeAppendFlowIdToRedirect(g?.emailRedirectTo,i),body:{email:f,password:h,data:(r=g?.data)!==null&&r!==void 0?r:{},gotrue_meta_security:{captcha_token:g?.captchaToken},code_challenge:v,code_challenge_method:w},xform:Me})}else if("phone"in e){let{phone:f,password:h,options:g}=e;o=await A(this.fetch,"POST",`${this.url}/signup`,{headers:this.headers,body:{phone:f,password:h,data:(n=g?.data)!==null&&n!==void 0?n:{},channel:(s=g?.channel)!==null&&s!==void 0?s:"sms",gotrue_meta_security:{captcha_token:g?.captchaToken}},xform:Me})}else throw new Rr("You must provide either an email or phone number and a password");let{data:a,error:l}=o;if(l||!a)return await Qe(this.storage,this.storageKey,i),this._returnResult({data:{user:null,session:null},error:l});let u=a.session,d=a.user;return a.session&&(await this._saveSession(a.session),await this._notifyAllSubscribers("SIGNED_IN",u)),this._returnResult({data:{user:d,session:u},error:null})}catch(o){if(await Qe(this.storage,this.storageKey,i),C(o))return this._returnResult({data:{user:null,session:null},error:o});throw o}}async signInWithPassword(e){try{let r;if("email"in e){let{email:i,password:o,options:a}=e;r=await A(this.fetch,"POST",`${this.url}/token?grant_type=password`,{headers:this.headers,body:{email:i,password:o,gotrue_meta_security:{captcha_token:a?.captchaToken}},xform:tc})}else if("phone"in e){let{phone:i,password:o,options:a}=e;r=await A(this.fetch,"POST",`${this.url}/token?grant_type=password`,{headers:this.headers,body:{phone:i,password:o,gotrue_meta_security:{captcha_token:a?.captchaToken}},xform:tc})}else throw new Rr("You must provide either an email or phone number and a password");let{data:n,error:s}=r;if(s)return this._returnResult({data:{user:null,session:null},error:s});if(!n||!n.session||!n.user){let i=new Ot;return this._returnResult({data:{user:null,session:null},error:i})}return n.session&&(await this._saveSession(n.session),await this._notifyAllSubscribers("SIGNED_IN",n.session)),this._returnResult({data:Object.assign({user:n.user,session:n.session},n.weak_password?{weakPassword:n.weak_password}:null),error:s})}catch(r){if(C(r))return this._returnResult({data:{user:null,session:null},error:r});throw r}}async signInWithOAuth(e){var r,n,s,i;return await this._handleProviderSignIn(e.provider,{redirectTo:(r=e.options)===null||r===void 0?void 0:r.redirectTo,scopes:(n=e.options)===null||n===void 0?void 0:n.scopes,queryParams:(s=e.options)===null||s===void 0?void 0:s.queryParams,skipBrowserRedirect:(i=e.options)===null||i===void 0?void 0:i.skipBrowserRedirect})}async exchangeCodeForSession(e,r){return await this.initializePromise,this.lock!=null?this._acquireLock(this.lockAcquireTimeout,async()=>this._exchangeCodeForSession(e,r)):this._exchangeCodeForSession(e,r)}async signInWithWeb3(e){let{chain:r}=e;switch(r){case"ethereum":return await this.signInWithEthereum(e);case"solana":return await this.signInWithSolana(e);default:throw new Error(`@supabase/auth-js: Unsupported chain "${r}"`)}}async signInWithEthereum(e){var r,n,s,i,o,a,l,u,d,f,h;let g,v;if("message"in e)g=e.message,v=e.signature;else{let{chain:w,wallet:k,statement:p,options:m}=e,y;if(oe())if(typeof k=="object")y=k;else{let L=window;if("ethereum"in L&&typeof L.ethereum=="object"&&"request"in L.ethereum&&typeof L.ethereum.request=="function")y=L.ethereum;else throw new Error("@supabase/auth-js: No compatible Ethereum wallet interface on the window object (window.ethereum) detected. Make sure the user already has a wallet installed and connected for this app. Prefer passing the wallet interface object directly to signInWithWeb3({ chain: 'ethereum', wallet: resolvedUserWallet }) instead.")}else{if(typeof k!="object"||!m?.url)throw new Error("@supabase/auth-js: Both wallet and url must be specified in non-browser environments.");y=k}let _=new URL((r=m?.url)!==null&&r!==void 0?r:window.location.href),S=await y.request({method:"eth_requestAccounts"}).then(L=>L).catch(()=>{throw new Error("@supabase/auth-js: Wallet method eth_requestAccounts is missing or invalid")});if(!S||S.length===0)throw new Error("@supabase/auth-js: No accounts available. Please ensure the wallet is connected.");let T=sc(S[0]),b=(n=m?.signInWithEthereum)===null||n===void 0?void 0:n.chainId;if(!b){let L=await y.request({method:"eth_chainId"});b=Sm(L)}let x={domain:_.host,address:T,statement:p,uri:_.href,version:"1",chainId:b,nonce:(s=m?.signInWithEthereum)===null||s===void 0?void 0:s.nonce,issuedAt:(o=(i=m?.signInWithEthereum)===null||i===void 0?void 0:i.issuedAt)!==null&&o!==void 0?o:new Date,expirationTime:(a=m?.signInWithEthereum)===null||a===void 0?void 0:a.expirationTime,notBefore:(l=m?.signInWithEthereum)===null||l===void 0?void 0:l.notBefore,requestId:(u=m?.signInWithEthereum)===null||u===void 0?void 0:u.requestId,resources:(d=m?.signInWithEthereum)===null||d===void 0?void 0:d.resources};g=Em(x),v=await y.request({method:"personal_sign",params:[bm(g),T]})}try{let{data:w,error:k}=await A(this.fetch,"POST",`${this.url}/token?grant_type=web3`,{headers:this.headers,body:Object.assign({chain:"ethereum",message:g,signature:v},!((f=e.options)===null||f===void 0)&&f.captchaToken?{gotrue_meta_security:{captcha_token:(h=e.options)===null||h===void 0?void 0:h.captchaToken}}:null),xform:Me});if(k)throw k;if(!w||!w.session||!w.user){let p=new Ot;return this._returnResult({data:{user:null,session:null},error:p})}return w.session&&(await this._saveSession(w.session),await this._notifyAllSubscribers("SIGNED_IN",w.session)),this._returnResult({data:Object.assign({},w),error:k})}catch(w){if(C(w))return this._returnResult({data:{user:null,session:null},error:w});throw w}}async signInWithSolana(e){var r,n,s,i,o,a,l,u,d,f,h,g;let v,w;if("message"in e)v=e.message,w=e.signature;else{let{chain:k,wallet:p,statement:m,options:y}=e,_;if(oe())if(typeof p=="object")_=p;else{let T=window;if("solana"in T&&typeof T.solana=="object"&&("signIn"in T.solana&&typeof T.solana.signIn=="function"||"signMessage"in T.solana&&typeof T.solana.signMessage=="function"))_=T.solana;else throw new Error("@supabase/auth-js: No compatible Solana wallet interface on the window object (window.solana) detected. Make sure the user already has a wallet installed and connected for this app. Prefer passing the wallet interface object directly to signInWithWeb3({ chain: 'solana', wallet: resolvedUserWallet }) instead.")}else{if(typeof p!="object"||!y?.url)throw new Error("@supabase/auth-js: Both wallet and url must be specified in non-browser environments.");_=p}let S=new URL((r=y?.url)!==null&&r!==void 0?r:window.location.href);if("signIn"in _&&_.signIn){let T=await _.signIn(Object.assign(Object.assign(Object.assign({issuedAt:new Date().toISOString()},y?.signInWithSolana),{version:"1",domain:S.host,uri:S.href}),m?{statement:m}:null)),b;if(Array.isArray(T)&&T[0]&&typeof T[0]=="object")b=T[0];else if(T&&typeof T=="object"&&"signedMessage"in T&&"signature"in T)b=T;else throw new Error("@supabase/auth-js: Wallet method signIn() returned unrecognized value");if("signedMessage"in b&&"signature"in b&&(typeof b.signedMessage=="string"||b.signedMessage instanceof Uint8Array)&&b.signature instanceof Uint8Array)v=typeof b.signedMessage=="string"?b.signedMessage:new TextDecoder().decode(b.signedMessage),w=b.signature;else throw new Error("@supabase/auth-js: Wallet method signIn() API returned object without signedMessage and signature fields")}else{if(!("signMessage"in _)||typeof _.signMessage!="function"||!("publicKey"in _)||typeof _!="object"||!_.publicKey||!("toBase58"in _.publicKey)||typeof _.publicKey.toBase58!="function")throw new Error("@supabase/auth-js: Wallet does not have a compatible signMessage() and publicKey.toBase58() API");v=[`${S.host} wants you to sign in with your Solana account:`,_.publicKey.toBase58(),...m?["",m,""]:[""],"Version: 1",`URI: ${S.href}`,`Issued At: ${(s=(n=y?.signInWithSolana)===null||n===void 0?void 0:n.issuedAt)!==null&&s!==void 0?s:new Date().toISOString()}`,...!((i=y?.signInWithSolana)===null||i===void 0)&&i.notBefore?[`Not Before: ${y.signInWithSolana.notBefore}`]:[],...!((o=y?.signInWithSolana)===null||o===void 0)&&o.expirationTime?[`Expiration Time: ${y.signInWithSolana.expirationTime}`]:[],...!((a=y?.signInWithSolana)===null||a===void 0)&&a.chainId?[`Chain ID: ${y.signInWithSolana.chainId}`]:[],...!((l=y?.signInWithSolana)===null||l===void 0)&&l.nonce?[`Nonce: ${y.signInWithSolana.nonce}`]:[],...!((u=y?.signInWithSolana)===null||u===void 0)&&u.requestId?[`Request ID: ${y.signInWithSolana.requestId}`]:[],...!((f=(d=y?.signInWithSolana)===null||d===void 0?void 0:d.resources)===null||f===void 0)&&f.length?["Resources:",...y.signInWithSolana.resources.map(b=>`- ${b}`)]:[]].join(`
-`);let T=await _.signMessage(new TextEncoder().encode(v),"utf8");if(!T||!(T instanceof Uint8Array))throw new Error("@supabase/auth-js: Wallet signMessage() API returned an recognized value");w=T}}try{let{data:k,error:p}=await A(this.fetch,"POST",`${this.url}/token?grant_type=web3`,{headers:this.headers,body:Object.assign({chain:"solana",message:v,signature:It(w)},!((h=e.options)===null||h===void 0)&&h.captchaToken?{gotrue_meta_security:{captcha_token:(g=e.options)===null||g===void 0?void 0:g.captchaToken}}:null),xform:Me});if(p)throw p;if(!k||!k.session||!k.user){let m=new Ot;return this._returnResult({data:{user:null,session:null},error:m})}return k.session&&(await this._saveSession(k.session),await this._notifyAllSubscribers("SIGNED_IN",k.session)),this._returnResult({data:Object.assign({},k),error:p})}catch(k){if(C(k))return this._returnResult({data:{user:null,session:null},error:k});throw k}}async _exchangeCodeForSession(e,r){let n=r?.flowId!=null,s=n?ti(r?.flowId):oe()?ti(Xu(window.location.href)[Pt]):null;n&&!s&&this._debug("#_exchangeCodeForSession()","provided flowId is not a valid flow id",r?.flowId);let{verifier:i,flowId:o}=n&&!s?{verifier:null,flowId:null}:await um(this.storage,this.storageKey,s),[a,l]=(i??"").split("/");try{if(!a&&this.flowType==="pkce")throw new Jo;let{data:u,error:d}=await A(this.fetch,"POST",`${this.url}/token?grant_type=pkce`,{headers:this.headers,body:{auth_code:e,code_verifier:a},xform:Me});if(await Qe(this.storage,this.storageKey,o),d)throw d;if(!u||!u.session||!u.user){let f=new Ot;return this._returnResult({data:{user:null,session:null,redirectType:null},error:f})}return u.session&&(await this._saveSession(u.session),await this._notifyAllSubscribers(l==="recovery"?"PASSWORD_RECOVERY":"SIGNED_IN",u.session)),this._returnResult({data:Object.assign(Object.assign({},u),{redirectType:l??null}),error:d})}catch(u){if(await Qe(this.storage,this.storageKey,o),C(u))return this._returnResult({data:{user:null,session:null,redirectType:null},error:u});throw u}}async signInWithIdToken(e){try{let{options:r,provider:n,token:s,access_token:i,nonce:o}=e,a=await A(this.fetch,"POST",`${this.url}/token?grant_type=id_token`,{headers:this.headers,body:{provider:n,id_token:s,access_token:i,nonce:o,gotrue_meta_security:{captcha_token:r?.captchaToken}},xform:Me}),{data:l,error:u}=a;if(u)return this._returnResult({data:{user:null,session:null},error:u});if(!l||!l.session||!l.user){let d=new Ot;return this._returnResult({data:{user:null,session:null},error:d})}return l.session&&(await this._saveSession(l.session),await this._notifyAllSubscribers("SIGNED_IN",l.session)),this._returnResult({data:l,error:u})}catch(r){if(C(r))return this._returnResult({data:{user:null,session:null},error:r});throw r}}async signInWithOtp(e){var r,n,s,i,o;let a=null;try{if("email"in e){let{email:l,options:u}=e,d=null,f=null;this.flowType==="pkce"&&([d,f,a]=await this._getCodeChallengeAndMethod());let{error:h}=await A(this.fetch,"POST",`${this.url}/otp`,{headers:this.headers,body:{email:l,data:(r=u?.data)!==null&&r!==void 0?r:{},create_user:(n=u?.shouldCreateUser)!==null&&n!==void 0?n:!0,gotrue_meta_security:{captcha_token:u?.captchaToken},code_challenge:d,code_challenge_method:f},redirectTo:this._maybeAppendFlowIdToRedirect(u?.emailRedirectTo,a)});return this._returnResult({data:{user:null,session:null},error:h})}if("phone"in e){let{phone:l,options:u}=e,{data:d,error:f}=await A(this.fetch,"POST",`${this.url}/otp`,{headers:this.headers,body:{phone:l,data:(s=u?.data)!==null&&s!==void 0?s:{},create_user:(i=u?.shouldCreateUser)!==null&&i!==void 0?i:!0,gotrue_meta_security:{captcha_token:u?.captchaToken},channel:(o=u?.channel)!==null&&o!==void 0?o:"sms"}});return this._returnResult({data:{user:null,session:null,messageId:d?.message_id},error:f})}throw new Rr("You must provide either an email or phone number.")}catch(l){if(await Qe(this.storage,this.storageKey,a),C(l))return this._returnResult({data:{user:null,session:null},error:l});throw l}}async verifyOtp(e){var r,n;try{let s,i;"options"in e&&(s=(r=e.options)===null||r===void 0?void 0:r.redirectTo,i=(n=e.options)===null||n===void 0?void 0:n.captchaToken);let{data:o,error:a}=await A(this.fetch,"POST",`${this.url}/verify`,{headers:this.headers,body:Object.assign(Object.assign({},e),{gotrue_meta_security:{captcha_token:i}}),redirectTo:s,xform:Me});if(a)throw a;if(!o)throw new Error("An error occurred on token verification.");let l=o.session,u=o.user;return l?.access_token&&(await this._saveSession(l),await this._notifyAllSubscribers(e.type=="recovery"?"PASSWORD_RECOVERY":"SIGNED_IN",l)),this._returnResult({data:{user:u,session:l},error:null})}catch(s){if(C(s))return this._returnResult({data:{user:null,session:null},error:s});throw s}}async signInWithSSO(e){var r,n,s,i;let o=null;try{let a=null,l=null;this.flowType==="pkce"&&([a,l,o]=await this._getCodeChallengeAndMethod());let u=await A(this.fetch,"POST",`${this.url}/sso`,{body:Object.assign(Object.assign(Object.assign(Object.assign(Object.assign({},"providerId"in e?{provider_id:e.providerId}:null),"domain"in e?{domain:e.domain}:null),{redirect_to:this._maybeAppendFlowIdToRedirect((r=e.options)===null||r===void 0?void 0:r.redirectTo,o)}),!((n=e?.options)===null||n===void 0)&&n.captchaToken?{gotrue_meta_security:{captcha_token:e.options.captchaToken}}:null),{skip_http_redirect:!0,code_challenge:a,code_challenge_method:l}),headers:this.headers,xform:wm});return!((s=u.data)===null||s===void 0)&&s.url&&oe()&&!(!((i=e.options)===null||i===void 0)&&i.skipBrowserRedirect)&&window.location.assign(u.data.url),this._returnResult(u)}catch(a){if(await Qe(this.storage,this.storageKey,o),C(a))return this._returnResult({data:null,error:a});throw a}}async reauthenticate(){return await this.initializePromise,this.lock!=null?await this._acquireLock(this.lockAcquireTimeout,async()=>await this._reauthenticate()):await this._reauthenticate()}async _reauthenticate(){try{return await this._useSession(async e=>{let{data:{session:r},error:n}=e;if(n)throw n;if(!r)throw new te;let{error:s}=await A(this.fetch,"GET",`${this.url}/reauthenticate`,{headers:this.headers,jwt:r.access_token});return this._returnResult({data:{user:null,session:null},error:s})})}catch(e){if(C(e))return this._returnResult({data:{user:null,session:null},error:e});throw e}}async resend(e){let r=null;try{let n=`${this.url}/resend`;if("email"in e){let{email:s,type:i,options:o}=e,a=null,l=null;this.flowType==="pkce"&&([a,l,r]=await this._getCodeChallengeAndMethod());let{error:u}=await A(this.fetch,"POST",n,{headers:this.headers,body:{email:s,type:i,gotrue_meta_security:{captcha_token:o?.captchaToken},code_challenge:a,code_challenge_method:l},redirectTo:this._maybeAppendFlowIdToRedirect(o?.emailRedirectTo,r)});return u&&await Qe(this.storage,this.storageKey,r),this._returnResult({data:{user:null,session:null},error:u})}else if("phone"in e){let{phone:s,type:i,options:o}=e,{data:a,error:l}=await A(this.fetch,"POST",n,{headers:this.headers,body:{phone:s,type:i,gotrue_meta_security:{captcha_token:o?.captchaToken}}});return this._returnResult({data:{user:null,session:null,messageId:a?.message_id},error:l})}throw new Rr("You must provide either an email or phone number and a type")}catch(n){if(await Qe(this.storage,this.storageKey,r),C(n))return this._returnResult({data:{user:null,session:null},error:n});throw n}}async getSession(){return await this.initializePromise,this.lock!=null?await this._acquireLock(this.lockAcquireTimeout,async()=>this._useSession(async e=>e)):await this._useSession(async e=>e)}async _acquireLock(e,r){this._debug("#_acquireLock","begin",e);try{if(this.lockAcquired){let n=this.pendingInLock.length?this.pendingInLock[this.pendingInLock.length-1]:Promise.resolve(),s=(async()=>(await n,await r()))();return this.pendingInLock.push((async()=>{try{await s}catch{}})()),s}return await this.lock(`lock:${this.storageKey}`,e,async()=>{this._debug("#_acquireLock","lock acquired for storage key",this.storageKey);try{this.lockAcquired=!0;let n=r();for(this.pendingInLock.push((async()=>{try{await n}catch{}})()),await n;this.pendingInLock.length;){let s=[...this.pendingInLock];await Promise.all(s),this.pendingInLock.splice(0,s.length)}return await n}finally{this._debug("#_acquireLock","lock released for storage key",this.storageKey),this.lockAcquired=!1}})}finally{this._debug("#_acquireLock","end")}}async _useSession(e){this._debug("#_useSession","begin");try{let r=await this.__loadSession();return await e(r)}finally{this._debug("#_useSession","end")}}async __loadSession(){this._debug("#__loadSession()","begin"),this.lock!=null&&!this.lockAcquired&&this._debug("#__loadSession()","used outside of an acquired lock!",new Error().stack);try{let e=null,r=await pe(this.storage,this.storageKey);if(this._debug("#getSession()","session from storage",r),r!==null&&(this._isValidSession(r)?e=r:(this._debug("#getSession()","session from storage is not valid"),await this._removeSession())),!e)return{data:{session:null},error:null};let n=e.expires_at?e.expires_at*1e3-Date.now()<Ko:!1;if(this._debug("#__loadSession()",`session has${n?"":" not"} expired`,"expires_at",e.expires_at),!n)return{data:{session:await this._hydrateSessionUser(e)},error:null};let{data:s,error:i}=await this._callRefreshToken(e.refresh_token);if(i){let o=await pe(this.storage,this.storageKey);return o&&this._isValidSession(o)&&o.expires_at&&o.expires_at*1e3>Date.now()?this._returnResult({data:{session:await this._hydrateSessionUser(o)},error:null}):this._returnResult({data:{session:null},error:i})}return this._returnResult({data:{session:s},error:null})}finally{this._debug("#__loadSession()","end")}}async _hydrateSessionUser(e){if(this.userStorage){let r=await pe(this.userStorage,this.storageKey+"-user");e.user=r?.user?r.user:ea()}if(this.storage.isServer&&e.user&&!e.user.__isUserNotAvailableProxy){let r={value:this.suppressGetSessionWarning};e.user=gm(e.user,r),r.value&&(this.suppressGetSessionWarning=!0)}return e}async getUser(e){if(e)return await this._getUser(e);await this.initializePromise;let r;return this.lock!=null?r=await this._acquireLock(this.lockAcquireTimeout,async()=>await this._getUser()):r=await this._getUser(),r.data.user&&(this.suppressGetSessionWarning=!0),r}async _getUser(e){try{return e?await A(this.fetch,"GET",`${this.url}/user`,{headers:this.headers,jwt:e,xform:jt}):await this._useSession(async r=>{var n,s,i;let{data:o,error:a}=r;if(a)throw a;return!(!((n=o.session)===null||n===void 0)&&n.access_token)&&!this.hasCustomAuthorizationHeader?{data:{user:null},error:new te}:await A(this.fetch,"GET",`${this.url}/user`,{headers:this.headers,jwt:(i=(s=o.session)===null||s===void 0?void 0:s.access_token)!==null&&i!==void 0?i:void 0,xform:jt})})}catch(r){if(C(r))return Ys(r)&&await this._removeSession(),this._returnResult({data:{user:null},error:r});throw r}}async updateUser(e,r={}){return await this.initializePromise,this.lock!=null?await this._acquireLock(this.lockAcquireTimeout,async()=>await this._updateUser(e,r)):await this._updateUser(e,r)}async _updateUser(e,r={}){let n=null;try{return await this._useSession(async s=>{let{data:i,error:o}=s;if(o)throw o;if(!i.session)throw new te;let a=i.session,l=null,u=null;this.flowType==="pkce"&&e.email!=null&&([l,u,n]=await this._getCodeChallengeAndMethod());let{data:d,error:f}=await A(this.fetch,"PUT",`${this.url}/user`,{headers:this.headers,redirectTo:this._maybeAppendFlowIdToRedirect(r?.emailRedirectTo,n),body:Object.assign(Object.assign({},e),{code_challenge:l,code_challenge_method:u}),jwt:a.access_token,xform:jt});if(f)throw f;return a.user=d.user,await this._saveSession(a),await this._notifyAllSubscribers("USER_UPDATED",a),this._returnResult({data:{user:a.user},error:null})})}catch(s){if(await Qe(this.storage,this.storageKey,n),C(s))return this._returnResult({data:{user:null},error:s});throw s}}async setSession(e){return await this.initializePromise,this.lock!=null?await this._acquireLock(this.lockAcquireTimeout,async()=>await this._setSession(e)):await this._setSession(e)}async _setSession(e){try{if(!e.access_token||!e.refresh_token)throw new te;let r=Date.now()/1e3,n=r,s=!0,i=null,{payload:o}=ei(e.access_token);if(o.exp&&(n=o.exp,s=n<=r),s){let{data:a,error:l}=await this._callRefreshToken(e.refresh_token);if(l)return this._returnResult({data:{user:null,session:null},error:l});if(!a)return{data:{user:null,session:null},error:null};i=a}else{let{data:a,error:l}=await this._getUser(e.access_token);if(l)return this._returnResult({data:{user:null,session:null},error:l});i={access_token:e.access_token,refresh_token:e.refresh_token,user:a.user,token_type:"bearer",expires_in:n-r,expires_at:n},await this._saveSession(i),await this._notifyAllSubscribers("SIGNED_IN",i)}return this._returnResult({data:{user:i.user,session:i},error:null})}catch(r){if(C(r))return this._returnResult({data:{session:null,user:null},error:r});throw r}}async refreshSession(e){return await this.initializePromise,this.lock!=null?await this._acquireLock(this.lockAcquireTimeout,async()=>await this._refreshSession(e)):await this._refreshSession(e)}async _refreshSession(e){try{return await this._useSession(async r=>{var n;if(!e){let{data:o,error:a}=r;if(a)throw a;e=(n=o.session)!==null&&n!==void 0?n:void 0}if(!e?.refresh_token)throw new te;let{data:s,error:i}=await this._callRefreshToken(e.refresh_token);return i?this._returnResult({data:{user:null,session:null},error:i}):s?this._returnResult({data:{user:s.user,session:s},error:null}):this._returnResult({data:{user:null,session:null},error:null})})}catch(r){if(C(r))return this._returnResult({data:{user:null,session:null},error:r});throw r}}async _getSessionFromURL(e,r){var n;try{if(!oe())throw new xr("No browser detected.");if(e.error||e.error_description||e.error_code)throw new xr(e.error_description||"Error in URL with unspecified error_description",{error:e.error||"unspecified_error",code:e.error_code||"unspecified_code"});switch(r){case"implicit":if(this.flowType==="pkce")throw new Gs("Not a valid PKCE flow url.");break;case"pkce":if(this.flowType==="implicit")throw new xr("Not a valid implicit grant flow url.");break;default:}if(r==="pkce"){if(this._debug("#_initialize()","begin","is PKCE flow",!0),!e.code)throw new Gs("No code detected.");let{data:y,error:_}=await this._exchangeCodeForSession(e.code,{flowId:e[Pt]});if(_)throw _;let S=new URL(window.location.href);return S.searchParams.delete("code"),S.searchParams.delete(Pt),window.history.replaceState(window.history.state,"",S.toString()),{data:{session:y.session,redirectType:(n=y.redirectType)!==null&&n!==void 0?n:null},error:null}}let{provider_token:s,provider_refresh_token:i,access_token:o,refresh_token:a,expires_in:l,expires_at:u,token_type:d}=e;if(!o||!l||!a||!d)throw new xr("No session defined in URL");let f=Math.round(Date.now()/1e3),h=parseInt(l),g=f+h;u&&(g=parseInt(u));let v=g-f;v*1e3<=gt&&console.warn(`@supabase/gotrue-js: Session as retrieved from URL expires in ${v}s, should have been closer to ${h}s`);let w=g-h;f-w>=120?console.warn("@supabase/gotrue-js: Session as retrieved from URL was issued over 120s ago, URL could be stale",w,g,f):f-w<0&&console.warn("@supabase/gotrue-js: Session as retrieved from URL was issued in the future? Check the device clock for skew",w,g,f);let{data:k,error:p}=await this._getUser(o);if(p)throw p;let m={provider_token:s,provider_refresh_token:i,access_token:o,expires_in:h,expires_at:g,refresh_token:a,token_type:d,user:k.user};return window.location.hash="",this._debug("#_getSessionFromURL()","clearing window.location.hash"),this._returnResult({data:{session:m,redirectType:e.type},error:null})}catch(s){if(C(s))return this._returnResult({data:{session:null,redirectType:null},error:s});throw s}}_isImplicitGrantCallback(e){return typeof this.detectSessionInUrl=="function"?this.detectSessionInUrl(new URL(window.location.href),e):!!(e.access_token||e.error||e.error_description||e.error_code)}async _isPKCECallback(e){if(!e.code)return!1;let r=ti(e[Pt]);return r&&await pe(this.storage,Nr(this.storageKey,r))?!0:!!await pe(this.storage,`${this.storageKey}-code-verifier`)}async signOut(e={scope:"global"}){return await this.initializePromise,this.lock!=null?await this._acquireLock(this.lockAcquireTimeout,async()=>await this._signOut(e)):await this._signOut(e)}async _signOut({scope:e="global"}={}){return await this._useSession(async r=>{var n;let s=async()=>{await this._removeSession()},{data:i,error:o}=r;if(o&&!Ys(o))return e==="local"&&Nn(o)&&await s(),this._returnResult({error:o});let a=(n=i.session)===null||n===void 0?void 0:n.access_token,l=null,u=d=>{if(l)throw l.thrown;return d};if(e==="local")try{await s()}catch(d){l={thrown:d}}if(a){let{error:d}=await this.admin.signOut(a,e);if(d&&!(Ju(d)&&(d.status===404||d.status===401||d.status===403)||Ys(d)))return u(this._returnResult({error:d}))}return e==="global"&&await s(),u(this._returnResult({error:null}))})}onAuthStateChange(e){let r=sm(),n={id:r,callback:e,unsubscribe:()=>{this._debug("#unsubscribe()","state change callback with id removed",r),this.stateChangeEmitters.delete(r)}};return this._debug("#onAuthStateChange()","registered callback with id",r),this.stateChangeEmitters.set(r,n),(async()=>(await this.initializePromise,this.lock!=null?await this._acquireLock(this.lockAcquireTimeout,async()=>{this._emitInitialSession(r)}):await this._emitInitialSession(r)))(),{data:{subscription:n}}}async _emitInitialSession(e){return await this._useSession(async r=>{var n,s;try{let{data:{session:i},error:o}=r;if(o)throw o;await((n=this.stateChangeEmitters.get(e))===null||n===void 0?void 0:n.callback("INITIAL_SESSION",i)),this._debug("INITIAL_SESSION","callback id",e,"session",i)}catch(i){if(await((s=this.stateChangeEmitters.get(e))===null||s===void 0?void 0:s.callback("INITIAL_SESSION",null)),this._debug("INITIAL_SESSION","callback id",e,"error",i),Qu(i))return;Ys(i)||Nn(i)||Ju(i)&&(i.code==="refresh_token_not_found"||i.code==="refresh_token_already_used"||i.code==="session_expired")?console.warn(i):console.error(i)}})}async resetPasswordForEmail(e,r={}){let n=null,s=null,i=null;this.flowType==="pkce"&&([n,s,i]=await this._getCodeChallengeAndMethod(!0));try{return await A(this.fetch,"POST",`${this.url}/recover`,{body:{email:e,code_challenge:n,code_challenge_method:s,gotrue_meta_security:{captcha_token:r.captchaToken}},headers:this.headers,redirectTo:this._maybeAppendFlowIdToRedirect(r.redirectTo,i)})}catch(o){if(await Qe(this.storage,this.storageKey,i),C(o))return this._returnResult({data:null,error:o});throw o}}async getUserIdentities(){var e;try{let{data:r,error:n}=await this.getUser();if(n)throw n;return this._returnResult({data:{identities:(e=r.user.identities)!==null&&e!==void 0?e:[]},error:null})}catch(r){if(C(r))return this._returnResult({data:null,error:r});throw r}}async linkIdentity(e){return"token"in e?this.linkIdentityIdToken(e):this.linkIdentityOAuth(e)}async linkIdentityOAuth(e){var r;let n=null;try{let{data:s,error:i}=await this._useSession(async o=>{var a,l,u,d,f;let{data:h,error:g}=o;if(g)throw g;let{url:v,flowId:w}=await this._getUrlForProvider(`${this.url}/user/identities/authorize`,e.provider,{redirectTo:(a=e.options)===null||a===void 0?void 0:a.redirectTo,scopes:(l=e.options)===null||l===void 0?void 0:l.scopes,queryParams:(u=e.options)===null||u===void 0?void 0:u.queryParams,skipBrowserRedirect:!0});return n=w,await A(this.fetch,"GET",v,{headers:this.headers,jwt:(f=(d=h.session)===null||d===void 0?void 0:d.access_token)!==null&&f!==void 0?f:void 0})});if(i)throw i;return oe()&&!(!((r=e.options)===null||r===void 0)&&r.skipBrowserRedirect)&&window.location.assign(s?.url),this._returnResult({data:{provider:e.provider,url:s?.url,flowId:n},error:null})}catch(s){if(C(s))return this._returnResult({data:{provider:e.provider,url:null,flowId:n},error:s});throw s}}async linkIdentityIdToken(e){return await this._useSession(async r=>{var n;try{let{error:s,data:{session:i}}=r;if(s)throw s;let{options:o,provider:a,token:l,access_token:u,nonce:d}=e,f=await A(this.fetch,"POST",`${this.url}/token?grant_type=id_token`,{headers:this.headers,jwt:(n=i?.access_token)!==null&&n!==void 0?n:void 0,body:{provider:a,id_token:l,access_token:u,nonce:d,link_identity:!0,gotrue_meta_security:{captcha_token:o?.captchaToken}},xform:Me}),{data:h,error:g}=f;return g?this._returnResult({data:{user:null,session:null},error:g}):!h||!h.session||!h.user?this._returnResult({data:{user:null,session:null},error:new Ot}):(h.session&&(await this._saveSession(h.session),await this._notifyAllSubscribers("USER_UPDATED",h.session)),this._returnResult({data:h,error:g}))}catch(s){if(await Qe(this.storage,this.storageKey,null),C(s))return this._returnResult({data:{user:null,session:null},error:s});throw s}})}async unlinkIdentity(e){try{return await this._useSession(async r=>{var n,s;let{data:i,error:o}=r;if(o)throw o;return await A(this.fetch,"DELETE",`${this.url}/user/identities/${e.identity_id}`,{headers:this.headers,jwt:(s=(n=i.session)===null||n===void 0?void 0:n.access_token)!==null&&s!==void 0?s:void 0})})}catch(r){if(C(r))return this._returnResult({data:null,error:r});throw r}}async _refreshAccessToken(e){let r="#_refreshAccessToken()";this._debug(r,"begin");try{let n=Date.now();return await am(async s=>(s>0&&await om(200*Math.pow(2,s-1)),this._debug(r,"refreshing attempt",s),await A(this.fetch,"POST",`${this.url}/token?grant_type=refresh_token`,{body:{refresh_token:e},headers:this.headers,xform:Me})),(s,i)=>{let o=200*Math.pow(2,s);return i&&Nn(i)&&Date.now()+o-n<gt})}catch(n){if(this._debug(r,"error",n),C(n))return this._returnResult({data:{session:null,user:null},error:n});throw n}finally{this._debug(r,"end")}}_isValidSession(e){return typeof e=="object"&&e!==null&&"access_token"in e&&"refresh_token"in e&&"expires_at"in e}async _handleProviderSignIn(e,r){let{url:n,flowId:s}=await this._getUrlForProvider(`${this.url}/authorize`,e,{redirectTo:r.redirectTo,scopes:r.scopes,queryParams:r.queryParams});return this._debug("#_handleProviderSignIn()","provider",e,"options",r,"url",n),oe()&&!r.skipBrowserRedirect&&window.location.assign(n),{data:{provider:e,url:n,flowId:s},error:null}}async _recoverAndRefresh(){var e,r;let n="#_recoverAndRefresh()";this._debug(n,"begin");try{let s=await pe(this.storage,this.storageKey);if(s&&this.userStorage){let o=await pe(this.userStorage,this.storageKey+"-user");!this.storage.isServer&&Object.is(this.storage,this.userStorage)&&!o&&(o={user:s.user},await yt(this.userStorage,this.storageKey+"-user",o)),s.user=(e=o?.user)!==null&&e!==void 0?e:ea()}else if(s&&!s.user&&!s.user){let o=await pe(this.storage,this.storageKey+"-user");o&&o?.user?(s.user=o.user,await Re(this.storage,this.storageKey+"-user"),await yt(this.storage,this.storageKey,s)):s.user=ea()}if(this._debug(n,"session from storage",s),!this._isValidSession(s)){this._debug(n,"session is not valid"),s!==null&&await this._removeSession();return}let i=((r=s.expires_at)!==null&&r!==void 0?r:1/0)*1e3-Date.now()<Ko;if(this._debug(n,`session has${i?"":" not"} expired with margin of ${Ko}s`),i){if(this.autoRefreshToken&&s.refresh_token){let{error:o}=await this._callRefreshToken(s.refresh_token);o&&(Qu(o)?this._debug(n,"refresh discarded by commit guard",o):this._debug(n,"refresh failed",o))}}else if(s.user&&s.user.__isUserNotAvailableProxy===!0)try{let{data:o,error:a}=await this._getUser(s.access_token);!a&&o?.user?(s.user=o.user,await this._saveSession(s),await this._notifyAllSubscribers("SIGNED_IN",s)):this._debug(n,"could not get user data, skipping SIGNED_IN notification")}catch(o){console.error("Error getting user data:",o),this._debug(n,"error getting user data, skipping SIGNED_IN notification",o)}else await this._notifyAllSubscribers("SIGNED_IN",s)}catch(s){this._debug(n,"error",s),Nn(s)?console.warn(s):console.error(s);return}finally{this._debug(n,"end")}}async _callRefreshToken(e){var r,n;if(!e)throw new te;if(this.refreshingDeferred)return this.refreshingDeferred.promise;if(this.lastRefreshFailure&&this.lastRefreshFailure.refreshToken===e&&Date.now()<this.lastRefreshFailure.expiresAt)return this._debug("#_callRefreshToken()","returning cached failure (cooldown active)"),this.lastRefreshFailure.result;let s="#_callRefreshToken()";this._debug(s,"begin");try{this.refreshingDeferred=new Xs,this.refreshingDeferred.promise.then(void 0,()=>{});let i=await pe(this.storage,this.storageKey),{data:o,error:a}=await this._refreshAccessToken(e);if(a)throw a;if(!o.session)throw new te;let l=await pe(this.storage,this.storageKey);if(i!==null&&(l===null||l.refresh_token!==i.refresh_token)){this._debug(s,"commit guard: storage changed since refresh started, discarding rotated tokens",{startedWith:"present",nowHolds:l?"replaced":"cleared"});let h={data:null,error:new Js};return this.refreshingDeferred.resolve(h),h}let d=this._sessionRemovalEpoch;if(await this._saveSession(o.session),this._sessionRemovalEpoch!==d){this._debug(s,"commit guard (post-save): _removeSession ran during _saveSession, undoing write"),await Re(this.storage,this.storageKey),this.userStorage&&await Re(this.userStorage,this.storageKey+"-user");let h={data:null,error:new Js};return this.refreshingDeferred.resolve(h),h}await this._notifyAllSubscribers("TOKEN_REFRESHED",o.session);let f={data:o.session,error:null};return this.lastRefreshFailure=null,this.refreshingDeferred.resolve(f),f}catch(i){if(this._debug(s,"error",i),C(i)){let o={data:null,error:i};if(!Nn(i)){let a=await pe(this.storage,this.storageKey);!!(a?.expires_at&&a.expires_at*1e3>Date.now())?this._debug(s,"proactive refresh failed, access token still valid \u2014 preserving session"):await this._removeSession()}return this.lastRefreshFailure={refreshToken:e,result:o,expiresAt:Date.now()+qp},(r=this.refreshingDeferred)===null||r===void 0||r.resolve(o),o}throw(n=this.refreshingDeferred)===null||n===void 0||n.reject(i),i}finally{this.refreshingDeferred=null,this._debug(s,"end")}}async _notifyAllSubscribers(e,r,n=!0){if(this._pendingInitNotifications!==null&&n){this._pendingInitNotifications.push({event:e,session:r,broadcast:n});return}let s=`#_notifyAllSubscribers(${e})`;this._debug(s,"begin",r,`broadcast = ${n}`);try{this.broadcastChannel&&n&&this.broadcastChannel.postMessage({event:e,session:r});let i=[],o=Array.from(this.stateChangeEmitters.values()).map(async a=>{try{await a.callback(e,r)}catch(l){i.push(l)}});if(await Promise.all(o),i.length>0){for(let a=0;a<i.length;a+=1)console.error(i[a]);throw i[0]}}finally{this._debug(s,"end")}}async _saveSession(e){this._debug("#_saveSession()",e),this.suppressGetSessionWarning=!0;let r=Object.assign({},e),n=r.user&&r.user.__isUserNotAvailableProxy===!0;if(this.userStorage){!n&&r.user&&await yt(this.userStorage,this.storageKey+"-user",{user:r.user});let s=Object.assign({},r);delete s.user;let i=ec(s);await yt(this.storage,this.storageKey,i)}else{let s=ec(r);await yt(this.storage,this.storageKey,s)}}async _removeSession(){this._sessionRemovalEpoch+=1,this._debug("#_removeSession()"),this.lastRefreshFailure=null,this.suppressGetSessionWarning=!1,await Re(this.storage,this.storageKey),await cm(this.storage,this.storageKey),await Re(this.storage,this.storageKey+"-user"),this.userStorage&&await Re(this.userStorage,this.storageKey+"-user"),await this._notifyAllSubscribers("SIGNED_OUT",null)}_removeVisibilityChangedCallback(){this._debug("#_removeVisibilityChangedCallback()");let e=this.visibilityChangedCallback;this.visibilityChangedCallback=null;try{e&&oe()&&window?.removeEventListener&&window.removeEventListener("visibilitychange",e)}catch(r){console.error("removing visibilitychange callback failed",r)}}async _startAutoRefresh(){await this._stopAutoRefresh(),this._debug("#_startAutoRefresh()");let e=setInterval(()=>this._autoRefreshTokenTick(),gt);this.autoRefreshTicker=e,e&&typeof e=="object"&&typeof e.unref=="function"?e.unref():typeof Deno<"u"&&typeof Deno.unrefTimer=="function"&&Deno.unrefTimer(e);let r=setTimeout(async()=>{await this.initializePromise,await this._autoRefreshTokenTick()},0);this.autoRefreshTickTimeout=r,r&&typeof r=="object"&&typeof r.unref=="function"?r.unref():typeof Deno<"u"&&typeof Deno.unrefTimer=="function"&&Deno.unrefTimer(r)}async _stopAutoRefresh(){this._debug("#_stopAutoRefresh()");let e=this.autoRefreshTicker;this.autoRefreshTicker=null,e&&clearInterval(e);let r=this.autoRefreshTickTimeout;this.autoRefreshTickTimeout=null,r&&clearTimeout(r)}async startAutoRefresh(){this._removeVisibilityChangedCallback(),await this._startAutoRefresh()}async stopAutoRefresh(){this._removeVisibilityChangedCallback(),await this._stopAutoRefresh()}async dispose(){var e;this._removeVisibilityChangedCallback(),await this._stopAutoRefresh(),(e=this.broadcastChannel)===null||e===void 0||e.close(),this.broadcastChannel=null,this.stateChangeEmitters.clear()}async _autoRefreshTokenTick(){if(this._debug("#_autoRefreshTokenTick()","begin"),this.lock!=null){try{await this._acquireLock(0,async()=>{try{let e=Date.now();try{return await this._useSession(async r=>{let{data:{session:n}}=r;if(!n||!n.refresh_token||!n.expires_at){this._debug("#_autoRefreshTokenTick()","no session");return}let s=Math.floor((n.expires_at*1e3-e)/gt);this._debug("#_autoRefreshTokenTick()",`access token expires in ${s} ticks, a tick lasts ${gt}ms, refresh threshold is ${An} ticks`),s<=An&&await this._callRefreshToken(n.refresh_token)})}catch(r){console.error("Auto refresh tick failed with error. This is likely a transient error.",r)}}finally{this._debug("#_autoRefreshTokenTick()","end")}})}catch(e){if(e instanceof ra)this._debug("auto refresh token tick lock not available");else throw e}return}if(this.refreshingDeferred!==null){this._debug("#_autoRefreshTokenTick()","refresh already in flight, skipping");return}try{let e=Date.now();try{await this._useSession(async r=>{let{data:{session:n}}=r;if(!n||!n.refresh_token||!n.expires_at){this._debug("#_autoRefreshTokenTick()","no session");return}let s=Math.floor((n.expires_at*1e3-e)/gt);this._debug("#_autoRefreshTokenTick()",`access token expires in ${s} ticks, a tick lasts ${gt}ms, refresh threshold is ${An} ticks`),s<=An&&await this._callRefreshToken(n.refresh_token)})}catch(r){console.error("Auto refresh tick failed with error. This is likely a transient error.",r)}}finally{this._debug("#_autoRefreshTokenTick()","end")}}async _handleVisibilityChange(){if(this._debug("#_handleVisibilityChange()"),!oe()||!window?.addEventListener)return this.autoRefreshToken&&this.startAutoRefresh(),!1;try{this.visibilityChangedCallback=async()=>{try{await this._onVisibilityChanged(!1)}catch(e){this._debug("#visibilityChangedCallback","error",e)}},window?.addEventListener("visibilitychange",this.visibilityChangedCallback),await this._onVisibilityChanged(!0)}catch(e){console.error("_handleVisibilityChange",e)}}async _onVisibilityChanged(e){let r=`#_onVisibilityChanged(${e})`;if(this._debug(r,"visibilityState",document.visibilityState),document.visibilityState==="visible"){if(this.autoRefreshToken&&this._startAutoRefresh(),!e)if(await this.initializePromise,this.lock!=null)await this._acquireLock(this.lockAcquireTimeout,async()=>{if(document.visibilityState!=="visible"){this._debug(r,"acquired the lock to recover the session, but the browser visibilityState is no longer visible, aborting");return}await this._recoverAndRefresh()});else{if(document.visibilityState!=="visible"){this._debug(r,"visibilityState is no longer visible, skipping recovery");return}await this._recoverAndRefresh()}}else document.visibilityState==="hidden"&&this.autoRefreshToken&&this._stopAutoRefresh()}async _getUrlForProvider(e,r,n){let s=n?.redirectTo,i=null,o=null,a=null;this.flowType==="pkce"&&([i,o,a]=await this._getCodeChallengeAndMethod(),s=this._maybeAppendFlowIdToRedirect(s,a));let l=[`provider=${encodeURIComponent(r)}`];if(s&&l.push(`redirect_to=${encodeURIComponent(s)}`),n?.scopes&&l.push(`scopes=${encodeURIComponent(n.scopes)}`),i!=null&&o!=null){let u=new URLSearchParams({code_challenge:`${encodeURIComponent(i)}`,code_challenge_method:`${encodeURIComponent(o)}`});l.push(u.toString())}if(n?.queryParams){let u=new URLSearchParams(n.queryParams);l.push(u.toString())}return n?.skipBrowserRedirect&&l.push(`skip_http_redirect=${n.skipBrowserRedirect}`),{url:`${e}?${l.join("&")}`,flowId:a}}_maybeAppendFlowIdToRedirect(e,r){return!e||!r||!this.experimental.appendPkceFlowIdToRedirects?e??void 0:dm(e,r)}async _getCodeChallengeAndMethod(e=!1){return hm(this.storage,this.storageKey,e,r=>this._debug("#_getCodeChallengeAndMethod()","evicted oldest pending PKCE verifier slot",r))}async _unenroll(e){try{return await this._useSession(async r=>{var n;let{data:s,error:i}=r;return i?this._returnResult({data:null,error:i}):await A(this.fetch,"DELETE",`${this.url}/factors/${e.factorId}`,{headers:this.headers,jwt:(n=s?.session)===null||n===void 0?void 0:n.access_token})})}catch(r){if(C(r))return this._returnResult({data:null,error:r});throw r}}async _enroll(e){try{return await this._useSession(async r=>{var n,s;let{data:i,error:o}=r;if(o)return this._returnResult({data:null,error:o});let a=Object.assign({friendly_name:e.friendlyName,factor_type:e.factorType},e.factorType==="phone"?{phone:e.phone}:e.factorType==="totp"?{issuer:e.issuer}:{}),{data:l,error:u}=await A(this.fetch,"POST",`${this.url}/factors`,{body:a,headers:this.headers,jwt:(n=i?.session)===null||n===void 0?void 0:n.access_token});return u?this._returnResult({data:null,error:u}):(e.factorType==="totp"&&l.type==="totp"&&(!((s=l?.totp)===null||s===void 0)&&s.qr_code)&&(l.totp.qr_code=`data:image/svg+xml;utf-8,${l.totp.qr_code}`),this._returnResult({data:l,error:null}))})}catch(r){if(C(r))return this._returnResult({data:null,error:r});throw r}}async _verify(e){let r=async()=>{try{return await this._useSession(async n=>{var s;let{data:i,error:o}=n;if(o)return this._returnResult({data:null,error:o});let a=Object.assign({challenge_id:e.challengeId},"webauthn"in e?{webauthn:Object.assign(Object.assign({},e.webauthn),{credential_response:e.webauthn.type==="create"?uc(e.webauthn.credential_response):cc(e.webauthn.credential_response)})}:{code:e.code}),{data:l,error:u}=await A(this.fetch,"POST",`${this.url}/factors/${e.factorId}/verify`,{body:a,headers:this.headers,jwt:(s=i?.session)===null||s===void 0?void 0:s.access_token});return u?this._returnResult({data:null,error:u}):(await this._saveSession(Object.assign({expires_at:Math.round(Date.now()/1e3)+l.expires_in},l)),await this._notifyAllSubscribers("MFA_CHALLENGE_VERIFIED",l),this._returnResult({data:l,error:u}))})}catch(n){if(C(n))return this._returnResult({data:null,error:n});throw n}};return this.lock!=null?this._acquireLock(this.lockAcquireTimeout,r):r()}async _challenge(e){let r=async()=>{try{return await this._useSession(async n=>{var s;let{data:i,error:o}=n;if(o)return this._returnResult({data:null,error:o});let a=await A(this.fetch,"POST",`${this.url}/factors/${e.factorId}/challenge`,{body:e,headers:this.headers,jwt:(s=i?.session)===null||s===void 0?void 0:s.access_token});if(a.error)return a;let{data:l}=a;if(l.type!=="webauthn")return{data:l,error:null};switch(l.webauthn.type){case"create":return{data:Object.assign(Object.assign({},l),{webauthn:Object.assign(Object.assign({},l.webauthn),{credential_options:Object.assign(Object.assign({},l.webauthn.credential_options),{publicKey:ac(l.webauthn.credential_options.publicKey)})})}),error:null};case"request":return{data:Object.assign(Object.assign({},l),{webauthn:Object.assign(Object.assign({},l.webauthn),{credential_options:Object.assign(Object.assign({},l.webauthn.credential_options),{publicKey:lc(l.webauthn.credential_options.publicKey)})})}),error:null}}})}catch(n){if(C(n))return this._returnResult({data:null,error:n});throw n}};return this.lock!=null?this._acquireLock(this.lockAcquireTimeout,r):r()}async _challengeAndVerify(e){let{data:r,error:n}=await this._challenge({factorId:e.factorId});return n?this._returnResult({data:null,error:n}):await this._verify({factorId:e.factorId,challengeId:r.id,code:e.code})}async _listFactors(){var e;let{data:{user:r},error:n}=await this.getUser();if(n)return{data:null,error:n};let s={all:[],phone:[],totp:[],webauthn:[],recovery_code:[]};for(let i of(e=r?.factors)!==null&&e!==void 0?e:[])s.all.push(i),i.status==="verified"&&i.factor_type in s&&Array.isArray(s[i.factor_type])&&s[i.factor_type].push(i);return{data:s,error:null}}async _getAuthenticatorAssuranceLevel(e){var r,n,s,i;if(e)try{let{payload:g}=ei(e),v=null;g.aal&&(v=g.aal);let w=v,{data:{user:k},error:p}=await this.getUser(e);if(p)return this._returnResult({data:null,error:p});((n=(r=k?.factors)===null||r===void 0?void 0:r.filter(_=>_.status==="verified"))!==null&&n!==void 0?n:[]).length>0&&(w="aal2");let y=g.amr||[];return{data:{currentLevel:v,nextLevel:w,currentAuthenticationMethods:y},error:null}}catch(g){if(C(g))return this._returnResult({data:null,error:g});throw g}let{data:{session:o},error:a}=await this.getSession();if(a)return this._returnResult({data:null,error:a});if(!o)return{data:{currentLevel:null,nextLevel:null,currentAuthenticationMethods:[]},error:null};let{payload:l}=ei(o.access_token),u=null;l.aal&&(u=l.aal);let d=u;((i=(s=o.user.factors)===null||s===void 0?void 0:s.filter(g=>g.status==="verified"))!==null&&i!==void 0?i:[]).length>0&&(d="aal2");let h=l.amr||[];return{data:{currentLevel:u,nextLevel:d,currentAuthenticationMethods:h},error:null}}async _getRecoveryCodesStatus(){Pn(this.experimental);try{return await this._useSession(async e=>{var r;let{data:n,error:s}=e;if(s)return this._returnResult({data:null,error:s});let{data:i,error:o}=await A(this.fetch,"GET",`${this.url}/factors/recovery-codes`,{headers:this.headers,jwt:(r=n?.session)===null||r===void 0?void 0:r.access_token});return o?this._returnResult({data:null,error:o}):this._returnResult({data:i,error:null})})}catch(e){if(C(e))return this._returnResult({data:null,error:e});throw e}}async _generateRecoveryCodes(e){Pn(this.experimental);try{return await this._useSession(async r=>{var n;let{data:s,error:i}=r;if(i)return this._returnResult({data:null,error:i});let{data:o,error:a}=await A(this.fetch,"POST",`${this.url}/factors/recovery-codes`,{body:e?.friendlyName?{friendly_name:e.friendlyName}:void 0,headers:this.headers,jwt:(n=s?.session)===null||n===void 0?void 0:n.access_token});return a?this._returnResult({data:null,error:a}):this._returnResult({data:o,error:null})})}catch(r){if(C(r))return this._returnResult({data:null,error:r});throw r}}async _verifyRecoveryCode(e){Pn(this.experimental);let r=async()=>{try{return await this._useSession(async n=>{var s;let{data:i,error:o}=n;if(o)return this._returnResult({data:null,error:o});let{data:a,error:l}=await A(this.fetch,"POST",`${this.url}/factors/recovery-codes/verify`,{body:{code:e.code},headers:this.headers,jwt:(s=i?.session)===null||s===void 0?void 0:s.access_token});if(l)return this._returnResult({data:null,error:l});let u=Object.assign({expires_at:Yo(a.expires_in)},a);return await this._saveSession(u),await this._notifyAllSubscribers("MFA_CHALLENGE_VERIFIED",u),this._returnResult({data:a,error:null})})}catch(n){if(C(n))return this._returnResult({data:null,error:n});throw n}};return this.lock!=null?this._acquireLock(this.lockAcquireTimeout,r):r()}async _regenerateRecoveryCodes(){Pn(this.experimental);try{return await this._useSession(async e=>{var r;let{data:n,error:s}=e;if(s)return this._returnResult({data:null,error:s});let{data:i,error:o}=await A(this.fetch,"POST",`${this.url}/factors/recovery-codes/regenerate`,{headers:this.headers,jwt:(r=n?.session)===null||r===void 0?void 0:r.access_token});return o?this._returnResult({data:null,error:o}):this._returnResult({data:i,error:null})})}catch(e){if(C(e))return this._returnResult({data:null,error:e});throw e}}async _unenrollRecoveryCodes(){Pn(this.experimental);try{return await this._useSession(async e=>{var r;let{data:n,error:s}=e;if(s)return this._returnResult({data:null,error:s});let{data:i,error:o}=await A(this.fetch,"DELETE",`${this.url}/factors/recovery-codes`,{headers:this.headers,jwt:(r=n?.session)===null||r===void 0?void 0:r.access_token});return o?this._returnResult({data:null,error:o}):this._returnResult({data:i,error:null})})}catch(e){if(C(e))return this._returnResult({data:null,error:e});throw e}}async _getAuthorizationDetails(e){try{return await this._useSession(async r=>{let{data:{session:n},error:s}=r;return s?this._returnResult({data:null,error:s}):n?await A(this.fetch,"GET",`${this.url}/oauth/authorizations/${e}`,{headers:this.headers,jwt:n.access_token,xform:i=>({data:i,error:null})}):this._returnResult({data:null,error:new te})})}catch(r){if(C(r))return this._returnResult({data:null,error:r});throw r}}async _approveAuthorization(e,r){try{return await this._useSession(async n=>{let{data:{session:s},error:i}=n;if(i)return this._returnResult({data:null,error:i});if(!s)return this._returnResult({data:null,error:new te});let o=await A(this.fetch,"POST",`${this.url}/oauth/authorizations/${e}/consent`,{headers:this.headers,jwt:s.access_token,body:{action:"approve"},xform:a=>({data:a,error:null})});return o.data&&o.data.redirect_url&&oe()&&!r?.skipBrowserRedirect&&window.location.assign(o.data.redirect_url),o})}catch(n){if(C(n))return this._returnResult({data:null,error:n});throw n}}async _denyAuthorization(e,r){try{return await this._useSession(async n=>{let{data:{session:s},error:i}=n;if(i)return this._returnResult({data:null,error:i});if(!s)return this._returnResult({data:null,error:new te});let o=await A(this.fetch,"POST",`${this.url}/oauth/authorizations/${e}/consent`,{headers:this.headers,jwt:s.access_token,body:{action:"deny"},xform:a=>({data:a,error:null})});return o.data&&o.data.redirect_url&&oe()&&!r?.skipBrowserRedirect&&window.location.assign(o.data.redirect_url),o})}catch(n){if(C(n))return this._returnResult({data:null,error:n});throw n}}async _listOAuthGrants(){try{return await this._useSession(async e=>{let{data:{session:r},error:n}=e;return n?this._returnResult({data:null,error:n}):r?await A(this.fetch,"GET",`${this.url}/user/oauth/grants`,{headers:this.headers,jwt:r.access_token,xform:s=>({data:s,error:null})}):this._returnResult({data:null,error:new te})})}catch(e){if(C(e))return this._returnResult({data:null,error:e});throw e}}async _revokeOAuthGrant(e){try{return await this._useSession(async r=>{let{data:{session:n},error:s}=r;return s?this._returnResult({data:null,error:s}):n?(await A(this.fetch,"DELETE",`${this.url}/user/oauth/grants`,{headers:this.headers,jwt:n.access_token,query:{client_id:e.clientId},noResolveJson:!0}),{data:{},error:null}):this._returnResult({data:null,error:new te})})}catch(r){if(C(r))return this._returnResult({data:null,error:r});throw r}}async fetchJwk(e,r={keys:[]}){let n=r.keys.find(a=>a.kid===e);if(n)return n;let s=Date.now();if(n=this.jwks.keys.find(a=>a.kid===e),n&&this.jwks_cached_at+Xp>s)return n;let{data:i,error:o}=await A(this.fetch,"GET",`${this.url}/.well-known/jwks.json`,{headers:this.headers});if(o)throw o;return!i.keys||i.keys.length===0||(this.jwks=i,this.jwks_cached_at=s,n=i.keys.find(a=>a.kid===e),!n)?null:n}async getClaims(e,r={}){try{let n=e;if(!n){let{data:g,error:v}=await this.getSession();if(v||!g.session)return this._returnResult({data:null,error:v});n=g.session.access_token}let{header:s,payload:i,signature:o,raw:{header:a,payload:l}}=ei(n);if(!r?.allowExpired)try{pm(i.exp)}catch(g){throw new sr(g instanceof Error?g.message:"JWT validation failed")}let u=!s.alg||s.alg.startsWith("HS")||!s.kid||!("crypto"in globalThis&&"subtle"in globalThis.crypto)?null:await this.fetchJwk(s.kid,r?.keys?{keys:r.keys}:r?.jwks);if(!u){let{error:g}=await this.getUser(n);if(g)throw g;return{data:{claims:i,header:s,signature:o},error:null}}let d=mm(s.alg),f=await crypto.subtle.importKey("jwk",u,d,!0,["verify"]);if(!await crypto.subtle.verify(d,f,o,nm(`${a}.${l}`)))throw new sr("Invalid JWT signature");return{data:{claims:i,header:s,signature:o},error:null}}catch(n){if(C(n))return this._returnResult({data:null,error:n});throw n}}async signInWithPasskey(e){var r,n,s,i;try{if(!ri())return this._returnResult({data:null,error:new _e("Browser does not support WebAuthn",null)});let{data:o,error:a}=await this._startPasskeyAuthentication({options:{captchaToken:(r=e?.options)===null||r===void 0?void 0:r.captchaToken}});if(a||!o)return this._returnResult({data:null,error:a});let l=lc(o.options),u=(s=(n=e?.options)===null||n===void 0?void 0:n.signal)!==null&&s!==void 0?s:ia.createNewAbortSignal(),{data:d,error:f}=await hc({publicKey:l,signal:u,mediation:(i=e?.options)===null||i===void 0?void 0:i.mediation});if(f||!d)return this._returnResult({data:null,error:f??new _e("WebAuthn ceremony failed",null)});let h=cc(d);return this._verifyPasskeyAuthentication({challengeId:o.challenge_id,credential:h})}catch(o){if(C(o))return this._returnResult({data:null,error:o});throw o}}async registerPasskey(e){var r,n;try{if(!ri())return this._returnResult({data:null,error:new _e("Browser does not support WebAuthn",null)});let{data:s,error:i}=await this._startPasskeyRegistration();if(i||!s)return this._returnResult({data:null,error:i});let o=ac(s.options),a=(n=(r=e?.options)===null||r===void 0?void 0:r.signal)!==null&&n!==void 0?n:ia.createNewAbortSignal(),{data:l,error:u}=await dc({publicKey:o,signal:a});if(u||!l)return this._returnResult({data:null,error:u??new _e("WebAuthn ceremony failed",null)});let d=uc(l);return this._verifyPasskeyRegistration({challengeId:s.challenge_id,credential:d})}catch(s){if(C(s))return this._returnResult({data:null,error:s});throw s}}async _startPasskeyRegistration(){try{return await this._useSession(async e=>{let{data:{session:r},error:n}=e;if(n)return this._returnResult({data:null,error:n});if(!r)return this._returnResult({data:null,error:new te});let{data:s,error:i}=await A(this.fetch,"POST",`${this.url}/passkeys/registration/options`,{headers:this.headers,jwt:r.access_token,body:{}});return i?this._returnResult({data:null,error:i}):this._returnResult({data:s,error:null})})}catch(e){if(C(e))return this._returnResult({data:null,error:e});throw e}}async _verifyPasskeyRegistration(e){try{return await this._useSession(async r=>{let{data:{session:n},error:s}=r;if(s)return this._returnResult({data:null,error:s});if(!n)return this._returnResult({data:null,error:new te});let{data:i,error:o}=await A(this.fetch,"POST",`${this.url}/passkeys/registration/verify`,{headers:this.headers,jwt:n.access_token,body:{challenge_id:e.challengeId,credential:e.credential}});return o?this._returnResult({data:null,error:o}):this._returnResult({data:i,error:null})})}catch(r){if(C(r))return this._returnResult({data:null,error:r});throw r}}async _startPasskeyAuthentication(e){var r;try{let{data:n,error:s}=await A(this.fetch,"POST",`${this.url}/passkeys/authentication/options`,{headers:this.headers,body:{gotrue_meta_security:{captcha_token:(r=e?.options)===null||r===void 0?void 0:r.captchaToken}}});return s?this._returnResult({data:null,error:s}):this._returnResult({data:n,error:null})}catch(n){if(C(n))return this._returnResult({data:null,error:n});throw n}}async _verifyPasskeyAuthentication(e){try{let{data:r,error:n}=await A(this.fetch,"POST",`${this.url}/passkeys/authentication/verify`,{headers:this.headers,body:{challenge_id:e.challengeId,credential:e.credential},xform:Me});return n?this._returnResult({data:null,error:n}):(r.session&&(await this._saveSession(r.session),await this._notifyAllSubscribers("SIGNED_IN",r.session)),this._returnResult({data:r,error:null}))}catch(r){if(C(r))return this._returnResult({data:null,error:r});throw r}}async _listPasskeys(){try{return await this._useSession(async e=>{let{data:{session:r},error:n}=e;if(n)return this._returnResult({data:null,error:n});if(!r)return this._returnResult({data:null,error:new te});let{data:s,error:i}=await A(this.fetch,"GET",`${this.url}/passkeys`,{headers:this.headers,jwt:r.access_token,xform:o=>({data:o,error:null})});return i?this._returnResult({data:null,error:i}):this._returnResult({data:s,error:null})})}catch(e){if(C(e))return this._returnResult({data:null,error:e});throw e}}async _updatePasskey(e){try{return await this._useSession(async r=>{let{data:{session:n},error:s}=r;if(s)return this._returnResult({data:null,error:s});if(!n)return this._returnResult({data:null,error:new te});let{data:i,error:o}=await A(this.fetch,"PATCH",`${this.url}/passkeys/${e.passkeyId}`,{headers:this.headers,jwt:n.access_token,body:{friendly_name:e.friendlyName}});return o?this._returnResult({data:null,error:o}):this._returnResult({data:i,error:null})})}catch(r){if(C(r))return this._returnResult({data:null,error:r});throw r}}async _deletePasskey(e){try{return await this._useSession(async r=>{let{data:{session:n},error:s}=r;if(s)return this._returnResult({data:null,error:s});if(!n)return this._returnResult({data:null,error:new te});let{error:i}=await A(this.fetch,"DELETE",`${this.url}/passkeys/${e.passkeyId}`,{headers:this.headers,jwt:n.access_token,noResolveJson:!0});return i?this._returnResult({data:null,error:i}):this._returnResult({data:null,error:null})})}catch(r){if(C(r))return this._returnResult({data:null,error:r});throw r}}};oa.nextInstanceID={};var fc=oa;var O0=fc,pc=O0;var I0="2.120.0";function ni(t){"@babel/helpers - typeof";return ni=typeof Symbol=="function"&&typeof Symbol.iterator=="symbol"?function(e){return typeof e}:function(e){return e&&typeof Symbol=="function"&&e.constructor===Symbol&&e!==Symbol.prototype?"symbol":typeof e},ni(t)}function j0(t,e){if(ni(t)!="object"||!t)return t;var r=t[Symbol.toPrimitive];if(r!==void 0){var n=r.call(t,e||"default");if(ni(n)!="object")return n;throw new TypeError("@@toPrimitive must return a primitive value.")}return(e==="string"?String:Number)(t)}function L0(t){var e=j0(t,"string");return ni(e)=="symbol"?e:e+""}function U0(t,e,r){return(e=L0(e))in t?Object.defineProperty(t,e,{value:r,enumerable:!0,configurable:!0,writable:!0}):t[e]=r,t}function Cm(t,e){var r=Object.keys(t);if(Object.getOwnPropertySymbols){var n=Object.getOwnPropertySymbols(t);e&&(n=n.filter(function(s){return Object.getOwnPropertyDescriptor(t,s).enumerable})),r.push.apply(r,n)}return r}function H(t){for(var e=1;e<arguments.length;e++){var r=arguments[e]!=null?arguments[e]:{};e%2?Cm(Object(r),!0).forEach(function(n){U0(t,n,r[n])}):Object.getOwnPropertyDescriptors?Object.defineProperties(t,Object.getOwnPropertyDescriptors(r)):Cm(Object(r)).forEach(function(n){Object.defineProperty(t,n,Object.getOwnPropertyDescriptor(r,n))})}return t}function In(t){return typeof t=="string"&&t.length>0?t:void 0}function D0(t){return typeof t.EdgeRuntime=="object"&&t.EdgeRuntime!==null?{platform:"edge-runtime",platformVersion:In(t.SUPABASE_VERSION)}:typeof t.Netlify<"u"?{platform:"netlify-edge"}:{}}function $0(t){var e;let r=t==null||(e=t.match(/\bElectron\/([\w.-]+)/))===null||e===void 0?void 0:e[1];return r?{framework:"electron",frameworkVersion:r}:{}}function F0(t=globalThis){var e,r,n,s,i;let o=In((e=t.navigator)===null||e===void 0?void 0:e.userAgent);if(o==="Cloudflare-Workers")return{platform:"cloudflare-workers"};if(typeof t.Deno<"u"){var a;return H(H({},D0(t)),{},{runtime:"deno",runtimeVersion:In((a=t.Deno.version)===null||a===void 0?void 0:a.deno)})}if(typeof t.Bun<"u")return{runtime:"bun",runtimeVersion:In(t.Bun.version)};if(typeof t.EdgeRuntime=="string")return{platform:"vercel-edge-runtime"};if(((r=t.navigator)===null||r===void 0?void 0:r.product)==="ReactNative")return{framework:"react-native"};if(typeof t.document<"u"||typeof t.WorkerGlobalScope<"u")return H({platform:"browser"},$0(o));let l=(n=t.process)===null||n===void 0?void 0:n.versions,u=In(l?.electron);return H({runtime:"node",runtimeVersion:(s=In((i=t.process)===null||i===void 0?void 0:i.version))===null||s===void 0?void 0:s.replace(/^v/,"")},u?{framework:"electron",frameworkVersion:u}:{})}function B0(t){return[["platform",t.platform],["platform-version",t.platformVersion],["runtime",t.runtime],["runtime-version",t.runtimeVersion],["framework",t.framework],["framework-version",t.frameworkVersion]].filter(([,e])=>e).map(([e,r])=>`${e}=${r}`)}var yc="X-Client-Info",M0={[yc]:[`supabase-js/${I0}`,...B0(F0())].join("; ")},z0={headers:M0},W0={schema:"public"},H0={autoRefreshToken:!0,persistSession:!0,detectSessionInUrl:!0,flowType:"implicit"},V0={},q0={enabled:!1,respectSamplingDecision:!0};function K0(t){if(!t||typeof t!="string")return null;let e=t.split("-");if(e.length!==4)return null;let[r,n,s,i]=e;if(r.length!==2||n.length!==32||s.length!==16||i.length!==2)return null;let o=/^[0-9a-f]+$/i;return!o.test(r)||!o.test(n)||!o.test(s)||!o.test(i)||n==="00000000000000000000000000000000"||s==="0000000000000000"?null:{version:r,traceId:n,parentId:s,traceFlags:i,isSampled:(parseInt(i,16)&1)===1}}function G0(t,e){if(!t||!e||e.length===0)return!1;let r;if(t instanceof URL)r=t;else try{r=new URL(t)}catch{return!1}for(let n of e)try{if(typeof n=="string"){if(J0(r.hostname,n))return!0}else if(n instanceof RegExp){if(n.test(r.hostname))return!0}else if(typeof n=="function"&&n(r))return!0}catch{continue}return!1}function J0(t,e){if(e===t)return!0;if(e.startsWith("*.")){let r=e.slice(2);if(t.endsWith(r)&&(t===r||t.endsWith("."+r)))return!0}return!1}function Q0(t){let e=[];try{let r=new URL(t);e.push(r.hostname)}catch{}return e.push("*.supabase.co","*.supabase.in"),e.push("localhost","127.0.0.1","[::1]"),e}var jm=t=>t?(...e)=>t(...e):(...e)=>fetch(...e),Y0=()=>Headers,Lm=t=>t.startsWith("sb_publishable_")||t.startsWith("sb_secret_"),X0="sb_temp_",Am=new Set,Z0=t=>{var e,r;if(!t.startsWith("sb_")||Lm(t)||t.startsWith(X0))return;let n=(e=(r=t.match(/^sb_[a-zA-Z0-9]+_/))===null||r===void 0?void 0:r[0])!==null&&e!==void 0?e:"unknown";Am.has(n)||(Am.add(n),console.warn("@supabase/supabase-js: Unrecognized Supabase API key format. The client will proceed and send this key as-is; if you see authentication errors you may need to upgrade @supabase/supabase-js to a version that recognizes this key type."))},mc=(t,e,r,n,s,i)=>{let o=jm(n),a=Y0(),l=s?.enabled===!0,u=s?.respectSamplingDecision!==!1,d=l?Q0(e):null,f=!(i?.omitApiKeyAsBearer&&Lm(t));return async(h,g)=>{let v=await r(),w=new a(g?.headers);if(w.has("apikey")||w.set("apikey",t),!w.has("Authorization")){let k=v??(f?t:null);k&&w.set("Authorization",`Bearer ${k}`)}if(d){let k=e_(h,d,u);k&&(k.traceparent&&!w.has("traceparent")&&w.set("traceparent",k.traceparent),k.tracestate&&!w.has("tracestate")&&w.set("tracestate",k.tracestate),k.baggage&&!w.has("baggage")&&w.set("baggage",k.baggage))}return o(h,H(H({},g),{},{headers:w}))}},Nm=!1,Pm=!1;function e_(t,e,r){let n=lp();if(!n)return Nm||(Nm=!0,console.warn("@supabase/supabase-js: tracePropagation is enabled but the tracing runtime is not loaded, so trace headers will not be attached. Add `import '@supabase/supabase-js/tracing'` at your application entry point (requires the OpenTelemetry API package to be installed). The CDN/UMD build does not support trace propagation.")),null;if(!G0(typeof t=="string"||t instanceof URL?t:t.url,e))return null;let s=n();if(!s||!s.traceparent){var i;if(!(s==null||(i=s.carrierKeys)===null||i===void 0)&&i.length&&!Pm){Pm=!0;let o=s.carrierKeys.includes("sentry-trace")?" Sentry detected: set `propagateTraceparent: true` in Sentry.init() to emit it.":" Configure your tracing SDK to emit W3C trace context on outgoing requests.";console.warn(`@supabase/supabase-js: tracePropagation is enabled and a tracing SDK is active, but its propagator wrote [${s.carrierKeys.join(", ")}] and no W3C traceparent header, so trace headers will not be attached.`+o)}return null}if(r){let o=K0(s.traceparent);if(o&&!o.isSampled)return{traceparent:s.traceparent}}return s}function Om(t){return typeof t=="boolean"?{enabled:t}:t}function t_(t){return t.endsWith("/")?t:t+"/"}var Im=!1;function r_(t){Im||typeof t!="object"||t===null||!("schema"in t)||t.schema===void 0||(Im=!0,console.warn(`@supabase/supabase-js: The "schema" option must be nested under "db", e.g. createClient(url, key, { db: { schema: 'myschema' } }). A top-level "schema" is ignored and queries go to the default schema.`))}var gc=t=>t.toLowerCase()===yc.toLowerCase(),n_=new Set(["platform","platform-version","platform-architecture","runtime","runtime-version","framework","framework-version","features"]);function s_(t){return t.replace(/[^\x20-\x7e]|[;%]/gu,e=>Array.from(new TextEncoder().encode(e),r=>"%"+r.toString(16).toUpperCase().padStart(2,"0")).join(""))}function i_(t){let e=new Set;for(let r of t.split(";").slice(1)){let n=r.split("=")[0].trim().toLowerCase();n&&e.add(n)}return e}function o_(t,e,r){var n,s;let i=Object.entries(r);if(i.length===0)return t;let o=Object.keys(e??{}).reverse().find(gc),a=Object.keys(t).reverse().find(gc),l=String((n=(s=o!==void 0?e?.[o]:void 0)!==null&&s!==void 0?s:a!==void 0?t[a]:void 0)!==null&&n!==void 0?n:""),u=i_(l);for(let[f,h]of i){if(!/^[A-Za-z0-9_-]+$/.test(f))throw new Error(`Invalid global.clientInfo key "${f}": expected only letters, numbers, underscores or hyphens.`);if(n_.has(f.toLowerCase()))throw new Error(`Invalid global.clientInfo key "${f}": this parameter is reserved by the SDK.`);if(u.has(f.toLowerCase()))throw new Error(`Invalid global.clientInfo key "${f}": the X-Client-Info header already has this parameter.`);if(typeof h!="string"||h.trim()==="")throw new Error(`Invalid global.clientInfo value for "${f}": must be a non-empty string.`);u.add(f.toLowerCase()),l+=`; ${f}=${s_(h.trim())}`}let d={};for(let[f,h]of Object.entries(t))gc(f)||(d[f]=h);return d[yc]=l,d}function a_(t,e){var r,n,s,i,o,a,l;let{db:u,auth:d,realtime:f,global:h}=t,{db:g,auth:v,realtime:w,global:k}=e,p=Om(t.tracePropagation),m=Om(e.tracePropagation),y={db:H(H({},g),u),auth:H(H({},v),d),realtime:H(H({},w),f),storage:{},global:H(H(H({},k),h),{},{headers:o_(H(H({},(r=k?.headers)!==null&&r!==void 0?r:{}),(n=h?.headers)!==null&&n!==void 0?n:{}),h?.headers,(s=h?.clientInfo)!==null&&s!==void 0?s:{})}),tracePropagation:{enabled:(i=(o=p?.enabled)!==null&&o!==void 0?o:m?.enabled)!==null&&i!==void 0?i:!1,respectSamplingDecision:(a=(l=p?.respectSamplingDecision)!==null&&l!==void 0?l:m?.respectSamplingDecision)!==null&&a!==void 0?a:!0},accessToken:async()=>""};return t.accessToken?y.accessToken=t.accessToken:delete y.accessToken,y}function l_(t){let e=t?.trim();if(!e)throw new Error("supabaseUrl is required.");if(!e.match(/^https?:\/\//i))throw new Error("Invalid supabaseUrl: Must be a valid HTTP or HTTPS URL.");try{return new URL(t_(e))}catch{throw Error("Invalid supabaseUrl: Provided URL is malformed.")}}var u_=class extends pc{constructor(t){super(t)}},c_=class{constructor(t,e,r){var n,s;this.supabaseUrl=t,this.supabaseKey=e;let i=l_(t);if(!e)throw new Error("supabaseKey is required.");Z0(e),r_(r),this.realtimeUrl=new URL("realtime/v1",i),this.realtimeUrl.protocol=this.realtimeUrl.protocol.replace("http","ws"),this.authUrl=new URL("auth/v1",i),this.storageUrl=new URL("storage/v1",i),this.functionsUrl=new URL("functions/v1",i);let o=`sb-${i.hostname.split(".")[0]}-auth-token`,a={db:W0,realtime:V0,auth:H(H({},H0),{},{storageKey:o}),global:z0,tracePropagation:q0},l=a_(r??{},a);if(this.settings=l,this.storageKey=(n=l.auth.storageKey)!==null&&n!==void 0?n:"",this.headers=(s=l.global.headers)!==null&&s!==void 0?s:{},l.accessToken)this.accessToken=l.accessToken,this.auth=new Proxy({},{get:(d,f)=>{throw new Error(`@supabase/supabase-js: Supabase Client is configured with the accessToken option, accessing supabase.auth.${String(f)} is not possible`)}});else{var u;this.auth=this._initSupabaseAuthClient((u=l.auth)!==null&&u!==void 0?u:{},this.headers,l.global.fetch)}this.fetch=mc(e,t,this._getSessionToken.bind(this),l.global.fetch,l.tracePropagation),this.functionsFetch=mc(e,t,this._getSessionToken.bind(this),l.global.fetch,l.tracePropagation,{omitApiKeyAsBearer:!0}),this.realtime=this._initRealtimeClient(H({headers:this.headers,accessToken:this._getAccessToken.bind(this),fetch:this.fetch},l.realtime)),this.accessToken&&Promise.resolve(this.accessToken()).then(d=>this.realtime.setAuth(d)).catch(d=>console.warn("Failed to set initial Realtime auth token:",d)),this.rest=new wp(new URL("rest/v1",i).href,{headers:this.headers,schema:l.db.schema,fetch:jm(l.global.fetch),wrapFetch:d=>mc(e,t,this._getSessionToken.bind(this),d,l.tracePropagation),timeout:l.db.timeout,urlLengthLimit:l.db.urlLengthLimit,retry:l.db.retry}),this.storage=new Vp(this.storageUrl.href,this.headers,this.fetch,r?.storage),l.accessToken||this._listenForAuthEvents()}get functions(){return new Ls(this.functionsUrl.href,{headers:this.headers,customFetch:this.functionsFetch})}from(t,e){return this.rest.from(t,e)}schema(t){return this.rest.schema(t)}getOpenApiSpec(){return this.rest.getOpenApiSpec()}rpc(t,e={},r={head:!1,get:!1,count:void 0}){return this.rest.rpc(t,e,r)}channel(t,e={config:{}}){return this.realtime.channel(t,e)}getChannels(){return this.realtime.getChannels()}removeChannel(t){return this.realtime.removeChannel(t)}removeAllChannels(){return this.realtime.removeAllChannels()}async _getSessionToken(){var t=this,e,r;if(t.accessToken)return await t.accessToken();let{data:n}=await t.auth.getSession();return(e=(r=n.session)===null||r===void 0?void 0:r.access_token)!==null&&e!==void 0?e:null}async _getAccessToken(){var t=this,e;return(e=await t._getSessionToken())!==null&&e!==void 0?e:t.supabaseKey}_initSupabaseAuthClient({autoRefreshToken:t,persistSession:e,detectSessionInUrl:r,storage:n,userStorage:s,storageKey:i,flowType:o,lock:a,debug:l,throwOnError:u,experimental:d,lockAcquireTimeout:f,skipAutoInitialize:h},g,v){let w={Authorization:`Bearer ${this.supabaseKey}`,apikey:`${this.supabaseKey}`};return new u_({url:this.authUrl.href,headers:H(H({},w),g),storageKey:i,autoRefreshToken:t,persistSession:e,detectSessionInUrl:r,storage:n,userStorage:s,flowType:o,lock:a,debug:l,throwOnError:u,experimental:d,fetch:v,lockAcquireTimeout:f,skipAutoInitialize:h,hasCustomAuthorizationHeader:Object.keys(this.headers).some(k=>k.toLowerCase()==="authorization")})}_initRealtimeClient(t){return new En(this.realtimeUrl.href,H(H({},t),{},{params:H(H({},{apikey:this.supabaseKey}),t?.params)}))}_listenForAuthEvents(){return this.auth.onAuthStateChange((t,e)=>{this._handleTokenChanged(t,"CLIENT",e?.access_token)})}_handleTokenChanged(t,e,r){(t==="TOKEN_REFRESHED"||t==="SIGNED_IN"||t==="INITIAL_SESSION")&&this.changedAccessToken!==r?(this.changedAccessToken=r,this.realtime.setAuth(r)):t==="SIGNED_OUT"&&(this.realtime.setAuth(),e=="STORAGE"&&this.auth.signOut(),this.changedAccessToken=void 0)}},Um=(t,e,r)=>new c_(t,e,r);function d_(){if(typeof window<"u"||globalThis.Deno!==void 0)return!1;let t=globalThis.process;if(!t)return!1;let e=t.version;if(e==null)return!1;let r=e.match(/^v(\d+)\./);return r?parseInt(r[1],10)<=20:!1}d_()&&console.warn("\u26A0\uFE0F  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715");var vc="mahammy.supabase.v1";function wc(){try{let t=localStorage.getItem(vc);if(!t)return null;let e=JSON.parse(t);return!e.url||!e.anonKey?null:e}catch{return null}}function Dm(t){localStorage.setItem(vc,JSON.stringify(t)),jn=null}function $m(){localStorage.removeItem(vc),jn=null}var jn=null;function D(){if(jn)return jn;let t=wc();if(!t)throw new Error("\u0645\u0641\u064A\u0634 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u062A\u0635\u0627\u0644. \u0627\u0641\u062A\u062D \u0635\u0641\u062D\u0629 \u0627\u0644\u0625\u0639\u062F\u0627\u062F \u0627\u0644\u0623\u0648\u0644.");return jn=Um(t.url,t.anonKey),jn}function _c(t){return{"Invalid login credentials":"\u0627\u0644\u0625\u064A\u0645\u064A\u0644 \u0623\u0648 \u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631 \u0645\u0634 \u0645\u0638\u0628\u0648\u0637\u064A\u0646.","User already registered":"\u0627\u0644\u0625\u064A\u0645\u064A\u0644 \u062F\u0647 \u0645\u062A\u0633\u062C\u0644 \u0642\u0628\u0644 \u0643\u062F\u0647. \u062C\u0631\u0651\u0628 \u062A\u062F\u062E\u0644 \u0628\u064A\u0647.","Email not confirmed":"\u0644\u0627\u0632\u0645 \u062A\u0623\u0643\u0651\u062F \u0627\u0644\u0625\u064A\u0645\u064A\u0644 \u0627\u0644\u0623\u0648\u0644. \u0628\u0635 \u0639\u0644\u0649 \u0635\u0646\u062F\u0648\u0642 \u0627\u0644\u0648\u0627\u0631\u062F \u0628\u062A\u0627\u0639\u0643.","Password should be at least 6 characters":"\u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631 6 \u062D\u0631\u0648\u0641 \u0639\u0644\u0649 \u0627\u0644\u0623\u0642\u0644.","Failed to fetch":"\u0645\u0634 \u0642\u0627\u062F\u0631 \u0623\u0648\u0635\u0644 \u0644\u0644\u0633\u064A\u0631\u0641\u0631. \u0627\u062A\u0623\u0643\u062F \u0645\u0646 \u0627\u0644\u0646\u062A \u0648\u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0627\u062A\u0635\u0627\u0644.","Invalid API key":"\u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0627\u0644\u0644\u064A \u0641\u064A \u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A \u063A\u0644\u0637."}[t]??t}async function Z(t){let{data:e,error:r}=await t;if(r)throw new Error(_c(r.message));return e}async function Fm(t,e,r,n){let{data:s,error:i}=await D().auth.signUp({email:t,password:e,options:{data:{name:r,phone:n}}});if(i)throw new Error(_c(i.message));return!!s.session}async function Bm(t,e){let{error:r}=await D().auth.signInWithPassword({email:t,password:e});if(r)throw new Error(_c(r.message))}async function Mm(){await D().auth.signOut()}async function zm(t){return(await Z(D().from("profiles").select("id,name,phone,role,phone_verified").eq("id",t).limit(1)))[0]??null}async function Ka(t){return Z(D().from("tiktok_accounts").select("id,username,following_now,following_baseline,following_checked_at").eq("member_id",t).order("created_at"))}async function Wm(t){await Z(D().rpc("claim_admin",{p_code:t}))}async function Hm(t){await Z(D().rpc("request_phone_code",{p_phone:t}))}async function Vm(t,e){return Z(D().rpc("verify_phone_code",{p_phone:t,p_code:e}))}async function qm(){return Z(D().from("task_board").select("*").eq("status","open").order("created_at",{ascending:!1}))}async function Km(t){return Z(D().from("submissions").select("id,task_id,answer,units,reward,status,created_at,tasks(title)").eq("member_id",t).order("created_at",{ascending:!1}))}async function Gm(t,e){let r=await Z(D().rpc("confirm_task",{p_task_id:t,p_account_id:e})),a=Array.isArray(r)?r[0]:r;return a&&a.state?a:{state:"pending",reward:null}}async function si(t){return(await Z(D().from("wallets").select("available,pending,escrow,campaign_available").eq("user_id",t).limit(1)))[0]??{available:0,pending:0,escrow:0,campaign_available:0}}async function Jm(t){return Z(D().from("transactions").select("id,kind,amount,note,created_at").eq("user_id",t).order("created_at",{ascending:!1}).limit(40))}async function Qm(t){return Z(D().from("withdrawals").select("id,amount,method,account,status,created_at").eq("member_id",t).order("created_at",{ascending:!1}))}async function Ym(t,e,r){await Z(D().rpc("request_withdrawal",{p_amount:t,p_method:e,p_account:r}))}async function Xm(){return Z(D().rpc("my_campaigns"))}async function Zm(t){return Z(D().rpc("task_submissions",{p_task_id:t}))}async function eg(t){await Z(D().rpc("publish_task",{p_title:t.title,p_platform:t.platform,p_interaction:t.interaction,p_quantity:t.quantity,p_username:t.username,p_brief:t.brief,p_steps:t.steps,p_proof:t.proof}))}async function tg(t,e,r){let n=await Z(D().rpc("quote_price",{p_platform:t,p_interaction:e,p_quantity:r}));return Number(n??0)}async function rg(t,e,r,n){await Z(D().rpc("admin_credit",{p_user:t,p_amount:e,p_bucket:r,p_note:n}))}async function ng(t,e,r,n){await Z(D().rpc("admin_debit",{p_user:t,p_amount:e,p_bucket:r,p_note:n}))}async function sg(){return Z(D().rpc("admin_submissions"))}async function ig(t,e){await Z(D().rpc("review_submission",{p_submission_id:t,p_approve:e}))}async function og(){return Z(D().rpc("admin_withdrawals"))}async function ag(t,e){await Z(D().rpc("decide_withdrawal",{p_withdrawal_id:t,p_approve:e}))}async function lg(){return(await Z(D().rpc("platform_revenue")))[0]??null}async function kc(){return Z(D().rpc("admin_accounts"))}function O(t){let e=Number.isFinite(t)?t:0;return`${(Math.round((e+Number.EPSILON)*100)/100).toFixed(2).replace(/\.00$/,"").replace(/(\.\d)0$/,"$1")} \u062C.\u0645`}function Ln(t){let r=t.replace(/[٠-٩]/g,o=>String("\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669".indexOf(o))).replace(/[^\d.]/g,"");if(!r)return 0;let n=r.split(".")[0],s=r.split(".").slice(1).join(""),i=Number(s?`${n}.${s}`:n);return Number.isFinite(i)?Math.round((i+Number.EPSILON)*100)/100:0}var h_=["\u064A\u0646\u0627\u064A\u0631","\u0641\u0628\u0631\u0627\u064A\u0631","\u0645\u0627\u0631\u0633","\u0623\u0628\u0631\u064A\u0644","\u0645\u0627\u064A\u0648","\u064A\u0648\u0646\u064A\u0648","\u064A\u0648\u0644\u064A\u0648","\u0623\u063A\u0633\u0637\u0633","\u0633\u0628\u062A\u0645\u0628\u0631","\u0623\u0643\u062A\u0648\u0628\u0631","\u0646\u0648\u0641\u0645\u0628\u0631","\u062F\u064A\u0633\u0645\u0628\u0631"];function or(t){let e=new Date(t);return Number.isNaN(e.getTime())?"":`${e.getDate()} ${h_[e.getMonth()]}`}function Un(t){return t==="admin"?"\u0635\u0627\u062D\u0628 \u0627\u0644\u0645\u0648\u0642\u0639":t==="advertiser"?"\u0645\u0639\u0644\u0646":"\u0639\u0636\u0648"}function ug(t){return t==="approved"?"\u0627\u062A\u0642\u0628\u0644\u062A":t==="rejected"?"\u0627\u062A\u0631\u0641\u0636\u062A":"\u0645\u0633\u062A\u0646\u064A\u0629 \u0627\u0644\u062A\u0623\u0643\u064A\u062F"}function cg(t){return t==="paid"?"\u0627\u062A\u062D\u0648\u0651\u0644":t==="rejected"?"\u0627\u062A\u0631\u0641\u0636":"\u0642\u064A\u062F \u0627\u0644\u062A\u062D\u0648\u064A\u0644"}var Sc=[{value:"vodafone",label:"\u0641\u0648\u062F\u0627\u0641\u0648\u0646 \u0643\u0627\u0634"},{value:"instapay",label:"\u0625\u0646\u0633\u062A\u0627\u0628\u0627\u064A"},{value:"bank",label:"\u062A\u062D\u0648\u064A\u0644 \u0628\u0646\u0643\u064A"}];function aa(t){return Sc.find(e=>e.value===t)?.label??t}async function dg(){let{data:t,error:e}=await D().from("site_settings").select("key, value");if(e)throw new Error(e.message);let r={};for(let n of t??[])r[n.key]=n.value;return r}async function hg(t){if(t.length===0)return;let{error:e}=await D().from("site_settings").upsert(t.map(r=>({key:r.key,value:r.value})),{onConflict:"key"});if(e)throw new Error(e.message)}var B={name:"\u062A\u0631\u064A\u0646\u062F",tagline:"\u0645\u0647\u0627\u0645 \u0628\u0641\u0644\u0648\u0633",colors:{primary:"#38bdf8",primaryDeep:"#0ea5e9",primarySoft:"rgba(56, 189, 248, 0.12)",page:"#fbfdff",surface:"#ffffff",raised:"#f1f6fa",ink:"#16232b",inkSoft:"rgba(22, 35, 43, 0.68)",inkFaint:"rgba(22, 35, 43, 0.45)",hairline:"rgba(22, 35, 43, 0.1)",success:"#12a594",successSoft:"rgba(18, 165, 148, 0.12)",danger:"#e5484d",dangerSoft:"rgba(229, 72, 77, 0.12)"},accents:{tiktok:"#00c2cb",instagram:"#e1306c",facebook:"#1877f2",x:"#1f2933",youtube:"#ff3b30"},fonts:{display:"'Amiri', 'Noto Naskh Arabic', serif",text:"'Cairo', system-ui, -apple-system, 'Segoe UI', sans-serif"}};function fg(t){return t==="\u062A\u0635\u0648\u064A\u0631"?"instagram":t==="\u062A\u0642\u064A\u064A\u0645"?"youtube":t==="\u0645\u0648\u0646\u062A\u0627\u062C"?"tiktok":t==="\u062A\u0641\u0627\u0639\u0644"?"facebook":"x"}function pg(){let t=document.documentElement,e=(r,n)=>t.style.setProperty(r,n);e("--brand-primary",B.colors.primary),e("--brand-primary-deep",B.colors.primaryDeep),e("--brand-primary-soft",B.colors.primarySoft),e("--ds-page",B.colors.page),e("--ds-background-1",B.colors.surface),e("--ds-raised",B.colors.raised),e("--ds-ink",B.colors.ink),e("--ds-ink-2",B.colors.inkSoft),e("--ds-ink-3",B.colors.inkFaint),e("--ds-hairline",B.colors.hairline),e("--ds-teal",B.colors.success),e("--ds-red",B.colors.danger),e("--ds-success-wash",B.colors.successSoft),e("--ds-danger-wash",B.colors.dangerSoft),e("--ds-font-display",B.fonts.display),e("--ds-font-text",B.fonts.text),e("--accent-tiktok",B.accents.tiktok),e("--accent-instagram",B.accents.instagram),e("--accent-facebook",B.accents.facebook),e("--accent-x",B.accents.x),e("--accent-youtube",B.accents.youtube),document.title=`${B.name} \u2014 ${B.tagline}`}var jr=[{id:"tiktok",label:"\u062A\u064A\u0643 \u062A\u0648\u0643",accent:"tiktok"},{id:"facebook",label:"\u0641\u064A\u0633\u0628\u0648\u0643",accent:"facebook"},{id:"instagram",label:"\u0625\u0646\u0633\u062A\u062C\u0631\u0627\u0645",accent:"instagram"},{id:"x",label:"X",accent:"x"}],Lr=[{id:"follow",label:"\u0645\u062A\u0627\u0628\u0639\u0629",plural:"\u0645\u062A\u0627\u0628\u0639\u0627\u062A"},{id:"like",label:"\u0644\u0627\u064A\u0643",plural:"\u0644\u0627\u064A\u0643\u0627\u062A"}],Dn={withdrawMin:"50",withdrawFee:"8"},ua=(t,e)=>`rate_${t}_${e}`,bc=jr.flatMap(t=>Lr.map(e=>({key:ua(t.id,e.id),platform:t,interaction:e}))),mg=t=>jr.find(e=>e.id===t)?.label??t,gg=t=>jr.find(e=>e.id===t)?.accent??"x",ii=t=>Lr.find(e=>e.id===t)?.label??t,Ec=t=>Lr.find(e=>e.id===t)?.plural??t;
-function Zu(t,e){let r=String(e==null?"":e).replace(/^@+/,"").trim();if(!r)return"";let n=encodeURIComponent(r);return t==="tiktok"?`https://www.tiktok.com/@${n}`:t==="instagram"?`https://www.instagram.com/${n}/`:t==="facebook"?`https://www.facebook.com/${n}`:t==="x"?`https://x.com/${n}`:""}
-function Zcopy2(t){try{let e=document.createElement("textarea");e.value=t;e.setAttribute("readonly","");e.style.position="fixed";e.style.top="-1000px";e.style.opacity="0";document.body.appendChild(e);e.select();e.setSelectionRange(0,t.length);let r=document.execCommand("copy");document.body.removeChild(e);return!!r}catch(n){return!1}}
-function Zcopy(t){try{if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t).then(()=>!0,()=>Zcopy2(t))}catch(e){}return Promise.resolve(Zcopy2(t))}function la(t){return Number.isFinite(t)?Math.round((t+Number.EPSILON)*100)/100:0}function $n(t,e,r){let s=(t[e]??"").trim().replace(/[^\d.]/g,"");if(!s)return Number(r);let i=Number(s);return Number.isFinite(i)?i:Number(r)}function yg(t,e){let r=la(t*e/100);return{fee:r,net:la(t-r)}}var Fn=[{key:"tagline",label:"\u0627\u0644\u0633\u0637\u0631 \u0627\u0644\u0644\u064A \u062A\u062D\u062A \u0627\u0644\u0627\u0633\u0645",hint:"\u0628\u064A\u0638\u0647\u0631 \u062A\u062D\u062A \xAB\u062A\u0631\u064A\u0646\u062F\xBB \u0641\u064A \u0623\u0648\u0644 \u0627\u0644\u0645\u0648\u0642\u0639.",fallback:"\u0645\u0647\u0627\u0645 \u0628\u0641\u0644\u0648\u0633"},{key:"intro",label:"\u0646\u0635 \u0627\u0644\u0628\u062F\u0627\u064A\u0629 \u0642\u0628\u0644 \u0627\u0644\u062F\u062E\u0648\u0644",hint:"\u0627\u0644\u0641\u0642\u0631\u0629 \u0627\u0644\u0644\u064A \u0641\u0648\u0642 \u0634\u0627\u0634\u0629 \u0627\u0644\u062F\u062E\u0648\u0644 / \u062D\u0633\u0627\u0628 \u062C\u062F\u064A\u062F.",fallback:"\u0645\u0648\u0642\u0639 \u0645\u0647\u0627\u0645 \u0635\u063A\u064A\u0631: \u0643\u0644 \u062D\u0633\u0627\u0628 \u064A\u0646\u0641\u0651\u0630 \u0645\u0647\u0627\u0645 \u0648\u064A\u0633\u062A\u0644\u0645 \u0623\u0631\u0628\u0627\u062D\u060C \u0648\u064A\u0646\u0634\u0631 \u062D\u0645\u0644\u0627\u062A \u0645\u0646 \u0631\u0635\u064A\u062F \u0627\u0644\u062D\u0645\u0644\u0627\u062A. \u0627\u0644\u0623\u0631\u0628\u0627\u062D \u0628\u0633 \u0647\u064A \u0627\u0644\u0644\u064A \u0628\u062A\u0646\u0633\u062D\u0628.",multiline:!0},{key:"connect_intro",label:"\u0646\u0635 \u0634\u0627\u0634\u0629 \u0631\u0628\u0637 \u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A",hint:"\u0628\u064A\u0628\u0627\u0646 \u0644\u0645\u0627 \u062D\u062F \u064A\u0641\u062A\u062D \xAB\u062A\u063A\u064A\u064A\u0631 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0627\u062A\u0635\u0627\u0644\xBB.",fallback:"\u0642\u0628\u0644 \u0645\u0627 \u062A\u0628\u062F\u0623\u060C \u0645\u062D\u062A\u0627\u062C \u0646\u0631\u0628\u0637 \u0627\u0644\u0645\u0648\u0642\u0639 \u0628\u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0628\u062A\u0627\u0639\u062A\u0643.",multiline:!0},{key:"tab_home",label:"\u0627\u0633\u0645 \u062A\u0627\u0628 \u0627\u0644\u0645\u0647\u0627\u0645",fallback:"\u0627\u0644\u0645\u0647\u0627\u0645"},{key:"tab_campaigns",label:"\u0627\u0633\u0645 \u062A\u0627\u0628 \u062D\u0645\u0644\u0627\u062A\u064A",fallback:"\u062D\u0645\u0644\u0627\u062A\u064A"},{key:"tab_new",label:"\u0627\u0633\u0645 \u062A\u0627\u0628 \u0645\u0647\u0645\u0629 \u062C\u062F\u064A\u062F\u0629",fallback:"\u0645\u0647\u0645\u0629 \u062C\u062F\u064A\u062F\u0629"},{key:"tab_wallet",label:"\u0627\u0633\u0645 \u062A\u0627\u0628 \u0627\u0644\u0645\u062D\u0641\u0638\u0629",fallback:"\u0627\u0644\u0645\u062D\u0641\u0638\u0629"},{key:"tab_withdraw",label:"\u0627\u0633\u0645 \u062A\u0627\u0628 \u0627\u0644\u0633\u062D\u0628 (\u0644\u0644\u0639\u0636\u0648)",fallback:"\u0627\u0644\u0633\u062D\u0628"},{key:"tab_withdraw_admin",label:"\u0627\u0633\u0645 \u062A\u0627\u0628 \u0627\u0644\u0633\u062D\u0628 (\u0644\u0635\u0627\u062D\u0628 \u0627\u0644\u0645\u0648\u0642\u0639)",fallback:"\u0633\u062D\u0628 \u0631\u0635\u064A\u062F\u064A"},{key:"tab_review",label:"\u0627\u0633\u0645 \u062A\u0627\u0628 \u0627\u0644\u0645\u0631\u0627\u062C\u0639\u0629",fallback:"\u0627\u0644\u0645\u0631\u0627\u062C\u0639\u0629"},{key:"tab_withdrawals",label:"\u0627\u0633\u0645 \u062A\u0627\u0628 \u0637\u0644\u0628\u0627\u062A \u0627\u0644\u0633\u062D\u0628",fallback:"\u0637\u0644\u0628\u0627\u062A \u0627\u0644\u0633\u062D\u0628"},{key:"tab_balances",label:"\u0627\u0633\u0645 \u062A\u0627\u0628 \u0627\u0644\u0623\u0631\u0635\u062F\u0629",fallback:"\u0627\u0644\u0623\u0631\u0635\u062F\u0629"},{key:"tab_accounts",label:"\u0627\u0633\u0645 \u062A\u0627\u0628 \u0627\u0644\u062D\u0633\u0627\u0628\u0627\u062A",fallback:"\u0627\u0644\u062D\u0633\u0627\u0628\u0627\u062A"}],p_={...Object.fromEntries(Fn.map(t=>[t.key,t.fallback])),withdraw_min:Dn.withdrawMin,withdraw_fee_pct:Dn.withdrawFee};function oi(t,e){let r=t[e];return typeof r=="string"&&r.trim().length>0?r:p_[e]??""}var c=Ur(ai());function ae({children:t,onClick:e,variant:r="primary",disabled:n,type:s="button",compact:i}){return(0,c.jsx)("button",{type:s,className:`file-button${i?" is-compact":""}`,"data-variant":r,onClick:e,disabled:n,children:t})}function F({label:t,children:e}){return(0,c.jsxs)("label",{className:"mh-field",children:[(0,c.jsx)("span",{className:"mh-label",children:t}),e]})}function da({label:t,options:e,value:r,onChange:n}){return(0,c.jsxs)("div",{className:"mh-choice",children:[(0,c.jsx)("span",{className:"mh-label",children:t}),(0,c.jsx)("div",{className:"mh-choice-row",role:"group","aria-label":t,children:e.map(s=>(0,c.jsx)("button",{type:"button",className:"mh-choice-btn","aria-pressed":s.value===r,onClick:()=>n(s.value),children:s.label},s.value))})]})}function Bn({title:t,children:e}){return(0,c.jsxs)("div",{className:"mh-callout",children:[(0,c.jsx)("strong",{children:t}),(0,c.jsx)("p",{className:"mh-body",children:e})]})}function li({status:t}){return(0,c.jsx)("span",{className:`mh-badge mh-badge-${t}`,children:ug(t)})}function kg({status:t}){return(0,c.jsx)("span",{className:`mh-badge mh-badge-${t}`,children:cg(t)})}function ar(){return(0,c.jsx)("p",{className:"mh-lead",children:"\u0628\u0646\u062C\u064A\u0628 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A\u2026"})}function ce({message:t}){return t?(0,c.jsx)("p",{className:"mh-error",children:t}):null}function k_({onDone:t}){let[e,r]=E.default.useState(""),[n,s]=E.default.useState(""),[i,o]=E.default.useState("");return(0,c.jsx)(c.Fragment,{children:(0,c.jsxs)("div",{className:"mh-panel",children:[(0,c.jsx)("span",{className:"mh-k",children:"\u0625\u0639\u062F\u0627\u062F \u0627\u0644\u0627\u062A\u0635\u0627\u0644"}),(0,c.jsx)("p",{className:"mh-body",children:"\u0627\u0644\u0645\u0648\u0642\u0639 \u062F\u0647 \u0628\u064A\u062A\u0643\u0644\u0645 \u0645\u0639 \u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0628\u062A\u0627\u0639\u062A\u0643 \u0639\u0644\u0649 Supabase. \u0647\u0627\u062A \u0627\u0644\u0631\u0627\u0628\u0637 \u0648\u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0645\u0646 \u0645\u0634\u0631\u0648\u0639\u0643 \u0648\u0627\u0644\u0635\u0642\u0647\u0645 \u0647\u0646\u0627 \u0645\u0631\u0629 \u0648\u0627\u062D\u062F\u0629\u060C \u0648\u0628\u064A\u062A\u062D\u0641\u0638\u0648\u0627 \u0639\u0644\u0649 \u0627\u0644\u062C\u0647\u0627\u0632 \u062F\u0647 \u0628\u0633."}),(0,c.jsx)(F,{label:"Project URL",children:(0,c.jsx)("input",{className:"mh-input",dir:"ltr",value:e,onChange:l=>r(l.target.value),placeholder:"https://xxxx.supabase.co"})}),(0,c.jsx)(F,{label:"anon public key",children:(0,c.jsx)("input",{className:"mh-input",dir:"ltr",value:n,onChange:l=>s(l.target.value),placeholder:"eyJhbGciOi..."})}),(0,c.jsx)(ce,{message:i}),(0,c.jsx)("div",{className:"mh-cta",children:(0,c.jsx)(ae,{onClick:()=>{let l=e.trim().replace(/\/+$/,""),u=n.trim();if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(l)){o("\u0627\u0644\u0631\u0627\u0628\u0637 \u0644\u0627\u0632\u0645 \u064A\u0628\u0642\u0649 \u0634\u0643\u0644\u0647 https://xxxx.supabase.co");return}if(u.length<40){o("\u0627\u0644\u0645\u0641\u062A\u0627\u062D \u062F\u0647 \u0634\u0643\u0644\u0647 \u0645\u0634 \u0643\u0627\u0645\u0644. \u0627\u0646\u0633\u062E\u0647 \u0643\u0644\u0647 \u0645\u0646 \u0635\u0641\u062D\u0629 API.");return}Dm({url:l,anonKey:u}),t()},children:"\u0627\u062D\u0641\u0638 \u0648\u0627\u0628\u062F\u0623"})}),(0,c.jsx)("p",{className:"mh-hint",children:"\u0627\u0644\u0645\u0641\u062A\u0627\u062D \u062F\u0647 \u0645\u0641\u062A\u0627\u062D \u0639\u0627\u0645 (public) \u0648\u0645\u0634 \u0633\u0631. \u0645\u0627\u062A\u062D\u0637\u0634 \u0647\u0646\u0627 \u0645\u0641\u062A\u0627\u062D service_role \u0623\u0628\u062F\u064B\u0627."})]})})}function S_({onSignedIn:t}){let[e,r]=E.default.useState("in"),[n,s]=E.default.useState(""),[i,o]=E.default.useState(""),[a,l]=E.default.useState(""),[u,d]=E.default.useState(""),[f,h]=E.default.useState(""),[g,v]=E.default.useState(""),[w,k]=E.default.useState(!1),p=async _=>{k(!0),h(""),v("");try{await _()!==!1&&t()}catch(S){h(S.message)}finally{k(!1)}};return(0,c.jsxs)(c.Fragment,{children:[(0,c.jsxs)("div",{className:"mh-auth-switch",role:"tablist",children:[(0,c.jsx)("button",{type:"button","aria-pressed":e==="in",onClick:()=>r("in"),children:"\u062F\u062E\u0648\u0644"}),(0,c.jsx)("button",{type:"button","aria-pressed":e==="up",onClick:()=>r("up"),children:"\u062D\u0633\u0627\u0628 \u062C\u062F\u064A\u062F"})]}),e==="in"?(0,c.jsxs)("div",{className:"mh-panel",children:[(0,c.jsx)(F,{label:"\u0627\u0644\u0625\u064A\u0645\u064A\u0644",children:(0,c.jsx)("input",{className:"mh-input",dir:"ltr",type:"email",autoComplete:"username",value:n,onChange:_=>s(_.target.value),placeholder:"you@example.com"})}),(0,c.jsx)(F,{label:"\u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631",children:(0,c.jsx)("input",{className:"mh-input",dir:"ltr",type:"password",autoComplete:"current-password",value:i,onChange:_=>o(_.target.value),placeholder:"\u2022\u2022\u2022\u2022\u2022\u2022"})}),(0,c.jsx)(ce,{message:f}),(0,c.jsx)("div",{className:"mh-cta",children:(0,c.jsx)(ae,{onClick:()=>p(async()=>{await Bm(n.trim(),i)}),disabled:w,children:w?"\u0644\u062D\u0638\u0629\u2026":"\u062F\u062E\u0648\u0644"})})]}):(0,c.jsxs)("div",{className:"mh-panel",children:[(0,c.jsx)(F,{label:"\u0627\u0644\u0627\u0633\u0645",children:(0,c.jsx)("input",{className:"mh-input",value:a,onChange:_=>l(_.target.value),placeholder:"\u0627\u0633\u0645\u0643"})}),(0,c.jsx)(F,{label:"\u0627\u0644\u0625\u064A\u0645\u064A\u0644",children:(0,c.jsx)("input",{className:"mh-input",dir:"ltr",type:"email",value:n,onChange:_=>s(_.target.value),placeholder:"you@example.com"})}),(0,c.jsx)(F,{label:"\u0631\u0642\u0645 \u0627\u0644\u0645\u0648\u0628\u0627\u064A\u0644 (\u0627\u062E\u062A\u064A\u0627\u0631\u064A)",children:(0,c.jsx)("input",{className:"mh-input",dir:"ltr",inputMode:"tel",value:u,onChange:_=>d(_.target.value),placeholder:"01xxxxxxxxx"})}),(0,c.jsx)(F,{label:"\u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631",children:(0,c.jsx)("input",{className:"mh-input",dir:"ltr",type:"password",value:i,onChange:_=>o(_.target.value),placeholder:"6 \u062D\u0631\u0648\u0641 \u0623\u0648 \u0623\u0631\u0642\u0627\u0645"})}),(0,c.jsx)("p",{className:"mh-hint",children:"\u062D\u0633\u0627\u0628 \u0648\u0627\u062D\u062F \u0628\u0633: \u062A\u0646\u0641\u0651\u0630 \u0645\u0647\u0627\u0645 \u0648\u062A\u0633\u062A\u0644\u0645 \u0623\u0631\u0628\u0627\u062D\u060C \u0648\u062A\u0646\u0634\u0631 \u062D\u0645\u0644\u0627\u062A \u0645\u0646 \u0631\u0635\u064A\u062F \u0627\u0644\u062D\u0645\u0644\u0627\u062A. \u0627\u0644\u0623\u0631\u0628\u0627\u062D \u0628\u0633 \u0647\u064A \u0627\u0644\u0644\u064A \u0628\u062A\u0646\u0633\u062D\u0628."}),g?(0,c.jsx)(Bn,{title:"\u0627\u062A\u0639\u0645\u0644 \u0627\u0644\u062D\u0633\u0627\u0628",children:g}):null,(0,c.jsx)(ce,{message:f}),(0,c.jsx)("div",{className:"mh-cta",children:(0,c.jsx)(ae,{onClick:()=>p(async()=>{if(a.trim().length<2)throw new Error("\u0627\u0643\u062A\u0628 \u0627\u0633\u0645\u0643.");if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(n.trim()))throw new Error("\u0627\u0643\u062A\u0628 \u0625\u064A\u0645\u064A\u0644 \u0635\u062D.");if(i.length<6)throw new Error("\u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631 6 \u062D\u0631\u0648\u0641 \u0623\u0648 \u0623\u0631\u0642\u0627\u0645 \u0639\u0644\u0649 \u0627\u0644\u0623\u0642\u0644.");if(!await Fm(n.trim(),i,a.trim(),u.trim()))return v("\u0628\u0639\u062A\u0646\u0627\u0644\u0643 \u0631\u0633\u0627\u0644\u0629 \u062A\u0623\u0643\u064A\u062F \u0639\u0644\u0649 "+n.trim()+". \u0627\u0641\u062A\u062D\u0647\u0627 \u0648\u062F\u0648\u0633 \u0639\u0644\u0649 \u0627\u0644\u0644\u064A\u0646\u0643\u060C \u0648\u0628\u0639\u062F\u0647\u0627 \u0627\u0631\u062C\u0639 \u0647\u0646\u0627 \u0648\u062F\u0648\u0633 \xAB\u062F\u062E\u0648\u0644\xBB. \u0644\u0648 \u0645\u0627\u0644\u0642\u064A\u062A\u0647\u0627\u060C \u0634\u0648\u0641 \u0627\u0644\u0640Spam \u0623\u0648 \u0627\u0637\u0644\u0628 \u0645\u0646 \u0635\u0627\u062D\u0628 \u0627\u0644\u0645\u0648\u0642\u0639 \u064A\u0623\u0643\u0651\u062F \u0627\u0644\u062D\u0633\u0627\u0628."),!1}),disabled:w,children:w?"\u0644\u062D\u0638\u0629\u2026":"\u0627\u0639\u0645\u0644 \u0627\u0644\u062D\u0633\u0627\u0628"})})]})]})}function ha({task:t}){let e=t.platform?`${mg(t.platform)} \xB7 ${ii(t.interaction??"")}`:t.category,r=t.platform?gg(t.platform):fg(t.category);return(0,c.jsxs)("div",{className:"mh-task-top",children:[(0,c.jsx)("span",{className:"mh-chip","data-accent":r,children:e}),(0,c.jsxs)("span",{className:"mh-money",children:[O(t.reward),t.platform?(0,c.jsxs)("span",{className:"mh-meta",children:[" / ",ii(t.interaction??"")]}):null]})]})}function fa({task:t}){return t.slots_left<=0?(0,c.jsx)("span",{className:"mh-meta",children:"\u0627\u0643\u062A\u0645\u0644\u062A"}):(0,c.jsxs)("span",{className:"mh-meta",children:["\u0641\u0627\u0636\u0644 ",t.slots_left," \u0645\u0646 ",t.slots]})}function b_({profile:t}){let[e,r]=E.default.useState([]),[n,s]=E.default.useState([]),[i,o]=E.default.useState(null),[a,l]=E.default.useState(""),[u,d]=E.default.useState("1"),[f,h]=E.default.useState(""),[g,v]=E.default.useState(!1),[w,k]=E.default.useState(!0),[p,m]=E.default.useState(!1),[Zy,Zyset]=E.default.useState(""),[Ar,Arset]=E.default.useState([]),[As,Asset]=E.default.useState(null),y=E.default.useCallback(async()=>{k(!0);try{let[b,x]=await Promise.all([qm(),Km(t.id)]);r(b),s(x),h("")}catch(b){h(b.message)}finally{k(!1)}},[t.id]);E.default.useEffect(()=>{y()},[y]);E.default.useEffect(()=>{Ka(t.id).then(b=>{Arset(b||[]),Asset(b&&b[0]?b[0].id:null)}).catch(()=>{})},[t.id]);let _=b=>n.find(x=>x.task_id===b),S=i?e.find(b=>b.id===i):void 0,T=async()=>{if(!S)return;m(!0),h("");try{let R=await Gm(S.id,As);v(R.state),await y()}catch(x){h(x.message)}finally{m(!1)}};let Asel=Ar.find(b=>b.id===As)||null;if(w)return(0,c.jsx)(ar,{});if(S){let b=_(S.id),x=b?.status==="pending",L=b?.status==="approved",I=Math.max(1,Math.floor(Ln(u))),Ie=la(S.reward*I);return(0,c.jsxs)(c.Fragment,{children:[(0,c.jsx)("button",{type:"button",className:"mh-back",onClick:()=>{o(null),v(!1),h("")},children:"\u0631\u062C\u0648\u0639 \u0644\u0644\u0645\u0647\u0627\u0645"}),(0,c.jsx)(ha,{task:S}),(0,c.jsx)("h2",{className:"mh-title",children:S.title}),(0,c.jsxs)("p",{className:"mh-meta",children:[(0,c.jsx)(fa,{task:S})," \u00B7 \u0645\u0646 ",S.advertiser_name]}),S.target_username?(0,c.jsxs)("div",{className:"mh-panel",children:[(0,c.jsx)("span",{className:"mh-k",children:"\u0627\u0644\u062D\u0633\u0627\u0628 \u0627\u0644\u0645\u0637\u0644\u0648\u0628"}),(0,c.jsxs)("div",{style:{display:"flex",gap:"8px",alignItems:"center",marginTop:"6px"},children:[(0,c.jsxs)("p",{className:"mh-answer",dir:"ltr",style:{flex:"1",margin:"0",fontSize:"18px",fontWeight:600,textAlign:"left"},children:["@",S.target_username]}),(0,c.jsx)(ae,{variant:"ghost",compact:!0,onClick:()=>{Zcopy("@"+S.target_username).then(V=>Zyset(V?"\u0627\u062A\u0646\u0633\u062E \u2713":"\u0645\u0634 \u0642\u0627\u062F\u0631 \u0623\u0646\u0633\u062E \u2014 \u062F\u0648\u0633 \u0639\u0644\u0649 \u0627\u0644\u0627\u0633\u0645 \u0648\u0627\u0646\u0633\u062E\u0647 \u0628\u0625\u064A\u062F\u0643."))},children:"\u0627\u0646\u0633\u062E"})]}),(0,c.jsxs)("div",{className:"mh-actions",style:{marginTop:"10px"},children:[(0,c.jsx)(ae,{compact:!0,onClick:()=>{let V=Zu(S.platform,S.target_username);V&&window.open(V,"_blank","noopener")},children:S.platform?"\u0627\u0641\u062A\u062D "+mg(S.platform):"\u0627\u0641\u062A\u062D \u0627\u0644\u062D\u0633\u0627\u0628"})]}),(0,c.jsx)("p",{className:"mh-hint",children:"\u0627\u0641\u062A\u062D \u0627\u0644\u062D\u0633\u0627\u0628\u060C \u0627\u0639\u0645\u0644 \u0627\u0644\u0645\u062A\u0627\u0628\u0639\u0629\u060C \u0648\u0627\u0631\u062C\u0639 \u0627\u0636\u063A\u0637 \u00AB\u062A\u0623\u0643\u064A\u062F \u0627\u0644\u0645\u062A\u0627\u0628\u0639\u0629\u00BB \u062A\u062D\u062A."}),Zy?(0,c.jsx)("p",{className:"mh-hint",children:Zy}):null]}):null,S.brief?(0,c.jsx)("p",{className:"mh-body",children:S.brief}):null,S.steps?.length?(0,c.jsxs)("div",{className:"mh-panel",children:[(0,c.jsx)("span",{className:"mh-k",children:"\u0627\u0644\u062E\u0637\u0648\u0627\u062A"}),(0,c.jsx)("ol",{className:"mh-steps",children:S.steps.map((ke,pa)=>(0,c.jsx)("li",{children:ke},pa))})]}):null,S.proof?(0,c.jsxs)("div",{className:"mh-panel mh-proof",children:[(0,c.jsx)("span",{className:"mh-k",children:"\u0627\u0644\u0645\u0637\u0644\u0648\u0628 \u0644\u0644\u0642\u0628\u0648\u0644"}),(0,c.jsx)("p",{className:"mh-body",children:S.proof})]}):null,L&&b?(0,c.jsxs)("div",{className:"mh-panel",children:[(0,c.jsx)(li,{status:"approved"}),(0,c.jsx)("p",{className:"mh-body",children:"\u0627\u0644\u0645\u0647\u0645\u0629 \u062F\u064A \u0627\u062A\u0642\u0628\u0644\u062A \u0648\u0627\u0644\u0645\u0628\u0644\u063A \u0646\u0632\u0644 \u0641\u064A \u0645\u062D\u0641\u0638\u062A\u0643."}),b.answer?(0,c.jsx)("p",{className:"mh-answer",children:b.answer}):null]}):x&&b?(0,c.jsxs)("div",{className:"mh-panel",children:[(0,c.jsx)(li,{status:"pending"}),(0,c.jsx)("p",{className:"mh-body",children:"\u0627\u0644\u0645\u062A\u0627\u0628\u0639\u0629 \u0627\u062A\u0633\u062C\u0644\u062A. \u0627\u0644\u062A\u0623\u0643\u064A\u062F \u0645\u062D\u062A\u0627\u062C \u0639\u062F\u062F \u0645\u062A\u0627\u0628\u0639\u064A\u0646 \u0627\u0644\u062D\u0633\u0627\u0628 \u064A\u0632\u064A\u062F\u060C \u0648\u0639\u062F\u062F \u0627\u0644\u0644\u064A \u062D\u0633\u0627\u0628\u0643 \u0628\u064A\u062A\u0627\u0628\u0639\u0647\u0645 \u064A\u0632\u064A\u062F \u0643\u0645\u0627\u0646. \u0644\u0648 \u0648\u0627\u062D\u062F \u0645\u0646\u0647\u0645 \u0645\u0627 \u0627\u062A\u062D\u0631\u0643\u0634\u060C \u0645\u0634 \u0647\u062A\u062A\u062D\u0633\u0628."}),b.answer?(0,c.jsx)("p",{className:"mh-answer",children:b.answer}):null]}):S.slots_left<=0?(0,c.jsx)(Bn,{title:"\u0627\u0644\u0645\u0647\u0645\u0629 \u0627\u0643\u062A\u0645\u0644\u062A",children:"\u0627\u0644\u0623\u0645\u0627\u0643\u0646 \u0628\u062A\u0627\u0639\u0629 \u0627\u0644\u0645\u0647\u0645\u0629 \u062F\u064A \u062E\u0644\u0635\u062A."}):S.advertiser_id===t.id?(0,c.jsx)(Bn,{title:"\u062F\u064A \u0645\u0647\u0645\u0629 \u0627\u0646\u062A \u0635\u0627\u062D\u0628\u0647\u0627",children:"\u0645\u0627 \u064A\u0646\u0641\u0639\u0634 \u062A\u0628\u0639\u062A \u0644\u0646\u0641\u0633\u0643. \u062C\u0631\u0651\u0628 \u0645\u0646 \u062D\u0633\u0627\u0628 \u062A\u0627\u0646\u064A."}):(0,c.jsxs)("div",{className:"mh-panel",children:[g==="paid"?(0,c.jsx)(Bn,{title:"\u0627\u062A\u0633\u062C\u0644\u062A",children:"\u0627\u0644\u0645\u0643\u0627\u0641\u0623\u0629 \u0646\u0632\u0644\u062A \u0645\u062D\u0641\u0638\u062A\u0643."}):g==="pending"?(0,c.jsx)(Bn,{title:"\u0627\u0644\u0645\u062A\u0627\u0628\u0639\u0629 \u0627\u062A\u0633\u062C\u0644\u062A",children:"\u0628\u0646\u0631\u0627\u062C\u0639 \u0639\u062F\u062F \u0645\u062A\u0627\u0628\u0639\u064A\u0646 \u0627\u0644\u062D\u0633\u0627\u0628. \u0627\u0644\u0645\u0643\u0627\u0641\u0623\u0629 \u0628\u062A\u0646\u0632\u0644 \u0644\u0648\u062D\u062F\u0647\u0627 \u0623\u0648\u0644 \u0645\u0627 \u0627\u0644\u0639\u062F\u062F \u064A\u0632\u064A\u062F."}):null,(0,c.jsx)(ce,{message:f}),Ar.length>1?(0,c.jsx)("div",{className:"mh-actions",style:{marginTop:"8px",flexWrap:"wrap"},children:Ar.map(b=>(0,c.jsx)(ae,{variant:b.id===As?void 0:"secondary",compact:!0,onClick:()=>Asset(b.id),children:(0,c.jsx)("span",{dir:"ltr",children:"@"+b.username})},b.id))}):null,Ar.length===0?(0,c.jsx)(Bn,{title:"\u0636\u064A\u0641 \u062D\u0633\u0627\u0628 \u062A\u064A\u0643 \u062A\u0648\u0643 \u0627\u0644\u0623\u0648\u0644",children:"\u0645\u0646 \u0635\u0641\u062D\u0629 \u00AB\u062D\u0633\u0627\u0628\u064A\u00BB \u062A\u062D\u062A. \u0645\u0634 \u0647\u062A\u0642\u062F\u0631 \u062A\u0627\u062E\u062F \u0645\u0647\u0645\u0629 \u0645\u0646 \u063A\u064A\u0631 \u062D\u0633\u0627\u0628 \u0645\u0631\u0628\u0648\u0637."}):(!Asel?(0,c.jsx)(Bn,{title:"\u0627\u062E\u062A\u0627\u0631 \u062D\u0633\u0627\u0628",children:"\u0627\u062E\u062A\u0627\u0631 \u0627\u0644\u062D\u0633\u0627\u0628 \u0627\u0644\u0644\u064A \u0639\u0645\u0644\u062A \u0628\u064A\u0647 \u0627\u0644\u0645\u062A\u0627\u0628\u0639\u0629 \u0645\u0646 \u0641\u0648\u0642."}):Asel.following_now==null?(0,c.jsx)(Bn,{title:"\u062D\u0633\u0627\u0628\u0643 \u0645\u0634 \u0645\u0642\u0631\u0648\u0621",children:"\u0627\u062A\u0623\u0643\u062F \u0625\u0646 \u0627\u0633\u0645 \u0627\u0644\u062D\u0633\u0627\u0628 \u0645\u0638\u0628\u0648\u0637 \u0648\u0625\u0646\u0647 \u0639\u0627\u0645\u060C \u0648\u0628\u0639\u062F\u064A\u0646 \u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A. \u0645\u0646 \u063A\u064A\u0631 \u0645\u0627 \u0646\u0642\u0631\u0627 \u062D\u0633\u0627\u0628\u0643 \u0645\u0641\u064A\u0634 \u0645\u0643\u0627\u0641\u0623\u0629."}):(0,c.jsx)("div",{className:"mh-cta",children:(0,c.jsx)(ae,{onClick:T,disabled:p,children:p?"\u0628\u064A\u062A\u0623\u0643\u062F\u2026":"\u062A\u0623\u0643\u064A\u062F \u0627\u0644\u0645\u062A\u0627\u0628\u0639\u0629"})})),(0,c.jsx)("p",{className:"mh-hint",children:"\u0627\u0639\u0645\u0644 \u0627\u0644\u0645\u062A\u0627\u0628\u0639\u0629 \u0628\u0627\u0644\u062D\u0633\u0627\u0628 \u0627\u0644\u0644\u064A \u0645\u062E\u062A\u0627\u0631\u0647\u060C \u0648\u0627\u0636\u063A\u0637 \u0627\u0644\u0632\u0631\u0627\u0631 \u062F\u0647. \u0628\u0646\u0642\u0627\u0631\u0646 \u0639\u062F\u062F \u0645\u062A\u0627\u0628\u0639\u064A\u0646 \u0627\u0644\u062D\u0633\u0627\u0628 \u0627\u0644\u0645\u0633\u062A\u0647\u062F\u0641\u060C \u0648\u0639\u062F\u062F \u0627\u0644\u0644\u064A \u062D\u0633\u0627\u0628\u0643 \u0628\u064A\u062A\u0627\u0628\u0639\u0647\u0645. \u0627\u0644\u0645\u0643\u0627\u0641\u0623\u0629 \u0628\u062A\u0646\u0632\u0644 \u0644\u0645\u0627 \u0627\u0644\u0627\u062A\u0646\u064A\u0646 \u064A\u0632\u064A\u062F\u0648\u0627."})]})]})}return(0,c.jsxs)(c.Fragment,{children:[(0,c.jsxs)("div",{className:"mh-head",children:[(0,c.jsx)("h2",{className:"mh-h2",children:"\u0645\u0647\u0627\u0645 \u0645\u062A\u0627\u062D\u0629"}),(0,c.jsxs)("span",{className:"mh-count",children:[e.length," \u0645\u0647\u0627\u0645"]})]}),(0,c.jsx)(ce,{message:f}),e.length===0?(0,c.jsx)("p",{className:"mh-lead",children:"\u0645\u0641\u064A\u0634 \u0645\u0647\u0627\u0645 \u0645\u062A\u0627\u062D\u0629 \u062F\u0644\u0648\u0642\u062A\u064A."}):null,(0,c.jsx)("div",{className:"mh-list",children:e.map(b=>{let x=_(b.id);return(0,c.jsxs)("button",{type:"button",className:"mh-task",onClick:()=>o(b.id),children:[(0,c.jsx)(ha,{task:b}),(0,c.jsx)("span",{className:"mh-task-title",children:b.title}),b.target_username?(0,c.jsxs)("span",{className:"mh-meta",dir:"ltr",style:{display:"block",marginBottom:"8px"},children:["@",b.target_username]}):null,(0,c.jsxs)("div",{className:"mh-task-bottom",children:[(0,c.jsx)(fa,{task:b}),x&&x.status!=="rejected"?(0,c.jsx)(li,{status:x.status}):(0,c.jsx)("span",{className:"mh-go",children:"\u0627\u0641\u062A\u062D"})]})]},b.id)})})]})}function E_({profile:t}){let[e,r]=E.default.useState(null),[n,s]=E.default.useState([]),[i,o]=E.default.useState("");return E.default.useEffect(()=>{(async()=>{try{let[a,l]=await Promise.all([si(t.id),Jm(t.id)]);r(a),s(l)}catch(a){o(a.message)}})()},[t.id]),e?(0,c.jsxs)(c.Fragment,{children:[(0,c.jsxs)("div",{className:"mh-panel mh-balance",children:[(0,c.jsx)("span",{className:"mh-k",children:"\u0623\u0631\u0628\u0627\u062D \u0642\u0627\u0628\u0644\u0629 \u0644\u0644\u0633\u062D\u0628"}),(0,c.jsxs)("span",{className:"mh-big",children:[e.available," ",(0,c.jsx)("small",{children:"\u062C.\u0645"})]}),(0,c.jsxs)("div",{className:"mh-split",children:[(0,c.jsxs)("div",{children:[(0,c.jsx)("span",{className:"mh-k",children:"\u0645\u0639\u0644\u0651\u0642 (\u0645\u0633\u062A\u0646\u064A \u0627\u0644\u0645\u0631\u0627\u062C\u0639\u0629)"}),(0,c.jsx)("span",{className:"mh-v",children:O(e.pending)})]}),(0,c.jsxs)("div",{children:[(0,c.jsx)("span",{className:"mh-k",children:"\u0625\u062C\u0645\u0627\u0644\u064A \u0627\u0644\u0644\u064A \u0643\u0633\u0628\u062A\u0647"}),(0,c.jsx)("span",{className:"mh-v",children:O(e.available+e.pending)})]})]}),(0,c.jsx)("p",{className:"mh-hint",children:"\u0627\u0644\u0623\u0631\u0628\u0627\u062D \u0628\u0633 \u0647\u064A \u0627\u0644\u0644\u064A \u0628\u062A\u0646\u0633\u062D\u0628. \u0623\u0642\u0644 \u0645\u0628\u0644\u063A \u0644\u0644\u0633\u062D\u0628 20 \u062C.\u0645."})]}),(0,c.jsxs)("div",{className:"mh-panel mh-balance",children:[(0,c.jsx)("span",{className:"mh-k",children:"\u0631\u0635\u064A\u062F \u0627\u0644\u062D\u0645\u0644\u0627\u062A"}),(0,c.jsxs)("span",{className:"mh-big",children:[e.campaign_available??0," ",(0,c.jsx)("small",{children:"\u062C.\u0645"})]}),(0,c.jsx)("div",{className:"mh-split",children:(0,c.jsxs)("div",{children:[(0,c.jsx)("span",{className:"mh-k",children:"\u0645\u062D\u062C\u0648\u0632 \u0641\u064A \u062D\u0645\u0644\u0627\u062A \u0634\u063A\u0627\u0644\u0629"}),(0,c.jsx)("span",{className:"mh-v",children:O(e.escrow)})]})}),(0,c.jsx)("p",{className:"mh-hint",children:"\u0627\u0644\u0631\u0635\u064A\u062F \u062F\u0647 \u0628\u064A\u062A\u062D\u0637 \u0645\u0646 \u0635\u0627\u062D\u0628 \u0627\u0644\u0645\u0648\u0642\u0639\u060C \u0648\u0645\u0634 \u0628\u064A\u0646\u0633\u062D\u0628. \u0628\u064A\u062A\u0635\u0631\u0641 \u0639\u0644\u0649 \u0645\u0643\u0627\u0641\u0622\u062A \u0627\u0644\u0645\u0647\u0627\u0645."})]}),(0,c.jsx)(ce,{message:i}),(0,c.jsx)("div",{className:"mh-head",children:(0,c.jsx)("h2",{className:"mh-h2",children:"\u0627\u0644\u062D\u0631\u0643\u0629"})}),n.length?(0,c.jsx)("ul",{className:"mh-rows",children:n.map(a=>(0,c.jsxs)("li",{className:"mh-row",children:[(0,c.jsxs)("div",{className:"mh-row-main",children:[(0,c.jsx)("span",{className:"mh-row-title",children:a.note??a.kind}),(0,c.jsx)("span",{className:"mh-meta",children:or(a.created_at)})]}),(0,c.jsxs)("span",{className:a.amount>=0?"mh-money":"mh-money mh-money-out",children:[a.amount>=0?"+":"\u2212",Math.abs(a.amount)," \u062C.\u0645"]})]},a.id))}):(0,c.jsx)("p",{className:"mh-lead",children:"\u0644\u0633\u0647 \u0645\u0641\u064A\u0634 \u062D\u0631\u0643\u0629 \u0639\u0644\u0649 \u0627\u0644\u0645\u062D\u0641\u0638\u0629."})]}):(0,c.jsx)(ar,{})}function T_({profile:t,values:e}){let[r,n]=E.default.useState(null),[s,i]=E.default.useState([]),[o,a]=E.default.useState(""),[l,u]=E.default.useState("vodafone"),[d,f]=E.default.useState(""),[h,g]=E.default.useState(""),[v,w]=E.default.useState(null),[k,p]=E.default.useState(!1),m=$n(e,"withdraw_min",Dn.withdrawMin),y=$n(e,"withdraw_fee_pct",Dn.withdrawFee),_=E.default.useCallback(async()=>{try{let[x,L]=await Promise.all([si(t.id),Qm(t.id)]);n(x),i(L)}catch(x){g(x.message)}},[t.id]);E.default.useEffect(()=>{_()},[_]);let S=Ln(o),T=yg(S,y),b=async()=>{if(!S){g("\u0627\u0643\u062A\u0628 \u0627\u0644\u0645\u0628\u0644\u063A \u0628\u0627\u0644\u0623\u0631\u0642\u0627\u0645.");return}if(S<m){g(`\u0623\u0642\u0644 \u0645\u0628\u0644\u063A \u0644\u0644\u0633\u062D\u0628 ${O(m)}.`);return}if(r&&S>r.available){g(`\u0627\u0644\u0645\u062A\u0627\u062D \u0639\u0646\u062F\u0643 ${O(r.available)} \u0628\u0633.`);return}if(d.trim().length<6){g("\u0627\u0643\u062A\u0628 \u0631\u0642\u0645 \u0627\u0644\u0645\u062D\u0641\u0638\u0629 \u0623\u0648 \u0627\u0644\u062D\u0633\u0627\u0628.");return}p(!0),g("");try{await Ym(S,l,d.trim()),a(""),f(""),w({amount:S,fee:T.fee,net:T.net}),await _()}catch(x){g(x.message)}finally{p(!1)}};return r?(0,c.jsxs)(c.Fragment,{children:[(0,c.jsxs)("div",{className:"mh-panel mh-balance",children:[(0,c.jsx)("span",{className:"mh-k",children:"\u0645\u062A\u0627\u062D \u0644\u0644\u0633\u062D\u0628"}),(0,c.jsx)("span",{className:"mh-big",children:O(r.available)})]}),v?(0,c.jsxs)(Bn,{title:"\u0637\u0644\u0628 \u0627\u0644\u0633\u062D\u0628 \u0627\u062A\u0633\u062C\u0644",children:["\u0637\u0644\u0628\u062A ",O(v.amount),"\u060C \u0648\u0627\u0644\u0639\u0645\u0648\u0644\u0629 ",O(v.fee),"\u060C \u0641\u0647\u062A\u0633\u062A\u0644\u0645 ",O(v.net),". \u0627\u0644\u0645\u0628\u0644\u063A \u0627\u062A\u062E\u0635\u0645 \u0645\u0646 \u0627\u0644\u0645\u062A\u0627\u062D \u0639\u0644\u0649 \u0637\u0648\u0644\u060C \u0648\u0627\u0644\u0637\u0644\u0628 \u0645\u0633\u062A\u0646\u064A \u062A\u0623\u0643\u064A\u062F \u0635\u0627\u062D\u0628 \u0627\u0644\u0645\u0648\u0642\u0639."]}):null,(0,c.jsxs)("div",{className:"mh-panel",children:[(0,c.jsx)(F,{label:"\u0627\u0644\u0645\u0628\u0644\u063A \u0627\u0644\u0645\u0637\u0644\u0648\u0628 (\u062C.\u0645)",children:(0,c.jsx)("input",{className:"mh-input",inputMode:"decimal",value:o,onChange:x=>a(x.target.value),placeholder:"\u0627\u0644\u0645\u0628\u0644\u063A \u0628\u0627\u0644\u062C\u0646\u064A\u0647"})}),(0,c.jsxs)("p",{className:"mh-hint",children:["\u0623\u0642\u0644 \u0645\u0628\u0644\u063A \u0644\u0644\u0633\u062D\u0628 ",O(m)," \xB7 \u0639\u0645\u0648\u0644\u0629 \u0627\u0644\u0633\u062D\u0628 ",y,"% \u0645\u0646 \u0627\u0644\u0645\u0628\u0644\u063A \u0627\u0644\u0645\u0637\u0644\u0648\u0628"]}),S>0?(0,c.jsxs)("p",{className:"mh-hint",children:["\u0647\u062A\u0637\u0644\u0628 ",O(S)," \xB7 \u0627\u0644\u0639\u0645\u0648\u0644\u0629 ",O(T.fee)," \xB7 \u0647\u062A\u0633\u062A\u0644\u0645 ",O(T.net)]}):null,(0,c.jsx)(da,{label:"\u0637\u0631\u064A\u0642\u0629 \u0627\u0644\u0627\u0633\u062A\u0644\u0627\u0645",options:Sc,value:l,onChange:u}),(0,c.jsx)(F,{label:"\u0631\u0642\u0645 \u0627\u0644\u0645\u062D\u0641\u0638\u0629 \u0623\u0648 \u0627\u0644\u062D\u0633\u0627\u0628",children:(0,c.jsx)("input",{className:"mh-input",dir:"ltr",inputMode:"tel",value:d,onChange:x=>f(x.target.value),placeholder:"01xxxxxxxxx"})}),(0,c.jsx)(ce,{message:h}),(0,c.jsx)("div",{className:"mh-cta",children:(0,c.jsx)(ae,{onClick:b,disabled:k,children:k?"\u0628\u064A\u062A\u0628\u0639\u062A\u2026":"\u0627\u0637\u0644\u0628 \u0627\u0644\u0633\u062D\u0628"})})]}),(0,c.jsx)("div",{className:"mh-head",children:(0,c.jsx)("h2",{className:"mh-h2",children:"\u0637\u0644\u0628\u0627\u062A \u0627\u0644\u0633\u062D\u0628"})}),s.length?(0,c.jsx)("ul",{className:"mh-rows",children:s.map(x=>(0,c.jsxs)("li",{className:"mh-row",children:[(0,c.jsxs)("div",{className:"mh-row-main",children:[(0,c.jsxs)("span",{className:"mh-row-title",children:[O(x.amount)," \xB7 ",aa(x.method)]}),(0,c.jsxs)("span",{className:"mh-meta",children:["\u0639\u0645\u0648\u0644\u0629 ",O(x.fee)," \xB7 \u0647\u062A\u0633\u062A\u0644\u0645 ",O(x.net??x.amount-x.fee)," \xB7 ",or(x.created_at)]})]}),(0,c.jsx)(kg,{status:x.status})]},x.id))}):(0,c.jsx)("p",{className:"mh-lead",children:"\u0644\u0633\u0647 \u0645\u0641\u064A\u0634 \u0637\u0644\u0628\u0627\u062A \u0633\u062D\u0628."})]}):(0,c.jsx)(ar,{})}function R_({profile:t}){let[e,r]=E.default.useState([]),[n,s]=E.default.useState(null),[i,o]=E.default.useState(null),[a,l]=E.default.useState([]),[u,d]=E.default.useState(""),[f,h]=E.default.useState(!0),g=E.default.useCallback(async()=>{try{let[k,p]=await Promise.all([Xm(),si(t.id)]);r(k),s(p)}catch(k){d(k.message)}finally{h(!1)}},[t.id]);E.default.useEffect(()=>{g()},[g]);let v=async k=>{o(k),l([]);try{l(await Zm(k))}catch(p){d(p.message)}};if(f)return(0,c.jsx)(ar,{});let w=i?e.find(k=>k.id===i):void 0;return w?(0,c.jsxs)(c.Fragment,{children:[(0,c.jsx)("button",{type:"button",className:"mh-back",onClick:()=>o(null),children:"\u0631\u062C\u0648\u0639 \u0644\u062D\u0645\u0644\u0627\u062A\u064A"}),(0,c.jsx)(ha,{task:w}),(0,c.jsx)("h2",{className:"mh-title",children:w.title}),(0,c.jsxs)("p",{className:"mh-meta",children:[(0,c.jsx)(fa,{task:w})," \xB7 ",a.length," \u062A\u0633\u0644\u064A\u0645 \u0648\u0635\u0644"]}),(0,c.jsx)("p",{className:"mh-body",children:w.brief}),t.role==="admin"&&w.price_total!=null?(0,c.jsxs)("div",{className:"mh-panel",children:[(0,c.jsx)("span",{className:"mh-k",children:"\u062D\u0633\u0627\u0628 \u0627\u0644\u0633\u0639\u0631"}),(0,c.jsxs)("p",{className:"mh-hint",children:["\u0633\u0639\u0631 \u0627\u0644\u0623\u0644\u0641 ",O(w.rate_per_1000??0)," \u0644\u0643\u0644 1000 ",ii(w.interaction??"")," \xB7 \u0627\u0644\u0643\u0645\u064A\u0629 ",w.slots]}),(0,c.jsxs)("p",{className:"mh-hint",children:["\u062F\u0641\u0639\u062A ",O(w.price_total)," \xB7 \u0646\u0633\u0628\u0629 \u0627\u0644\u0645\u0648\u0642\u0639 ",O(w.fee_total??0)," (",w.margin_pct??0,"%) \xB7 \u0644\u0644\u0639\u0627\u0645\u0644\u064A\u0646 ",O(w.pool_total??0)]})]}):null,(0,c.jsxs)("div",{className:"mh-panel",children:[(0,c.jsx)("span",{className:"mh-k",children:"\u0627\u0644\u0645\u0637\u0644\u0648\u0628 \u0645\u0646 \u0627\u0644\u0639\u0636\u0648"}),(0,c.jsx)("p",{className:"mh-body",children:w.proof})]}),w.target_username?(0,c.jsxs)("div",{className:"mh-panel",children:[(0,c.jsx)("span",{className:"mh-k",children:"\u0627\u0644\u062D\u0633\u0627\u0628 \u0627\u0644\u0645\u0633\u062A\u0647\u062F\u0641"}),(0,c.jsxs)("p",{className:"mh-answer",dir:"ltr",style:{textAlign:"left"},children:["@",w.target_username]})]}):null,,(0,c.jsxs)("div",{className:"mh-head",children:[(0,c.jsx)("h2",{className:"mh-h2",children:"\u0627\u0644\u062A\u0633\u0644\u064A\u0645\u0627\u062A \u0627\u0644\u0644\u064A \u0648\u0635\u0644\u062A"}),(0,c.jsx)("span",{className:"mh-count",children:a.length})]}),(0,c.jsx)(ce,{message:u}),a.length?a.map(k=>(0,c.jsxs)("div",{className:"mh-panel",children:[(0,c.jsxs)("div",{className:"mh-task-top",children:[(0,c.jsx)("span",{className:"mh-row-title",children:k.member_name}),(0,c.jsx)(li,{status:k.status})]}),(0,c.jsxs)("span",{className:"mh-meta",children:[or(k.created_at)," \xB7 ",k.units," \u0648\u062D\u062F\u0629 \xB7 ",O(k.reward)]}),(0,c.jsx)("p",{className:"mh-answer",children:k.answer})]},k.id)):(0,c.jsx)("p",{className:"mh-lead",children:"\u0644\u0633\u0647 \u0645\u062D\u062F\u0634 \u0628\u0639\u062A \u062A\u0633\u0644\u064A\u0645."})]}):(0,c.jsxs)(c.Fragment,{children:[(0,c.jsxs)("div",{className:"mh-head",children:[(0,c.jsx)("h2",{className:"mh-h2",children:"\u062D\u0645\u0644\u0627\u062A\u064A"}),(0,c.jsx)("span",{className:"mh-count",children:e.length})]}),(0,c.jsxs)("p",{className:"mh-lead",children:["\u0631\u0635\u064A\u062F \u0627\u0644\u062D\u0645\u0644\u0627\u062A ",O(n?.campaign_available??0)," \xB7 \u0645\u062D\u062C\u0648\u0632 \u0641\u064A \u062D\u0645\u0644\u0627\u062A \u0634\u063A\u0627\u0644\u0629 ",O(n?.escrow??0),"."]}),(0,c.jsx)(ce,{message:u}),e.length===0?(0,c.jsx)("p",{className:"mh-lead",children:"\u0644\u0633\u0647 \u0645\u0646\u0634\u0631\u062A\u0634 \u062D\u0645\u0644\u0627\u062A. \u0627\u0628\u062F\u0623 \u0645\u0646 \xAB\u0645\u0647\u0645\u0629 \u062C\u062F\u064A\u062F\u0629\xBB."}):null,(0,c.jsx)("div",{className:"mh-list",children:e.map(k=>(0,c.jsxs)("button",{type:"button",className:"mh-task",onClick:()=>void v(k.id),children:[(0,c.jsx)(ha,{task:k}),(0,c.jsx)("span",{className:"mh-task-title",children:k.title}),(0,c.jsxs)("div",{className:"mh-task-bottom",children:[(0,c.jsx)(fa,{task:k}),(0,c.jsxs)("span",{className:"mh-meta",children:[k.taken," \u0648\u062D\u062F\u0629 \xB7 ",k.submissions_count??0," \u062A\u0633\u0644\u064A\u0645"]})]})]},k.id))})]})}function x_({profile:t,onDone:e}){let[r,n]=E.default.useState(""),[s,i]=E.default.useState(""),[o,a]=E.default.useState(""),[l,u]=E.default.useState(""),[d,f]=E.default.useState(jr[0].id),[h,g]=E.default.useState(Lr[0].id),[v,w]=E.default.useState("500"),[Zk,Zks]=E.default.useState(""),[k,p]=E.default.useState(null),[m,y]=E.default.useState(null),[_,S]=E.default.useState(""),[T,b]=E.default.useState(""),[x,L]=E.default.useState(null),[I,Ie]=E.default.useState(!1),ke=Math.max(0,Math.floor(Ln(v))),pa=ii(h),ma=E.default.useCallback(()=>{si(t.id).then(p).catch(V=>b(V.message))},[t.id]);E.default.useEffect(()=>{ma()},[ma]),E.default.useEffect(()=>{if(!ke){y(null),S("");return}let V=!0,Rg=setTimeout(()=>{tg(d,h,ke).then(ga=>{V&&(y(ga),S(""))}).catch(ga=>{V&&(y(null),S(ga.message))})},250);return()=>{V=!1,clearTimeout(Rg)}},[d,h,ke]);let Tc=k&&m!=null?m<=k.campaign_available:!0,Tg=async()=>{if(r.trim().length<5)return b("\u0627\u0643\u062A\u0628 \u0639\u0646\u0648\u0627\u0646 \u0648\u0627\u0636\u062D \u0644\u0644\u0645\u0647\u0645\u0629.");if(!ke||ke<1)return b("\u0627\u0643\u062A\u0628 \u0627\u0644\u0643\u0645\u064A\u0629 \u0627\u0644\u0645\u0637\u0644\u0648\u0628\u0629 (\u0631\u0642\u0645 \u0645\u0646 1 \u0648\u0623\u0643\u0628\u0631).");if(!Zk.trim()||Zk.trim().length<2)return b("\u0627\u0643\u062A\u0628 \u0627\u0633\u0645 \u0627\u0644\u0645\u0633\u062A\u062E\u062F\u0645 \u0627\u0644\u0645\u0633\u062A\u0647\u062F\u0641 \u2014 \u0627\u0644\u062D\u0633\u0627\u0628 \u0627\u0644\u0644\u064A \u0627\u0644\u0623\u0639\u0636\u0627\u0621 \u0647\u064A\u062A\u0641\u0627\u0639\u0644\u0648\u0627 \u0645\u0639\u0627\u0647.");if(m==null)return b(_||"\u0644\u0633\u0647 \u0628\u0646\u062D\u0633\u0628 \u0627\u0644\u0633\u0639\u0631\u060C \u0627\u0633\u062A\u0646\u0649 \u0644\u062D\u0638\u0629 \u0648\u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A.");if(!Tc)return b("\u0631\u0635\u064A\u062F \u0627\u0644\u062D\u0645\u0644\u0627\u062A \u0645\u0634 \u0643\u0627\u0641\u064A \u0644\u0644\u0633\u0639\u0631 \u062F\u0647.");Ie(!0),b("");try{await eg({title:r.trim(),platform:d,interaction:h,quantity:ke,username:Zk.trim(),brief:"",steps:[],proof:""}),L({qty:ke,total:m}),Zks(""),n(""),i(""),a(""),u(""),ma()}catch(V){b(V.message)}finally{Ie(!1)}};return(0,c.jsxs)(c.Fragment,{children:[(0,c.jsxs)("p",{className:"mh-lead",children:["\u0631\u0635\u064A\u062F \u0627\u0644\u062D\u0645\u0644\u0627\u062A ",O(k?.campaign_available??0),". \u0627\u0644\u0633\u0639\u0631 \u0628\u064A\u062A\u062D\u0633\u0628 \u0641\u064A \u0627\u0644\u0633\u064A\u0631\u0641\u0631 \u0648\u0628\u064A\u062A\u062E\u0635\u0645 \u0645\u0646 \u0631\u0635\u064A\u062F \u0627\u0644\u062D\u0645\u0644\u0627\u062A \u0648\u0642\u062A \u0627\u0644\u0646\u0634\u0631 \u0628\u0633."]}),x?(0,c.jsxs)(Bn,{title:"\u0627\u0644\u062D\u0645\u0644\u0629 \u0627\u062A\u0646\u0634\u0631\u062A",children:["\u0627\u062A\u0646\u0634\u0631\u062A ",x.qty," ",pa,"\u060C \u0648\u0627\u062A\u062E\u0635\u0645 ",O(x.total)," \u0645\u0646 \u0631\u0635\u064A\u062F \u0627\u0644\u062D\u0645\u0644\u0627\u062A."]}):null,(0,c.jsxs)("div",{className:"mh-panel",children:[(0,c.jsx)(da,{label:"\u0627\u0644\u0645\u0646\u0635\u0629",options:jr.map(V=>({value:V.id,label:V.label})),value:d,onChange:f}),(0,c.jsx)(da,{label:"\u0646\u0648\u0639 \u0627\u0644\u062A\u0641\u0627\u0639\u0644",options:Lr.map(V=>({value:V.id,label:V.label})),value:h,onChange:g}),(0,c.jsx)(F,{label:"\u0627\u0633\u0645 \u0627\u0644\u0645\u0633\u062A\u062E\u062F\u0645 \u0627\u0644\u0645\u0633\u062A\u0647\u062F\u0641",children:(0,c.jsx)("input",{className:"mh-input",dir:"ltr",autoComplete:"off",autoCapitalize:"none",spellCheck:!1,value:Zk,onChange:V=>Zks(V.target.value.replace(/^@+/,"")),placeholder:"username"})}),(0,c.jsx)("p",{className:"mh-hint",children:"\u0627\u0643\u062A\u0628 \u0627\u0633\u0645 \u0627\u0644\u062D\u0633\u0627\u0628 \u0627\u0644\u0644\u064A \u0627\u0644\u0623\u0639\u0636\u0627\u0621 \u0647\u064A\u062A\u0627\u0628\u0639\u0648\u0647 \u0623\u0648 \u064A\u0639\u0645\u0644\u0648\u0644\u0647 \u0644\u0627\u064A\u0643 \u2014 \u0645\u0646 \u063A\u064A\u0631 \u0639\u0644\u0627\u0645\u0629 \u0627\u0644\u0623\u062A \u0641\u064A \u0627\u0644\u0623\u0648\u0644."}),(0,c.jsx)(F,{label:`\u0627\u0644\u0639\u062F\u062F \u0627\u0644\u0645\u0637\u0644\u0648\u0628 (${Ec(h)})`,children:(0,c.jsx)("input",{className:"mh-input",inputMode:"numeric",value:v,onChange:V=>w(V.target.value),placeholder:"500"})}),(0,c.jsxs)("div",{className:"mh-panel mh-quote",children:[(0,c.jsx)("span",{className:"mh-k",children:"\u0627\u0644\u0633\u0639\u0631"}),(0,c.jsx)("p",{className:"mh-body",children:m!=null?`\u0647\u062A\u062F\u0641\u0639 ${O(m)} \u0645\u0646 \u0631\u0635\u064A\u062F \u0627\u0644\u062D\u0645\u0644\u0627\u062A`:"\u0628\u0646\u062D\u0633\u0628 \u0627\u0644\u0633\u0639\u0631\u2026"}),_?(0,c.jsx)("p",{className:"mh-hint",children:_}):null,!Tc&&m!=null?(0,c.jsxs)("p",{className:"mh-hint",children:["\u0631\u0635\u064A\u062F \u0627\u0644\u062D\u0645\u0644\u0627\u062A \u0645\u0634 \u0643\u0627\u0641\u064A \u2014 \u0645\u062D\u062A\u0627\u062C ",O(m)," \u0648\u0639\u0646\u062F\u0643"," ",O(k?.campaign_available??0),"."]}):null]}),(0,c.jsx)(F,{label:"\u0639\u0646\u0648\u0627\u0646 \u0627\u0644\u062D\u0645\u0644\u0629",children:(0,c.jsx)("input",{className:"mh-input",value:r,onChange:V=>n(V.target.value),placeholder:"\u0645\u062B\u0627\u0644: \u0645\u062A\u0627\u0628\u0639\u0627\u062A \u0644\u062D\u0633\u0627\u0628\u064A \u0627\u0644\u062C\u062F\u064A\u062F"})}),(0,c.jsx)(ce,{message:T}),(0,c.jsx)("div",{className:"mh-cta",children:(0,c.jsx)(ae,{onClick:Tg,disabled:I,children:I?"\u0628\u064A\u0646\u0634\u0631\u2026":"\u0627\u0646\u0634\u0631 \u0627\u0644\u062D\u0645\u0644\u0629"})}),(0,c.jsx)("div",{className:"mh-actions",children:(0,c.jsx)(ae,{variant:"secondary",compact:!0,onClick:e,children:"\u0631\u062C\u0648\u0639 \u0644\u062D\u0645\u0644\u0627\u062A\u064A"})})]})]})}function C_(){let[t,e]=E.default.useState([]),[r,n]=E.default.useState(null),[s,i]=E.default.useState(""),[o,a]=E.default.useState("campaign"),[l,u]=E.default.useState("100"),[d,f]=E.default.useState(""),[h,g]=E.default.useState(""),[v,w]=E.default.useState(""),[k,p]=E.default.useState(!1),m=E.default.useCallback(async()=>{try{let S=await kc();e(S),i(T=>T||(S[0]?.id??"")),lg().then(n).catch(()=>n(null))}catch(S){g(S.message)}},[]);E.default.useEffect(()=>{m()},[m]);let y=async S=>{let T=Ln(l);if(!s)return g("\u0627\u062E\u062A\u0627\u0631 \u0627\u0644\u062D\u0633\u0627\u0628 \u0627\u0644\u0623\u0648\u0644.");if(!T)return g("\u0627\u0643\u062A\u0628 \u0627\u0644\u0645\u0628\u0644\u063A \u0628\u0627\u0644\u0623\u0631\u0642\u0627\u0645.");if(d.trim().length<3)return g("\u0627\u0643\u062A\u0628 \u0645\u0644\u0627\u062D\u0638\u0629 (\u0645\u0631\u062C\u0639 \u0627\u0644\u062A\u062D\u0635\u064A\u0644) \u2014 \u0645\u0637\u0644\u0648\u0628\u0629 \u0641\u064A \u0643\u0644 \u062D\u0631\u0643\u0629.");p(!0),g(""),w("");try{S?await rg(s,T,o,d.trim()):await ng(s,T,o,d.trim()),w(S?"\u062A\u0645\u062A \u0627\u0644\u0625\u0636\u0627\u0641\u0629\u060C \u0648\u0627\u0644\u062D\u0631\u0643\u0629 \u0627\u062A\u0633\u062C\u0644\u062A \u0628\u0627\u0633\u0645\u0643.":"\u062A\u0645 \u0627\u0644\u062E\u0635\u0645\u060C \u0648\u0627\u0644\u062D\u0631\u0643\u0629 \u0627\u062A\u0633\u062C\u0644\u062A \u0628\u0627\u0633\u0645\u0643."),f(""),await m()}catch(b){g(b.message)}finally{p(!1)}},_=t.find(S=>S.id===s);return(0,c.jsxs)(c.Fragment,{children:[(0,c.jsx)("p",{className:"mh-lead",children:"\u062A\u0632\u0648\u0651\u062F \u0631\u0635\u064A\u062F \u062D\u0645\u0644\u0627\u062A \u0623\u0648 \u0623\u0631\u0628\u0627\u062D \u0644\u0623\u064A \u062D\u0633\u0627\u0628\u060C \u0623\u0648 \u062A\u062E\u0635\u0645 \u0645\u0646\u0647. \u0643\u0644 \u062D\u0631\u0643\u0629 \u0628\u062A\u062A\u0633\u062C\u0644 \u0628\u0627\u0633\u0645\u0643 \u0648\u0645\u0639\u0627\u0647\u0627 \u0645\u0644\u0627\u062D\u0638\u062A\u0643."}),r?(0,c.jsxs)("p",{className:"mh-hint",children:["\u0623\u0631\u0628\u0627\u062D \u0627\u0644\u0645\u0648\u0642\u0639: \u0647\u0648\u0627\u0645\u0634 \u0627\u0644\u062D\u0645\u0644\u0627\u062A ",O(r.campaign_fees)," \xB7 \u0639\u0645\u0648\u0644\u0627\u062A \u0627\u0644\u0633\u062D\u0628 \u0627\u0644\u0645\u062D\u0648\u0651\u0644\u0629"," ",O(r.withdrawal_fees)," \xB7 \u0627\u0644\u0625\u062C\u0645\u0627\u0644\u064A ",O(r.total)]}):null,(0,c.jsxs)("div",{className:"mh-panel",children:[(0,c.jsx)(F,{label:"\u0627\u0644\u062D\u0633\u0627\u0628",children:(0,c.jsx)("select",{className:"mh-input",value:s,onChange:S=>i(S.target.value),children:t.map(S=>(0,c.jsxs)("option",{value:S.id,children:[S.name," \xB7 ",Un(S.role)," \xB7 \u062D\u0645\u0644\u0627\u062A ",O(S.campaign_available??0)," \xB7 \u0623\u0631\u0628\u0627\u062D ",O(S.available)]},S.id))})}),(0,c.jsx)(da,{label:"\u0627\u0644\u0631\u0635\u064A\u062F",options:[{value:"campaign",label:"\u0631\u0635\u064A\u062F \u0627\u0644\u062D\u0645\u0644\u0627\u062A"},{value:"earnings",label:"\u0627\u0644\u0623\u0631\u0628\u0627\u062D"}],value:o,onChange:S=>a(S)}),(0,c.jsxs)("div",{className:"mh-two",children:[(0,c.jsx)(F,{label:"\u0627\u0644\u0645\u0628\u0644\u063A (\u062C.\u0645)",children:(0,c.jsx)("input",{className:"mh-input",inputMode:"decimal",value:l,onChange:S=>u(S.target.value)})}),(0,c.jsx)(F,{label:"\u0645\u0644\u0627\u062D\u0638\u0629 / \u0645\u0631\u062C\u0639 \u0627\u0644\u062A\u062D\u0635\u064A\u0644",children:(0,c.jsx)("input",{className:"mh-input",value:d,onChange:S=>f(S.target.value),placeholder:"\u0645\u062B\u0627\u0644: \u0643\u0627\u0634 200 \u0645\u0646 \u0648\u0627\u062A\u0633\u0627\u0628"})})]}),_?(0,c.jsxs)("p",{className:"mh-hint",children:[_.name,": \u062D\u0645\u0644\u0627\u062A ",O(_.campaign_available??0)," \xB7 \u0623\u0631\u0628\u0627\u062D ",O(_.available)," \xB7 \u0645\u0639\u0644\u0651\u0642"," ",O(_.pending)," \xB7 \u0645\u062D\u062C\u0648\u0632 ",O(_.escrow)]}):null,(0,c.jsx)(ce,{message:h}),v?(0,c.jsx)("p",{className:"mh-hint",children:v}):null,(0,c.jsxs)("div",{className:"mh-actions",children:[(0,c.jsx)(ae,{onClick:()=>void y(!0),disabled:k,children:k?"\u0644\u062D\u0638\u0629\u2026":"\u0632\u0648\u0651\u062F \u0627\u0644\u0631\u0635\u064A\u062F"}),(0,c.jsx)(ae,{variant:"secondary",onClick:()=>void y(!1),disabled:k,children:"\u0627\u062E\u0635\u0645"})]})]})]})}function A_({values:t,onSaved:e}){let r=E.default.useMemo(()=>[...bc.map(v=>v.key),"margin_pct","withdraw_min","withdraw_fee_pct"],[]),[n,s]=E.default.useState(()=>{let v={};for(let w of Fn)v[w.key]=oi(t,w.key);for(let w of r)v[w]=oi(t,w);return v}),[i,o]=E.default.useState(!1),[a,l]=E.default.useState(""),[u,d]=E.default.useState(""),f=(v,w)=>{s(k=>({...k,[v]:w})),d("")},h=()=>{let v={};for(let w of Fn)v[w.key]=w.fallback;for(let w of r)v[w]=oi({},w);s(v),d(""),l("")},g=async()=>{o(!0),l(""),d("");try{let v=[...Fn.map(p=>({key:p.key,value:(n[p.key]??"").trim()})),...r.map(p=>({key:p,value:(n[p]??"").trim()}))];for(let p of bc){if((n[p.key]??"").trim()==="")continue;if(!($n(n,p.key,"0")>0))throw new Error(`\u0633\u0639\u0631 ${p.platform.label} \u2014 ${p.interaction.label} \u0644\u0627\u0632\u0645 \u064A\u0643\u0648\u0646 \u0623\u0643\u0628\u0631 \u0645\u0646 \u0635\u0641\u0631.`)}if(!($n(n,"withdraw_min","0")>0))throw new Error("\u0623\u0642\u0644 \u0645\u0628\u0644\u063A \u0644\u0644\u0633\u062D\u0628 \u0644\u0627\u0632\u0645 \u064A\u0643\u0648\u0646 \u0623\u0643\u0628\u0631 \u0645\u0646 \u0635\u0641\u0631.");for(let p of["margin_pct","withdraw_fee_pct"]){let m=$n(n,p,"0");if(m<0||m>=100)throw new Error("\u0627\u0644\u0646\u0633\u0628\u0629 \u0644\u0627\u0632\u0645 \u062A\u0643\u0648\u0646 \u0645\u0646 0 \u0644\u0623\u0642\u0644 \u0645\u0646 100.")}await hg(v);let k={};for(let p of v)k[p.key]=p.value;e(k),d("\u0627\u062A\u062D\u0641\u0638. \u0627\u0644\u062A\u063A\u064A\u064A\u0631 \u0638\u0627\u0647\u0631 \u0644\u0643\u0644 \u0627\u0644\u0632\u0648\u0627\u0631 \u0639\u0644\u0649 \u0637\u0648\u0644\u060C \u0648\u0623\u064A \u062E\u0627\u0646\u0629 \u062A\u0633\u064A\u0628\u0647\u0627 \u0641\u0627\u0636\u064A\u0629 \u0628\u062A\u0631\u062C\u0639 \u0644\u0644\u0642\u064A\u0645\u0629 \u0627\u0644\u0623\u0635\u0644\u064A\u0629.")}catch(v){l(v.message)}finally{o(!1)}};return(0,c.jsxs)(c.Fragment,{children:[(0,c.jsx)("p",{className:"mh-lead",children:"\u0639\u062F\u0651\u0644 \u0627\u0644\u0646\u0635\u0648\u0635 \u0648\u0627\u0644\u0623\u0633\u0639\u0627\u0631 \u0627\u0644\u0644\u064A \u0627\u0644\u0632\u0648\u0627\u0631 \u0628\u064A\u0634\u0648\u0641\u0648\u0647\u0627. \u0623\u064A \u062E\u0627\u0646\u0629 \u062A\u0633\u064A\u0628\u0647\u0627 \u0641\u0627\u0636\u064A\u0629 \u0628\u062A\u0631\u062C\u0639 \u0644\u0644\u0642\u064A\u0645\u0629 \u0627\u0644\u0623\u0635\u0644\u064A\u0629\u060C \u0648\u0627\u0644\u062D\u0641\u0638 \u0628\u064A\u0633\u0631\u064A \u0639\u0644\u0649 \u0627\u0644\u0643\u0644 \u0639\u0644\u0649 \u0637\u0648\u0644."}),(0,c.jsxs)("div",{className:"mh-panel",children:[(0,c.jsx)("span",{className:"mh-k",children:"\u0627\u0644\u0646\u0635\u0648\u0635"}),Fn.map(v=>(0,c.jsxs)(F,{label:v.label,children:[v.multiline?(0,c.jsx)("textarea",{className:"mh-input",rows:3,value:n[v.key]??"",onChange:w=>f(v.key,w.target.value)}):(0,c.jsx)("input",{className:"mh-input",value:n[v.key]??"",onChange:w=>f(v.key,w.target.value)}),v.hint?(0,c.jsx)("span",{className:"mh-hint",children:v.hint}):null]},v.key))]}),(0,c.jsxs)("div",{className:"mh-panel",children:[(0,c.jsx)("span",{className:"mh-k",children:"\u0623\u0633\u0639\u0627\u0631 \u0627\u0644\u062A\u0641\u0627\u0639\u0644\u0627\u062A (\u062C.\u0645 \u0644\u0643\u0644 1000)"}),(0,c.jsx)("p",{className:"mh-hint",children:"\u0627\u0644\u0633\u0639\u0631 \u062F\u0647 \u0627\u0644\u0644\u064A \u0628\u064A\u062A\u062D\u0633\u0628 \u0645\u0646\u0647 \u0633\u0639\u0631 \u0623\u064A \u062D\u0645\u0644\u0629 \u062C\u062F\u064A\u062F\u0629. \u062A\u0639\u062F\u064A\u0644\u0647 \u0645\u0627\u0628\u064A\u063A\u064A\u0651\u0631\u0634 \u0623\u0633\u0639\u0627\u0631 \u0627\u0644\u062D\u0645\u0644\u0627\u062A \u0627\u0644\u0645\u0646\u0634\u0648\u0631\u0629."}),jr.map(v=>(0,c.jsx)("div",{className:"mh-two",children:Lr.map(w=>(0,c.jsx)(F,{label:`${v.label} \u2014 ${w.label}`,children:(0,c.jsx)("input",{className:"mh-input",inputMode:"decimal",value:n[ua(v.id,w.id)]??"",onChange:k=>f(ua(v.id,w.id),k.target.value)})},w.id))},v.id)),(0,c.jsx)(F,{label:"\u0646\u0633\u0628\u0629 \u0627\u0644\u0645\u0648\u0642\u0639 \u0645\u0646 \u0643\u0644 \u062D\u0645\u0644\u0629 (%)",children:(0,c.jsx)("input",{className:"mh-input",inputMode:"decimal",value:n.margin_pct??"",onChange:v=>f("margin_pct",v.target.value)})}),(0,c.jsx)("span",{className:"mh-hint",children:"\u0645\u062B\u0627\u0644: 100 \u062C.\u0645 \u0644\u0643\u0644 1000 \u0648\u0646\u0633\u0628\u0629 20% \u2192 20 \u062C.\u0645 \u0644\u0644\u0645\u0648\u0642\u0639 \u064880 \u062C.\u0645 \u0644\u0644\u0639\u0627\u0645\u0644\u064A\u0646."})]}),(0,c.jsxs)("div",{className:"mh-panel",children:[(0,c.jsx)("span",{className:"mh-k",children:"\u0627\u0644\u0633\u062D\u0628"}),(0,c.jsxs)("div",{className:"mh-two",children:[(0,c.jsx)(F,{label:"\u0623\u0642\u0644 \u0645\u0628\u0644\u063A \u0644\u0644\u0633\u062D\u0628 (\u062C.\u0645)",children:(0,c.jsx)("input",{className:"mh-input",inputMode:"decimal",value:n.withdraw_min??"",onChange:v=>f("withdraw_min",v.target.value)})}),(0,c.jsx)(F,{label:"\u0639\u0645\u0648\u0644\u0629 \u0627\u0644\u0633\u062D\u0628 (%)",children:(0,c.jsx)("input",{className:"mh-input",inputMode:"decimal",value:n.withdraw_fee_pct??"",onChange:v=>f("withdraw_fee_pct",v.target.value)})})]}),(0,c.jsx)("span",{className:"mh-hint",children:"\u0627\u0644\u0639\u0645\u0648\u0644\u0629 \u0628\u062A\u062A\u062D\u0633\u0628 \u0639\u0644\u0649 \u0627\u0644\u0645\u0628\u0644\u063A \u0627\u0644\u0645\u0637\u0644\u0648\u0628\u060C \u0648\u0627\u0644\u0635\u0627\u0641\u064A \u0647\u0648 \u0627\u0644\u0644\u064A \u0628\u064A\u062A\u062D\u0648\u0651\u0644 \u0644\u0644\u0639\u0636\u0648. \u0627\u0644\u062D\u062F \u0627\u0644\u0623\u062F\u0646\u0649 \u0628\u064A\u062A\u0642\u0627\u0633 \u0639\u0644\u0649 \u0627\u0644\u0645\u0628\u0644\u063A \u0627\u0644\u0645\u0637\u0644\u0648\u0628 \u0642\u0628\u0644 \u0627\u0644\u0639\u0645\u0648\u0644\u0629."})]}),(0,c.jsxs)("div",{className:"mh-panel",children:[(0,c.jsx)(ce,{message:a}),u?(0,c.jsx)("p",{className:"mh-hint",children:u}):null,(0,c.jsxs)("div",{className:"mh-actions",children:[(0,c.jsx)(ae,{onClick:()=>void g(),disabled:i,children:i?"\u0628\u0646\u062D\u0641\u0638\u2026":"\u062D\u0641\u0638 \u0627\u0644\u062A\u063A\u064A\u064A\u0631\u0627\u062A"}),(0,c.jsx)(ae,{variant:"secondary",onClick:h,disabled:i,children:"\u0631\u062C\u0651\u0639 \u0627\u0644\u0646\u0635\u0648\u0635 \u0627\u0644\u0623\u0635\u0644\u064A\u0629"})]})]})]})}function N_(){let[t,e]=E.default.useState([]),[r,n]=E.default.useState(""),[s,i]=E.default.useState(!0),[o,a]=E.default.useState(""),l=E.default.useCallback(async()=>{try{e(await sg()),n("")}catch(h){n(h.message)}finally{i(!1)}},[]);E.default.useEffect(()=>{l()},[l]);let u=async(h,g)=>{a(h);try{await ig(h,g),await l()}catch(v){n(v.message)}finally{a("")}};if(s)return(0,c.jsx)(ar,{});let d=t.filter(h=>h.status==="pending"),f=t.filter(h=>h.status!=="pending");return(0,c.jsxs)(c.Fragment,{children:[(0,c.jsxs)("div",{className:"mh-head",children:[(0,c.jsx)("h2",{className:"mh-h2",children:"\u0645\u0633\u062A\u0646\u064A\u0629 \u0627\u0644\u0645\u0631\u0627\u062C\u0639\u0629"}),(0,c.jsx)("span",{className:"mh-count",children:d.length})]}),(0,c.jsx)(ce,{message:r}),d.length===0?(0,c.jsx)("p",{className:"mh-lead",children:"\u0645\u0641\u064A\u0634 \u062A\u0633\u0644\u064A\u0645\u0627\u062A \u0645\u0633\u062A\u0646\u064A\u0629."}):null,d.map(h=>(0,c.jsxs)("div",{className:"mh-panel",children:[(0,c.jsxs)("div",{className:"mh-task-top",children:[(0,c.jsx)("span",{className:"mh-row-title",children:h.task_title}),(0,c.jsx)("span",{className:"mh-money",children:O(h.reward)})]}),(0,c.jsxs)("span",{className:"mh-meta",children:[h.member_name," \xB7 ",h.units," \u0648\u062D\u062F\u0629 \xB7 ",or(h.created_at)]}),(0,c.jsx)("p",{className:"mh-answer",children:h.answer}),(0,c.jsxs)("div",{className:"mh-actions",children:[(0,c.jsx)(ae,{onClick:()=>void u(h.id,!0),disabled:o===h.id,children:"\u0627\u0642\u0628\u0644"}),(0,c.jsx)(ae,{variant:"secondary",onClick:()=>void u(h.id,!1),disabled:o===h.id,children:"\u0627\u0631\u0641\u0636"})]})]},h.id)),(0,c.jsx)("div",{className:"mh-head",children:(0,c.jsx)("h2",{className:"mh-h2",children:"\u062A\u0645\u062A \u0627\u0644\u0645\u0631\u0627\u062C\u0639\u0629"})}),f.length?(0,c.jsx)("ul",{className:"mh-rows",children:f.map(h=>(0,c.jsxs)("li",{className:"mh-row",children:[(0,c.jsxs)("div",{className:"mh-row-main",children:[(0,c.jsx)("span",{className:"mh-row-title",children:h.task_title}),(0,c.jsxs)("span",{className:"mh-meta",children:[h.member_name," \xB7 ",or(h.created_at)]})]}),(0,c.jsxs)("div",{className:"mh-row-end",children:[(0,c.jsx)("span",{className:"mh-money",children:O(h.reward)}),(0,c.jsx)(li,{status:h.status})]})]},h.id))}):(0,c.jsx)("p",{className:"mh-lead",children:"\u0644\u0633\u0647 \u0645\u0641\u064A\u0634 \u062D\u0627\u062C\u0629 \u0627\u062A\u0631\u0627\u062C\u0639\u062A."})]})}function P_(){let[t,e]=E.default.useState([]),[r,n]=E.default.useState(""),[s,i]=E.default.useState(!0),[o,a]=E.default.useState(""),l=E.default.useCallback(async()=>{try{e(await og()),n("")}catch(h){n(h.message)}finally{i(!1)}},[]);E.default.useEffect(()=>{l()},[l]);let u=async(h,g)=>{a(h);try{await ag(h,g),await l()}catch(v){n(v.message)}finally{a("")}};if(s)return(0,c.jsx)(ar,{});let d=t.filter(h=>h.status==="pending"),f=t.filter(h=>h.status!=="pending");return(0,c.jsxs)(c.Fragment,{children:[(0,c.jsxs)("div",{className:"mh-head",children:[(0,c.jsx)("h2",{className:"mh-h2",children:"\u0637\u0644\u0628\u0627\u062A \u0645\u0633\u062A\u0646\u064A\u0629"}),(0,c.jsx)("span",{className:"mh-count",children:d.length})]}),(0,c.jsx)(ce,{message:r}),d.length===0?(0,c.jsx)("p",{className:"mh-lead",children:"\u0645\u0641\u064A\u0634 \u0637\u0644\u0628\u0627\u062A \u0633\u062D\u0628 \u0645\u0633\u062A\u0646\u064A\u0629."}):null,d.map(h=>(0,c.jsxs)("div",{className:"mh-panel",children:[(0,c.jsxs)("div",{className:"mh-task-top",children:[(0,c.jsxs)("span",{className:"mh-row-title",children:["\u0647\u064A\u062A\u062D\u0648\u0651\u0644 ",O(h.net??h.amount-h.fee)]}),(0,c.jsx)("span",{className:"mh-meta",children:or(h.created_at)})]}),(0,c.jsxs)("span",{className:"mh-meta",children:[h.member_name," \xB7 ",aa(h.method)," \xB7 ",h.account]}),(0,c.jsxs)("span",{className:"mh-meta",children:["\u0637\u0644\u0628 ",O(h.amount)," \xB7 \u0639\u0645\u0648\u0644\u0629 \u0627\u0644\u0633\u062D\u0628 ",O(h.fee)]}),(0,c.jsxs)("div",{className:"mh-actions",children:[(0,c.jsx)(ae,{onClick:()=>void u(h.id,!0),disabled:o===h.id,children:"\u062A\u0645 \u0627\u0644\u062A\u062D\u0648\u064A\u0644"}),(0,c.jsx)(ae,{variant:"secondary",onClick:()=>void u(h.id,!1),disabled:o===h.id,children:"\u0627\u0631\u0641\u0636"})]})]},h.id)),(0,c.jsx)("div",{className:"mh-head",children:(0,c.jsx)("h2",{className:"mh-h2",children:"\u0627\u0644\u0637\u0644\u0628\u0627\u062A \u0627\u0644\u0644\u064A \u0627\u062A\u062D\u0633\u0645\u062A"})}),f.length?(0,c.jsx)("ul",{className:"mh-rows",children:f.map(h=>(0,c.jsxs)("li",{className:"mh-row",children:[(0,c.jsxs)("div",{className:"mh-row-main",children:[(0,c.jsxs)("span",{className:"mh-row-title",children:[O(h.amount)," \xB7 ",aa(h.method)]}),(0,c.jsxs)("span",{className:"mh-meta",children:["\u0639\u0645\u0648\u0644\u0629 ",O(h.fee)," \xB7 \u0627\u062A\u062D\u0648\u0651\u0644 ",O(h.net??h.amount-h.fee)," \xB7 ",h.member_name," \xB7"," ",or(h.created_at)]})]}),(0,c.jsx)(kg,{status:h.status})]},h.id))}):(0,c.jsx)("p",{className:"mh-lead",children:"\u0644\u0633\u0647 \u0645\u0641\u064A\u0634 \u0637\u0644\u0628\u0627\u062A \u0627\u062A\u062D\u0633\u0645\u062A."})]})}function O_(){let[t,e]=E.default.useState([]),[r,n]=E.default.useState("");return E.default.useEffect(()=>{kc().then(e).catch(s=>n(s.message))},[]),(0,c.jsxs)(c.Fragment,{children:[(0,c.jsx)("p",{className:"mh-lead",children:"\u0643\u0644 \u0627\u0644\u062D\u0633\u0627\u0628\u0627\u062A \u0648\u0623\u0631\u0635\u062F\u062A\u0647\u0627. \u0643\u0644 \u0648\u0627\u062D\u062F \u0628\u0631\u0635\u064A\u062F\u0647 \u0644\u0648\u062D\u062F\u0647."}),(0,c.jsx)(ce,{message:r}),(0,c.jsx)("ul",{className:"mh-rows",children:t.map(s=>(0,c.jsxs)("li",{className:"mh-row",children:[(0,c.jsxs)("div",{className:"mh-row-main",children:[(0,c.jsxs)("span",{className:"mh-row-title",children:[s.name," \xB7 ",Un(s.role)]}),(0,c.jsx)("span",{className:"mh-meta",children:s.phone??"\u0628\u062F\u0648\u0646 \u0645\u0648\u0628\u0627\u064A\u0644"})]}),(0,c.jsxs)("div",{className:"mh-row-end",children:[(0,c.jsxs)("span",{className:"mh-money",children:["\u0623\u0631\u0628\u0627\u062D ",O(s.available)]}),(0,c.jsxs)("span",{className:"mh-meta",children:["\u062D\u0645\u0644\u0627\u062A ",O(s.campaign_available??0)]}),(0,c.jsxs)("span",{className:"mh-meta",children:[s.tasks_count," \u0645\u0647\u0627\u0645 \xB7 \u0645\u0639\u0644\u0651\u0642 ",O(s.pending)]})]})]},s.id))})]})}function I_({profile:t,adminExists:e,onRefresh:r,onSignOut:n}){let[s,i]=E.default.useState(t.phone??""),[o,a]=E.default.useState(""),[l,u]=E.default.useState(""),[d,f]=E.default.useState(""),[h,g]=E.default.useState(""),[accs,AsetAccs]=E.default.useState([]),[Tw,Tset]=E.default.useState(""),[Abusy,AsetBusy]=E.default.useState(!1),Aload=E.default.useCallback(async()=>{try{AsetAccs(await Ka(t.id)||[])}catch(q){AsetAccs([])}},[t.id]),Ta=async()=>{g(""),f("");AsetBusy(!0);try{await Z(D().rpc("add_tiktok_account",{p_username:Tw})),Tset(""),await Aload(),f("\u0627\u0644\u062D\u0633\u0627\u0628 \u0627\u062A\u0636\u0627\u0641. \u0628\u0646\u0642\u0631\u0627 \u0639\u062F\u062F\u0647 \u062F\u0644\u0648\u0642\u062A\u064A."),r&&r()}catch(q){g(q.message)}finally{AsetBusy(!1)}},Td=async(q)=>{g(""),f("");try{await Z(D().rpc("remove_tiktok_account",{p_account_id:q})),await Aload(),r&&r()}catch(v){g(v.message)}},v=async()=>{g(""),f("");try{await Hm(s.trim()),f("\u0627\u0644\u0643\u0648\u062F \u0627\u062A\u0633\u062C\u0644 \u0639\u0644\u0649 \u0627\u0644\u0633\u064A\u0631\u0641\u0631. \u0625\u0631\u0633\u0627\u0644 SMS \u0646\u0641\u0633\u0647 \u0644\u0633\u0647 \u0645\u0634 \u0645\u0648\u0635\u0651\u0644 (\u0645\u062D\u062A\u0627\u062C \u0645\u0632\u0648\u0651\u062F \u0631\u0633\u0627\u0626\u0644).")}catch(p){g(p.message)}},w=async()=>{g(""),f("");try{let p=await Vm(s.trim(),o.trim());f(p?"\u0627\u0644\u0631\u0642\u0645 \u0627\u062A\u0623\u0643\u062F.":"\u0627\u0644\u0643\u0648\u062F \u063A\u0644\u0637 \u0623\u0648 \u0627\u0646\u062A\u0647\u062A \u0645\u062F\u062A\u0647."),p&&r()}catch(p){g(p.message)}},k=async()=>{g(""),f("");try{await Wm(l.trim()),f("\u0628\u0642\u064A\u062A \u0635\u0627\u062D\u0628 \u0627\u0644\u0645\u0648\u0642\u0639."),r()}catch(p){g(p.message)}};E.default.useEffect(()=>{Aload()},[Aload]);return(0,c.jsxs)("div",{className:"mh-panel mh-reset",children:[(0,c.jsx)("span",{className:"mh-k",children:"\u062D\u0633\u0627\u0628\u064A"}),(0,c.jsxs)("p",{className:"mh-body",children:[t.name," \xB7 ",Un(t.role)]}),(0,c.jsxs)("p",{className:"mh-meta",children:[t.phone?`\u0627\u0644\u0645\u0648\u0628\u0627\u064A\u0644: ${t.phone} `:"\u0645\u0641\u064A\u0634 \u0631\u0642\u0645 \u0645\u0648\u0628\u0627\u064A\u0644 \u0645\u0633\u062C\u0644. ",t.phone_verified?"\xB7 \u0645\u0648\u062B\u0651\u0642":"\xB7 \u063A\u064A\u0631 \u0645\u0648\u062B\u0651\u0642"]}),(0,c.jsxs)("div",{className:"mh-two",children:[(0,c.jsx)(F,{label:"\u062D\u0633\u0627\u0628 \u062A\u064A\u0643 \u062A\u0648\u0643",children:(0,c.jsx)("input",{className:"mh-input",dir:"ltr",placeholder:"username",value:Tw,onChange:q=>Tset(q.target.value)})}),(0,c.jsx)(F,{label:" ",children:(0,c.jsx)(ae,{onClick:Ta,disabled:Abusy||accs.length>=5,children:"\u0623\u0636\u0641 \u062D\u0633\u0627\u0628"})})]}),(0,c.jsx)("p",{className:"mh-hint",children:"\u062A\u0642\u062F\u0631 \u062A\u0631\u0628\u0637 \u0644\u062D\u062F 5 \u062D\u0633\u0627\u0628\u0627\u062A \u0648\u062A\u062E\u062A\u0627\u0631 \u0648\u0627\u062D\u062F \u0645\u0646\u0647\u0645 \u0648\u0642\u062A \u062A\u0646\u0641\u064A\u0630 \u0627\u0644\u0645\u0647\u0645\u0629."}),accs.length?(0,c.jsx)("ul",{className:"mh-rows",children:accs.map(q=>(0,c.jsxs)("li",{className:"mh-row",children:[(0,c.jsxs)("div",{className:"mh-row-main",children:[(0,c.jsx)("span",{className:"mh-row-title",dir:"ltr",children:"@"+q.username}),(0,c.jsx)("span",{className:"mh-meta",children:q.following_now==null?"\u0644\u0633\u0647 \u0645\u0642\u0631\u064A\u0646\u0627\u0634 \u0627\u0644\u062D\u0633\u0627\u0628 \u2014 \u0627\u062A\u0623\u0643\u062F \u0625\u0646 \u0627\u0644\u0627\u0633\u0645 \u0645\u0638\u0628\u0648\u0637 \u0648\u0625\u0646\u0647 \u0639\u0627\u0645":"\u0628\u064A\u062A\u0627\u0628\u0639 "+q.following_now})]}),(0,c.jsx)("div",{className:"mh-row-end",children:(0,c.jsx)(ae,{variant:"secondary",compact:!0,onClick:()=>Td(q.id),children:"\u0634\u064A\u0644"})})]},q.id))}):(0,c.jsx)("p",{className:"mh-hint",children:"\u0645\u0641\u064A\u0634 \u062D\u0633\u0627\u0628\u0627\u062A \u0645\u0631\u0628\u0648\u0637\u0629."}),(0,c.jsxs)("div",{className:"mh-two",children:[(0,c.jsx)(F,{label:"\u0631\u0642\u0645 \u0627\u0644\u0645\u0648\u0628\u0627\u064A\u0644",children:(0,c.jsx)("input",{className:"mh-input",dir:"ltr",value:s,onChange:p=>i(p.target.value)})}),(0,c.jsx)(F,{label:"\u0643\u0648\u062F \u0627\u0644\u062A\u062D\u0642\u0642",children:(0,c.jsx)("input",{className:"mh-input",dir:"ltr",value:o,onChange:p=>a(p.target.value)})})]}),(0,c.jsxs)("div",{className:"mh-actions",children:[(0,c.jsx)(ae,{variant:"secondary",compact:!0,onClick:v,children:"\u0627\u0628\u0639\u062A \u0643\u0648\u062F"}),(0,c.jsx)(ae,{variant:"secondary",compact:!0,onClick:w,children:"\u062A\u062D\u0642\u0651\u0642"})]}),d?(0,c.jsx)("p",{className:"mh-hint",children:d}):null,(0,c.jsx)(ce,{message:h}),e?null:(0,c.jsxs)(c.Fragment,{children:[(0,c.jsx)(F,{label:"\u0643\u0648\u062F \u062A\u0647\u064A\u0626\u0629 \u0635\u0627\u062D\u0628 \u0627\u0644\u0645\u0648\u0642\u0639",children:(0,c.jsx)("input",{className:"mh-input",dir:"ltr",value:l,onChange:p=>u(p.target.value),placeholder:"\u0627\u0644\u0643\u0648\u062F \u0627\u0644\u0644\u064A \u0633\u062C\u0644\u062A\u0647 \u0641\u064A SQL Editor"})}),(0,c.jsx)("div",{className:"mh-actions",children:(0,c.jsx)(ae,{variant:"secondary",compact:!0,onClick:k,children:"\u062E\u0644\u0651\u064A\u0646\u064A \u0635\u0627\u062D\u0628 \u0627\u0644\u0645\u0648\u0642\u0639"})})]}),(0,c.jsx)("div",{className:"mh-actions",children:(0,c.jsx)(ae,{variant:"ghost",compact:!0,onClick:n,children:"\u062E\u0631\u0648\u062C"})})]})}function Sg(){let[t,e]=E.default.useState(!!wc()),[r,n]=E.default.useState(null),[s,i]=E.default.useState(!1),[o,a]=E.default.useState(null),[l,u]=E.default.useState(!0),[d,f]=E.default.useState("home"),[h,g]=E.default.useState(""),[v,w]=E.default.useState({}),k=E.default.useCallback(async()=>{let S=(await D().auth.getSession()).data.session;if(n(S),!S){a(null);return}let T=await(async()=>{try{return!!(await D().rpc("admin_exists")).data}catch{return!0}})(),b=await zm(S.user.id);a(b),u(T)},[]);E.default.useEffect(()=>{if(!t){i(!0);return}k().catch(S=>g(S.message)).finally(()=>i(!0));let{data:_}=D().auth.onAuthStateChange(()=>{k()});return()=>_.subscription.unsubscribe()},[t,k]),E.default.useEffect(()=>{if(!t){w({});return}dg().then(w).catch(()=>w({}))},[t]);let p=_=>oi(v,_);E.default.useEffect(()=>{f("home")},[o?.id,o?.role]);let m=async()=>{await Mm(),a(null),n(null)};if(!t)return(0,c.jsxs)("div",{className:"mh-app",children:[(0,c.jsxs)("header",{className:"mh-header",children:[(0,c.jsx)("h1",{className:"mh-brand",children:B.name}),(0,c.jsx)("p",{className:"mh-fact",children:p("tagline")}),(0,c.jsx)("p",{className:"mh-intro",children:p("connect_intro")})]}),(0,c.jsxs)("div",{className:"mh-accentbar","aria-hidden":"true",children:[(0,c.jsx)("span",{}),(0,c.jsx)("span",{}),(0,c.jsx)("span",{}),(0,c.jsx)("span",{}),(0,c.jsx)("span",{})]}),(0,c.jsx)(k_,{onDone:()=>{e(!0),i(!1),k().catch(_=>g(_.message)).finally(()=>i(!0))}})]});if(!s)return(0,c.jsx)("div",{className:"mh-app",children:(0,c.jsx)(ar,{})});if(!r)return(0,c.jsxs)("div",{className:"mh-app",children:[(0,c.jsxs)("header",{className:"mh-header",children:[(0,c.jsx)("h1",{className:"mh-brand",children:B.name}),(0,c.jsx)("p",{className:"mh-fact",children:p("tagline")}),(0,c.jsx)("p",{className:"mh-intro",children:p("intro")})]}),(0,c.jsxs)("div",{className:"mh-accentbar","aria-hidden":"true",children:[(0,c.jsx)("span",{}),(0,c.jsx)("span",{}),(0,c.jsx)("span",{}),(0,c.jsx)("span",{}),(0,c.jsx)("span",{})]}),(0,c.jsx)(S_,{onSignedIn:()=>void k()}),(0,c.jsx)(ce,{message:h}),(0,c.jsx)("p",{className:"mh-hint",children:(0,c.jsx)("button",{type:"button",className:"mh-linkbtn",onClick:()=>{$m(),e(!1)},children:"\u062A\u063A\u064A\u064A\u0631 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0627\u062A\u0635\u0627\u0644"})})]});if(!o)return(0,c.jsxs)("div",{className:"mh-app",children:[(0,c.jsx)(ar,{}),(0,c.jsx)("p",{className:"mh-lead",children:"\u0627\u0644\u062D\u0633\u0627\u0628 \u0645\u0648\u062C\u0648\u062F \u0644\u0643\u0646 \u0645\u0641\u064A\u0634 \u0628\u0631\u0648\u0641\u0627\u064A\u0644. \u0644\u0648 \u0627\u0644\u0645\u0634\u0643\u0644\u0629 \u0627\u0633\u062A\u0645\u0631\u062A\u060C \u0634\u063A\u0651\u0644 \u0645\u0644\u0641 \u0627\u0644\u0633\u0643\u064A\u0645\u0627 \u062A\u0627\u0646\u064A."}),(0,c.jsx)(ce,{message:h})]});let y=o.role==="admin"?[{id:"home",label:p("tab_home")},{id:"campaigns",label:p("tab_campaigns")},{id:"new",label:p("tab_new")},{id:"wallet",label:p("tab_wallet")},{id:"withdraw",label:p("tab_withdraw_admin")},{id:"review",label:p("tab_review")},{id:"withdrawals",label:p("tab_withdrawals")},{id:"balances",label:p("tab_balances")},{id:"accounts",label:p("tab_accounts")},{id:"settings",label:"\u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A"}]:[{id:"home",label:p("tab_home")},{id:"campaigns",label:p("tab_campaigns")},{id:"new",label:p("tab_new")},{id:"wallet",label:p("tab_wallet")},{id:"withdraw",label:p("tab_withdraw")}];return(0,c.jsxs)("div",{className:"mh-app",children:[(0,c.jsxs)("header",{className:"mh-header",children:[(0,c.jsx)("h1",{className:"mh-brand",children:B.name}),(0,c.jsxs)("p",{className:"mh-fact",children:Un(o.role)}),(0,c.jsx)("p",{className:"mh-intro",children:o.role==="admin"?"\u0631\u0627\u062C\u0639 \u0634\u063A\u0644 \u0627\u0644\u0623\u0639\u0636\u0627\u0621\u060C \u0627\u0642\u0628\u0644 \u0623\u0648 \u0627\u0631\u0641\u0636\u060C \u0648\u0623\u0643\u0651\u062F \u0637\u0644\u0628\u0627\u062A \u0627\u0644\u0633\u062D\u0628\u060C \u0648\u0632\u0648\u0651\u062F \u0631\u0635\u064A\u062F \u0627\u0644\u062D\u0645\u0644\u0627\u062A.":"\u0646\u0641\u0651\u0630 \u0645\u0647\u0627\u0645 \u0648\u0627\u0633\u062A\u0644\u0645 \u0623\u0631\u0628\u0627\u062D\u060C \u0648\u0627\u0646\u0634\u0631 \u062D\u0645\u0644\u0627\u062A \u0645\u0646 \u0631\u0635\u064A\u062F \u0627\u0644\u062D\u0645\u0644\u0627\u062A. \u0627\u0644\u0623\u0631\u0628\u0627\u062D \u0628\u0633 \u0647\u064A \u0627\u0644\u0644\u064A \u0628\u062A\u0646\u0633\u062D\u0628."})]}),(0,c.jsxs)("div",{className:"mh-accentbar","aria-hidden":"true",children:[(0,c.jsx)("span",{}),(0,c.jsx)("span",{}),(0,c.jsx)("span",{}),(0,c.jsx)("span",{}),(0,c.jsx)("span",{})]}),(0,c.jsxs)("div",{className:"mh-account",children:[(0,c.jsx)("span",{className:"mh-account-name",children:o.name}),(0,c.jsx)("span",{className:"mh-chip",children:Un(o.role)}),(0,c.jsx)("button",{type:"button",className:"mh-signout",onClick:()=>void m(),children:"\u062E\u0631\u0648\u062C"})]}),(0,c.jsx)("nav",{className:"mh-tabs","aria-label":"\u0623\u0642\u0633\u0627\u0645 \u0627\u0644\u0645\u0648\u0642\u0639",children:y.map(_=>(0,c.jsx)("button",{type:"button",className:_.id===d?"is-active":"","aria-current":_.id===d?"page":void 0,onClick:()=>f(_.id),children:_.label},_.id))}),d==="home"?(0,c.jsx)(b_,{profile:o}):null,d==="campaigns"?(0,c.jsx)(R_,{profile:o}):null,d==="new"?(0,c.jsx)(x_,{profile:o,onDone:()=>f("campaigns")}):null,d==="wallet"?(0,c.jsx)(E_,{profile:o}):null,d==="withdraw"?(0,c.jsx)(T_,{profile:o,values:v}):null,o.role==="admin"&&d==="review"?(0,c.jsx)(N_,{}):null,o.role==="admin"&&d==="withdrawals"?(0,c.jsx)(P_,{}):null,o.role==="admin"&&d==="balances"?(0,c.jsx)(C_,{}):null,o.role==="admin"&&d==="accounts"?(0,c.jsx)(O_,{}):null,o.role==="admin"&&d==="settings"?(0,c.jsx)(A_,{values:v,onSaved:w}):null,(0,c.jsx)(I_,{profile:o,adminExists:l,onRefresh:()=>void k(),onSignOut:()=>void m()})]})}var Eg=Ur(ai());pg();(0,bg.createRoot)(document.getElementById("root")).render((0,Eg.jsx)(Sg,{}));})();
+`);let T=await _.signMessage(new TextEncoder().encode(v),"utf8");if(!T||!(T instanceof Uint8Array))throw new Error("@supabase/auth-js: Wallet signMessage() API returned an recognized value");w=T}}try{let{data:k,error:p}=await A(this.fetch,"POST",`${this.url}/token?grant_type=web3`,{headers:this.headers,body:Object.assign({chain:"solana",message:v,signature:It(w)},!((h=e.options)===null||h===void 0)&&h.captchaToken?{gotrue_meta_security:{captcha_token:(g=e.options)===null||g===void 0?void 0:g.captchaToken}}:null),xform:Me});if(p)throw p;if(!k||!k.session||!k.user){let m=new Ot;return this._returnResult({data:{user:null,session:null},error:m})}return k.session&&(await this._saveSession(k.session),await this._notifyAllSubscribers("SIGNED_IN",k.session)),this._returnResult({data:Object.assign({},k),error:p})}catch(k){if(C(k))return this._returnResult({data:{user:null,session:null},error:k});throw k}}async _exchangeCodeForSession(e,r){let n=r?.flowId!=null,s=n?ti(r?.flowId):oe()?ti(Xu(window.location.href)[Pt]):null;n&&!s&&this._debug("#_exchangeCodeForSession()","provided flowId is not a valid flow id",r?.flowId);let{verifier:i,flowId:o}=n&&!s?{verifier:null,flowId:null}:await um(this.storage,this.storageKey,s),[a,l]=(i??"").split("/");try{if(!a&&this.flowType==="pkce")throw new Jo;let{data:u,error:d}=await A(this.fetch,"POST",`${this.url}/token?grant_type=pkce`,{headers:this.headers,body:{auth_code:e,code_verifier:a},xform:Me});if(await Qe(this.storage,this.storageKey,o),d)throw d;if(!u||!u.session||!u.user){let f=new Ot;return this._returnResult({data:{user:null,session:null,redirectType:null},error:f})}return u.session&&(await this._saveSession(u.session),await this._notifyAllSubscribers(l==="recovery"?"PASSWORD_RECOVERY":"SIGNED_IN",u.session)),this._returnResult({data:Object.assign(Object.assign({},u),{redirectType:l??null}),error:d})}catch(u){if(await Qe(this.storage,this.storageKey,o),C(u))return this._returnResult({data:{user:null,session:null,redirectType:null},error:u});throw u}}async signInWithIdToken(e){try{let{options:r,provider:n,token:s,access_token:i,nonce:o}=e,a=await A(this.fetch,"POST",`${this.url}/token?grant_type=id_token`,{headers:this.headers,body:{provider:n,id_token:s,access_token:i,nonce:o,gotrue_meta_security:{captcha_token:r?.captchaToken}},xform:Me}),{data:l,error:u}=a;if(u)return this._returnResult({data:{user:null,session:null},error:u});if(!l||!l.session||!l.user){let d=new Ot;return this._returnResult({data:{user:null,session:null},error:d})}return l.session&&(await this._saveSession(l.session),await this._notifyAllSubscribers("SIGNED_IN",l.session)),this._returnResult({data:l,error:u})}catch(r){if(C(r))return this._returnResult({data:{user:null,session:null},error:r});throw r}}async signInWithOtp(e){var r,n,s,i,o;let a=null;try{if("email"in e){let{email:l,options:u}=e,d=null,f=null;this.flowType==="pkce"&&([d,f,a]=await this._getCodeChallengeAndMethod());let{error:h}=await A(this.fetch,"POST",`${this.url}/otp`,{headers:this.headers,body:{email:l,data:(r=u?.data)!==null&&r!==void 0?r:{},create_user:(n=u?.shouldCreateUser)!==null&&n!==void 0?n:!0,gotrue_meta_security:{captcha_token:u?.captchaToken},code_challenge:d,code_challenge_method:f},redirectTo:this._maybeAppendFlowIdToRedirect(u?.emailRedirectTo,a)});return this._returnResult({data:{user:null,session:null},error:h})}if("phone"in e){let{phone:l,options:u}=e,{data:d,error:f}=await A(this.fetch,"POST",`${this.url}/otp`,{headers:this.headers,body:{phone:l,data:(s=u?.data)!==null&&s!==void 0?s:{},create_user:(i=u?.shouldCreateUser)!==null&&i!==void 0?i:!0,gotrue_meta_security:{captcha_token:u?.captchaToken},channel:(o=u?.channel)!==null&&o!==void 0?o:"sms"}});return this._returnResult({data:{user:null,session:null,messageId:d?.message_id},error:f})}throw new Rr("You must provide either an email or phone number.")}catch(l){if(await Qe(this.storage,this.storageKey,a),C(l))return this._returnResult({data:{user:null,session:null},error:l});throw l}}async verifyOtp(e){var r,n;try{let s,i;"options"in e&&(s=(r=e.options)===null||r===void 0?void 0:r.redirectTo,i=(n=e.options)===null||n===void 0?void 0:n.captchaToken);let{data:o,error:a}=await A(this.fetch,"POST",`${this.url}/verify`,{headers:this.headers,body:Object.assign(Object.assign({},e),{gotrue_meta_security:{captcha_token:i}}),redirectTo:s,xform:Me});if(a)throw a;if(!o)throw new Error("An error occurred on token verification.");let l=o.session,u=o.user;return l?.access_token&&(await this._saveSession(l),await this._notifyAllSubscribers(e.type=="recovery"?"PASSWORD_RECOVERY":"SIGNED_IN",l)),this._returnResult({data:{user:u,session:l},error:null})}catch(s){if(C(s))return this._returnResult({data:{user:null,session:null},error:s});throw s}}async signInWithSSO(e){var r,n,s,i;let o=null;try{let a=null,l=null;this.flowType==="pkce"&&([a,l,o]=await this._getCodeChallengeAndMethod());let u=await A(this.fetch,"POST",`${this.url}/sso`,{body:Object.assign(Object.assign(Object.assign(Object.assign(Object.assign({},"providerId"in e?{provider_id:e.providerId}:null),"domain"in e?{domain:e.domain}:null),{redirect_to:this._maybeAppendFlowIdToRedirect((r=e.options)===null||r===void 0?void 0:r.redirectTo,o)}),!((n=e?.options)===null||n===void 0)&&n.captchaToken?{gotrue_meta_security:{captcha_token:e.options.captchaToken}}:null),{skip_http_redirect:!0,code_challenge:a,code_challenge_method:l}),headers:this.headers,xform:wm});return!((s=u.data)===null||s===void 0)&&s.url&&oe()&&!(!((i=e.options)===null||i===void 0)&&i.skipBrowserRedirect)&&window.location.assign(u.data.url),this._returnResult(u)}catch(a){if(await Qe(this.storage,this.storageKey,o),C(a))return this._returnResult({data:null,error:a});throw a}}async reauthenticate(){return await this.initializePromise,this.lock!=null?await this._acquireLock(this.lockAcquireTimeout,async()=>await this._reauthenticate()):await this._reauthenticate()}async _reauthenticate(){try{return await this._useSession(async e=>{let{data:{session:r},error:n}=e;if(n)throw n;if(!r)throw new te;let{error:s}=await A(this.fetch,"GET",`${this.url}/reauthenticate`,{headers:this.headers,jwt:r.access_token});return this._returnResult({data:{user:null,session:null},error:s})})}catch(e){if(C(e))return this._returnResult({data:{user:null,session:null},error:e});throw e}}async resend(e){let r=null;try{let n=`${this.url}/resend`;if("email"in e){let{email:s,type:i,options:o}=e,a=null,l=null;this.flowType==="pkce"&&([a,l,r]=await this._getCodeChallengeAndMethod());let{error:u}=await A(this.fetch,"POST",n,{headers:this.headers,body:{email:s,type:i,gotrue_meta_security:{captcha_token:o?.captchaToken},code_challenge:a,code_challenge_method:l},redirectTo:this._maybeAppendFlowIdToRedirect(o?.emailRedirectTo,r)});return u&&await Qe(this.storage,this.storageKey,r),this._returnResult({data:{user:null,session:null},error:u})}else if("phone"in e){let{phone:s,type:i,options:o}=e,{data:a,error:l}=await A(this.fetch,"POST",n,{headers:this.headers,body:{phone:s,type:i,gotrue_meta_security:{captcha_token:o?.captchaToken}}});return this._returnResult({data:{user:null,session:null,messageId:a?.message_id},error:l})}throw new Rr("You must provide either an email or phone number and a type")}catch(n){if(await Qe(this.storage,this.storageKey,r),C(n))return this._returnResult({data:{user:null,session:null},error:n});throw n}}async getSession(){return await this.initializePromise,this.lock!=null?await this._acquireLock(this.lockAcquireTimeout,async()=>this._useSession(async e=>e)):await this._useSession(async e=>e)}async _acquireLock(e,r){this._debug("#_acquireLock","begin",e);try{if(this.lockAcquired){let n=this.pendingInLock.length?this.pendingInLock[this.pendingInLock.length-1]:Promise.resolve(),s=(async()=>(await n,await r()))();return this.pendingInLock.push((async()=>{try{await s}catch{}})()),s}return await this.lock(`lock:${this.storageKey}`,e,async()=>{this._debug("#_acquireLock","lock acquired for storage key",this.storageKey);try{this.lockAcquired=!0;let n=r();for(this.pendingInLock.push((async()=>{try{await n}catch{}})()),await n;this.pendingInLock.length;){let s=[...this.pendingInLock];await Promise.all(s),this.pendingInLock.splice(0,s.length)}return await n}finally{this._debug("#_acquireLock","lock released for storage key",this.storageKey),this.lockAcquired=!1}})}finally{this._debug("#_acquireLock","end")}}async _useSession(e){this._debug("#_useSession","begin");try{let r=await this.__loadSession();return await e(r)}finally{this._debug("#_useSession","end")}}async __loadSession(){this._debug("#__loadSession()","begin"),this.lock!=null&&!this.lockAcquired&&this._debug("#__loadSession()","used outside of an acquired lock!",new Error().stack);try{let e=null,r=await pe(this.storage,this.storageKey);if(this._debug("#getSession()","session from storage",r),r!==null&&(this._isValidSession(r)?e=r:(this._debug("#getSession()","session from storage is not valid"),await this._removeSession())),!e)return{data:{session:null},error:null};let n=e.expires_at?e.expires_at*1e3-Date.now()<Ko:!1;if(this._debug("#__loadSession()",`session has${n?"":" not"} expired`,"expires_at",e.expires_at),!n)return{data:{session:await this._hydrateSessionUser(e)},error:null};let{data:s,error:i}=await this._callRefreshToken(e.refresh_token);if(i){let o=await pe(this.storage,this.storageKey);return o&&this._isValidSession(o)&&o.expires_at&&o.expires_at*1e3>Date.now()?this._returnResult({data:{session:await this._hydrateSessionUser(o)},error:null}):this._returnResult({data:{session:null},error:i})}return this._returnResult({data:{session:s},error:null})}finally{this._debug("#__loadSession()","end")}}async _hydrateSessionUser(e){if(this.userStorage){let r=await pe(this.userStorage,this.storageKey+"-user");e.user=r?.user?r.user:ea()}if(this.storage.isServer&&e.user&&!e.user.__isUserNotAvailableProxy){let r={value:this.suppressGetSessionWarning};e.user=gm(e.user,r),r.value&&(this.suppressGetSessionWarning=!0)}return e}async getUser(e){if(e)return await this._getUser(e);await this.initializePromise;let r;return this.lock!=null?r=await this._acquireLock(this.lockAcquireTimeout,async()=>await this._getUser()):r=await this._getUser(),r.data.user&&(this.suppressGetSessionWarning=!0),r}async _getUser(e){try{return e?await A(this.fetch,"GET",`${this.url}/user`,{headers:this.headers,jwt:e,xform:jt}):await this._useSession(async r=>{var n,s,i;let{data:o,error:a}=r;if(a)throw a;return!(!((n=o.session)===null||n===void 0)&&n.access_token)&&!this.hasCustomAuthorizationHeader?{data:{user:null},error:new te}:await A(this.fetch,"GET",`${this.url}/user`,{headers:this.headers,jwt:(i=(s=o.session)===null||s===void 0?void 0:s.access_token)!==null&&i!==void 0?i:void 0,xform:jt})})}catch(r){if(C(r))return Ys(r)&&await this._removeSession(),this._returnResult({data:{user:null},error:r});throw r}}async updateUser(e,r={}){return await this.initializePromise,this.lock!=null?await this._acquireLock(this.lockAcquireTimeout,async()=>await this._updateUser(e,r)):await this._updateUser(e,r)}async _updateUser(e,r={}){let n=null;try{return await this._useSession(async s=>{let{data:i,error:o}=s;if(o)throw o;if(!i.session)throw new te;let a=i.session,l=null,u=null;this.flowType==="pkce"&&e.email!=null&&([l,u,n]=await this._getCodeChallengeAndMethod());let{data:d,error:f}=await A(this.fetch,"PUT",`${this.url}/user`,{headers:this.headers,redirectTo:this._maybeAppendFlowIdToRedirect(r?.emailRedirectTo,n),body:Object.assign(Object.assign({},e),{code_challenge:l,code_challenge_method:u}),jwt:a.access_token,xform:jt});if(f)throw f;return a.user=d.user,await this._saveSession(a),await this._notifyAllSubscribers("USER_UPDATED",a),this._returnResult({data:{user:a.user},error:null})})}catch(s){if(await Qe(this.storage,this.storageKey,n),C(s))return this._returnResult({data:{user:null},error:s});throw s}}async setSession(e){return await this.initializePromise,this.lock!=null?await this._acquireLock(this.lockAcquireTimeout,async()=>await this._setSession(e)):await this._setSession(e)}async _setSession(e){try{if(!e.access_token||!e.refresh_token)throw new te;let r=Date.now()/1e3,n=r,s=!0,i=null,{payload:o}=ei(e.access_token);if(o.exp&&(n=o.exp,s=n<=r),s){let{data:a,error:l}=await this._callRefreshToken(e.refresh_token);if(l)return this._returnResult({data:{user:null,session:null},error:l});if(!a)return{data:{user:null,session:null},error:null};i=a}else{let{data:a,error:l}=await this._getUser(e.access_token);if(l)return this._returnResult({data:{user:null,session:null},error:l});i={access_token:e.access_token,refresh_token:e.refresh_token,user:a.user,token_type:"bearer",expires_in:n-r,expires_at:n},await this._saveSession(i),await this._notifyAllSubscribers("SIGNED_IN",i)}return this._returnResult({data:{user:i.user,session:i},error:null})}catch(r){if(C(r))return this._returnResult({data:{session:null,user:null},error:r});throw r}}async refreshSession(e){return await this.initializePromise,this.lock!=null?await this._acquireLock(this.lockAcquireTimeout,async()=>await this._refreshSession(e)):await this._refreshSession(e)}async _refreshSession(e){try{return await this._useSession(async r=>{var n;if(!e){let{data:o,error:a}=r;if(a)throw a;e=(n=o.session)!==null&&n!==void 0?n:void 0}if(!e?.refresh_token)throw new te;let{data:s,error:i}=await this._callRefreshToken(e.refresh_token);return i?this._returnResult({data:{user:null,session:null},error:i}):s?this._returnResult({data:{user:s.user,session:s},error:null}):this._returnResult({data:{user:null,session:null},error:null})})}catch(r){if(C(r))return this._returnResult({data:{user:null,session:null},error:r});throw r}}async _getSessionFromURL(e,r){var n;try{if(!oe())throw new xr("No browser detected.");if(e.error||e.error_description||e.error_code)throw new xr(e.error_description||"Error in URL with unspecified error_description",{error:e.error||"unspecified_error",code:e.error_code||"unspecified_code"});switch(r){case"implicit":if(this.flowType==="pkce")throw new Gs("Not a valid PKCE flow url.");break;case"pkce":if(this.flowType==="implicit")throw new xr("Not a valid implicit grant flow url.");break;default:}if(r==="pkce"){if(this._debug("#_initialize()","begin","is PKCE flow",!0),!e.code)throw new Gs("No code detected.");let{data:y,error:_}=await this._exchangeCodeForSession(e.code,{flowId:e[Pt]});if(_)throw _;let S=new URL(window.location.href);return S.searchParams.delete("code"),S.searchParams.delete(Pt),window.history.replaceState(window.history.state,"",S.toString()),{data:{session:y.session,redirectType:(n=y.redirectType)!==null&&n!==void 0?n:null},error:null}}let{provider_token:s,provider_refresh_token:i,access_token:o,refresh_token:a,expires_in:l,expires_at:u,token_type:d}=e;if(!o||!l||!a||!d)throw new xr("No session defined in URL");let f=Math.round(Date.now()/1e3),h=parseInt(l),g=f+h;u&&(g=parseInt(u));let v=g-f;v*1e3<=gt&&console.warn(`@supabase/gotrue-js: Session as retrieved from URL expires in ${v}s, should have been closer to ${h}s`);let w=g-h;f-w>=120?console.warn("@supabase/gotrue-js: Session as retrieved from URL was issued over 120s ago, URL could be stale",w,g,f):f-w<0&&console.warn("@supabase/gotrue-js: Session as retrieved from URL was issued in the future? Check the device clock for skew",w,g,f);let{data:k,error:p}=await this._getUser(o);if(p)throw p;let m={provider_token:s,provider_refresh_token:i,access_token:o,expires_in:h,expires_at:g,refresh_token:a,token_type:d,user:k.user};return window.location.hash="",this._debug("#_getSessionFromURL()","clearing window.location.hash"),this._returnResult({data:{session:m,redirectType:e.type},error:null})}catch(s){if(C(s))return this._returnResult({data:{session:null,redirectType:null},error:s});throw s}}_isImplicitGrantCallback(e){return typeof this.detectSessionInUrl=="function"?this.detectSessionInUrl(new URL(window.location.href),e):!!(e.access_token||e.error||e.error_description||e.error_code)}async _isPKCECallback(e){if(!e.code)return!1;let r=ti(e[Pt]);return r&&await pe(this.storage,Nr(this.storageKey,r))?!0:!!await pe(this.storage,`${this.storageKey}-code-verifier`)}async signOut(e={scope:"global"}){return await this.initializePromise,this.lock!=null?await this._acquireLock(this.lockAcquireTimeout,async()=>await this._signOut(e)):await this._signOut(e)}async _signOut({scope:e="global"}={}){return await this._useSession(async r=>{var n;let s=async()=>{await this._removeSession()},{data:i,error:o}=r;if(o&&!Ys(o))return e==="local"&&Nn(o)&&await s(),this._returnResult({error:o});let a=(n=i.session)===null||n===void 0?void 0:n.access_token,l=null,u=d=>{if(l)throw l.thrown;return d};if(e==="local")try{await s()}catch(d){l={thrown:d}}if(a){let{error:d}=await this.admin.signOut(a,e);if(d&&!(Ju(d)&&(d.status===404||d.status===401||d.status===403)||Ys(d)))return u(this._returnResult({error:d}))}return e==="global"&&await s(),u(this._returnResult({error:null}))})}onAuthStateChange(e){let r=sm(),n={id:r,callback:e,unsubscribe:()=>{this._debug("#unsubscribe()","state change callback with id removed",r),this.stateChangeEmitters.delete(r)}};return this._debug("#onAuthStateChange()","registered callback with id",r),this.stateChangeEmitters.set(r,n),(async()=>(await this.initializePromise,this.lock!=null?await this._acquireLock(this.lockAcquireTimeout,async()=>{this._emitInitialSession(r)}):await this._emitInitialSession(r)))(),{data:{subscription:n}}}async _emitInitialSession(e){return await this._useSession(async r=>{var n,s;try{let{data:{session:i},error:o}=r;if(o)throw o;await((n=this.stateChangeEmitters.get(e))===null||n===void 0?void 0:n.callback("INITIAL_SESSION",i)),this._debug("INITIAL_SESSION","callback id",e,"session",i)}catch(i){if(await((s=this.stateChangeEmitters.get(e))===null||s===void 0?void 0:s.callback("INITIAL_SESSION",null)),this._debug("INITIAL_SESSION","callback id",e,"error",i),Qu(i))return;Ys(i)||Nn(i)||Ju(i)&&(i.code==="refresh_token_not_found"||i.code==="refresh_token_already_used"||i.code==="session_expired")?console.warn(i):console.error(i)}})}async resetPasswordForEmail(e,r={}){let n=null,s=null,i=null;this.flowType==="pkce"&&([n,s,i]=await this._getCodeChallengeAndMethod(!0));try{return await A(this.fetch,"POST",`${this.url}/recover`,{body:{email:e,code_challenge:n,code_challenge_method:s,gotrue_meta_security:{captcha_token:r.captchaToken}},headers:this.headers,redirectTo:this._maybeAppendFlowIdToRedirect(r.redirectTo,i)})}catch(o){if(await Qe(this.storage,this.storageKey,i),C(o))return this._returnResult({data:null,error:o});throw o}}async getUserIdentities(){var e;try{let{data:r,error:n}=await this.getUser();if(n)throw n;return this._returnResult({data:{identities:(e=r.user.identities)!==null&&e!==void 0?e:[]},error:null})}catch(r){if(C(r))return this._returnResult({data:null,error:r});throw r}}async linkIdentity(e){return"token"in e?this.linkIdentityIdToken(e):this.linkIdentityOAuth(e)}async linkIdentityOAuth(e){var r;let n=null;try{let{data:s,error:i}=await this._useSession(async o=>{var a,l,u,d,f;let{data:h,error:g}=o;if(g)throw g;let{url:v,flowId:w}=await this._getUrlForProvider(`${this.url}/user/identities/authorize`,e.provider,{redirectTo:(a=e.options)===null||a===void 0?void 0:a.redirectTo,scopes:(l=e.options)===null||l===void 0?void 0:l.scopes,queryParams:(u=e.options)===null||u===void 0?void 0:u.queryParams,skipBrowserRedirect:!0});return n=w,await A(this.fetch,"GET",v,{headers:this.headers,jwt:(f=(d=h.session)===null||d===void 0?void 0:d.access_token)!==null&&f!==void 0?f:void 0})});if(i)throw i;return oe()&&!(!((r=e.options)===null||r===void 0)&&r.skipBrowserRedirect)&&window.location.assign(s?.url),this._returnResult({data:{provider:e.provider,url:s?.url,flowId:n},error:null})}catch(s){if(C(s))return this._returnResult({data:{provider:e.provider,url:null,flowId:n},error:s});throw s}}async linkIdentityIdToken(e){return await this._useSession(async r=>{var n;try{let{error:s,data:{session:i}}=r;if(s)throw s;let{options:o,provider:a,token:l,access_token:u,nonce:d}=e,f=await A(this.fetch,"POST",`${this.url}/token?grant_type=id_token`,{headers:this.headers,jwt:(n=i?.access_token)!==null&&n!==void 0?n:void 0,body:{provider:a,id_token:l,access_token:u,nonce:d,link_identity:!0,gotrue_meta_security:{captcha_token:o?.captchaToken}},xform:Me}),{data:h,error:g}=f;return g?this._returnResult({data:{user:null,session:null},error:g}):!h||!h.session||!h.user?this._returnResult({data:{user:null,session:null},error:new Ot}):(h.session&&(await this._saveSession(h.session),await this._notifyAllSubscribers("USER_UPDATED",h.session)),this._returnResult({data:h,error:g}))}catch(s){if(await Qe(this.storage,this.storageKey,null),C(s))return this._returnResult({data:{user:null,session:null},error:s});throw s}})}async unlinkIdentity(e){try{return await this._useSession(async r=>{var n,s;let{data:i,error:o}=r;if(o)throw o;return await A(this.fetch,"DELETE",`${this.url}/user/identities/${e.identity_id}`,{headers:this.headers,jwt:(s=(n=i.session)===null||n===void 0?void 0:n.access_token)!==null&&s!==void 0?s:void 0})})}catch(r){if(C(r))return this._returnResult({data:null,error:r});throw r}}async _refreshAccessToken(e){let r="#_refreshAccessToken()";this._debug(r,"begin");try{let n=Date.now();return await am(async s=>(s>0&&await om(200*Math.pow(2,s-1)),this._debug(r,"refreshing attempt",s),await A(this.fetch,"POST",`${this.url}/token?grant_type=refresh_token`,{body:{refresh_token:e},headers:this.headers,xform:Me})),(s,i)=>{let o=200*Math.pow(2,s);return i&&Nn(i)&&Date.now()+o-n<gt})}catch(n){if(this._debug(r,"error",n),C(n))return this._returnResult({data:{session:null,user:null},error:n});throw n}finally{this._debug(r,"end")}}_isValidSession(e){return typeof e=="object"&&e!==null&&"access_token"in e&&"refresh_token"in e&&"expires_at"in e}async _handleProviderSignIn(e,r){let{url:n,flowId:s}=await this._getUrlForProvider(`${this.url}/authorize`,e,{redirectTo:r.redirectTo,scopes:r.scopes,queryParams:r.queryParams});return this._debug("#_handleProviderSignIn()","provider",e,"options",r,"url",n),oe()&&!r.skipBrowserRedirect&&window.location.assign(n),{data:{provider:e,url:n,flowId:s},error:null}}async _recoverAndRefresh(){var e,r;let n="#_recoverAndRefresh()";this._debug(n,"begin");try{let s=await pe(this.storage,this.storageKey);if(s&&this.userStorage){let o=await pe(this.userStorage,this.storageKey+"-user");!this.storage.isServer&&Object.is(this.storage,this.userStorage)&&!o&&(o={user:s.user},await yt(this.userStorage,this.storageKey+"-user",o)),s.user=(e=o?.user)!==null&&e!==void 0?e:ea()}else if(s&&!s.user&&!s.user){let o=await pe(this.storage,this.storageKey+"-user");o&&o?.user?(s.user=o.user,await Re(this.storage,this.storageKey+"-user"),await yt(this.storage,this.storageKey,s)):s.user=ea()}if(this._debug(n,"session from storage",s),!this._isValidSession(s)){this._debug(n,"session is not valid"),s!==null&&await this._removeSession();return}let i=((r=s.expires_at)!==null&&r!==void 0?r:1/0)*1e3-Date.now()<Ko;if(this._debug(n,`session has${i?"":" not"} expired with margin of ${Ko}s`),i){if(this.autoRefreshToken&&s.refresh_token){let{error:o}=await this._callRefreshToken(s.refresh_token);o&&(Qu(o)?this._debug(n,"refresh discarded by commit guard",o):this._debug(n,"refresh failed",o))}}else if(s.user&&s.user.__isUserNotAvailableProxy===!0)try{let{data:o,error:a}=await this._getUser(s.access_token);!a&&o?.user?(s.user=o.user,await this._saveSession(s),await this._notifyAllSubscribers("SIGNED_IN",s)):this._debug(n,"could not get user data, skipping SIGNED_IN notification")}catch(o){console.error("Error getting user data:",o),this._debug(n,"error getting user data, skipping SIGNED_IN notification",o)}else await this._notifyAllSubscribers("SIGNED_IN",s)}catch(s){this._debug(n,"error",s),Nn(s)?console.warn(s):console.error(s);return}finally{this._debug(n,"end")}}async _callRefreshToken(e){var r,n;if(!e)throw new te;if(this.refreshingDeferred)return this.refreshingDeferred.promise;if(this.lastRefreshFailure&&this.lastRefreshFailure.refreshToken===e&&Date.now()<this.lastRefreshFailure.expiresAt)return this._debug("#_callRefreshToken()","returning cached failure (cooldown active)"),this.lastRefreshFailure.result;let s="#_callRefreshToken()";this._debug(s,"begin");try{this.refreshingDeferred=new Xs,this.refreshingDeferred.promise.then(void 0,()=>{});let i=await pe(this.storage,this.storageKey),{data:o,error:a}=await this._refreshAccessToken(e);if(a)throw a;if(!o.session)throw new te;let l=await pe(this.storage,this.storageKey);if(i!==null&&(l===null||l.refresh_token!==i.refresh_token)){this._debug(s,"commit guard: storage changed since refresh started, discarding rotated tokens",{startedWith:"present",nowHolds:l?"replaced":"cleared"});let h={data:null,error:new Js};return this.refreshingDeferred.resolve(h),h}let d=this._sessionRemovalEpoch;if(await this._saveSession(o.session),this._sessionRemovalEpoch!==d){this._debug(s,"commit guard (post-save): _removeSession ran during _saveSession, undoing write"),await Re(this.storage,this.storageKey),this.userStorage&&await Re(this.userStorage,this.storageKey+"-user");let h={data:null,error:new Js};return this.refreshingDeferred.resolve(h),h}await this._notifyAllSubscribers("TOKEN_REFRESHED",o.session);let f={data:o.session,error:null};return this.lastRefreshFailure=null,this.refreshingDeferred.resolve(f),f}catch(i){if(this._debug(s,"error",i),C(i)){let o={data:null,error:i};if(!Nn(i)){let a=await pe(this.storage,this.storageKey);!!(a?.expires_at&&a.expires_at*1e3>Date.now())?this._debug(s,"proactive refresh failed, access token still valid \u2014 preserving session"):await this._removeSession()}return this.lastRefreshFailure={refreshToken:e,result:o,expiresAt:Date.now()+qp},(r=this.refreshingDeferred)===null||r===void 0||r.resolve(o),o}throw(n=this.refreshingDeferred)===null||n===void 0||n.reject(i),i}finally{this.refreshingDeferred=null,this._debug(s,"end")}}async _notifyAllSubscribers(e,r,n=!0){if(this._pendingInitNotifications!==null&&n){this._pendingInitNotifications.push({event:e,session:r,broadcast:n});return}let s=`#_notifyAllSubscribers(${e})`;this._debug(s,"begin",r,`broadcast = ${n}`);try{this.broadcastChannel&&n&&this.broadcastChannel.postMessage({event:e,session:r});let i=[],o=Array.from(this.stateChangeEmitters.values()).map(async a=>{try{await a.callback(e,r)}catch(l){i.push(l)}});if(await Promise.all(o),i.length>0){for(let a=0;a<i.length;a+=1)console.error(i[a]);throw i[0]}}finally{this._debug(s,"end")}}async _saveSession(e){this._debug("#_saveSession()",e),this.suppressGetSessionWarning=!0;let r=Object.assign({},e),n=r.user&&r.user.__isUserNotAvailableProxy===!0;if(this.userStorage){!n&&r.user&&await yt(this.userStorage,this.storageKey+"-user",{user:r.user});let s=Object.assign({},r);delete s.user;let i=ec(s);await yt(this.storage,this.storageKey,i)}else{let s=ec(r);await yt(this.storage,this.storageKey,s)}}async _removeSession(){this._sessionRemovalEpoch+=1,this._debug("#_removeSession()"),this.lastRefreshFailure=null,this.suppressGetSessionWarning=!1,await Re(this.storage,this.storageKey),await cm(this.storage,this.storageKey),await Re(this.storage,this.storageKey+"-user"),this.userStorage&&await Re(this.userStorage,this.storageKey+"-user"),await this._notifyAllSubscribers("SIGNED_OUT",null)}_removeVisibilityChangedCallback(){this._debug("#_removeVisibilityChangedCallback()");let e=this.visibilityChangedCallback;this.visibilityChangedCallback=null;try{e&&oe()&&window?.removeEventListener&&window.removeEventListener("visibilitychange",e)}catch(r){console.error("removing visibilitychange callback failed",r)}}async _startAutoRefresh(){await this._stopAutoRefresh(),this._debug("#_startAutoRefresh()");let e=setInterval(()=>this._autoRefreshTokenTick(),gt);this.autoRefreshTicker=e,e&&typeof e=="object"&&typeof e.unref=="function"?e.unref():typeof Deno<"u"&&typeof Deno.unrefTimer=="function"&&Deno.unrefTimer(e);let r=setTimeout(async()=>{await this.initializePromise,await this._autoRefreshTokenTick()},0);this.autoRefreshTickTimeout=r,r&&typeof r=="object"&&typeof r.unref=="function"?r.unref():typeof Deno<"u"&&typeof Deno.unrefTimer=="function"&&Deno.unrefTimer(r)}async _stopAutoRefresh(){this._debug("#_stopAutoRefresh()");let e=this.autoRefreshTicker;this.autoRefreshTicker=null,e&&clearInterval(e);let r=this.autoRefreshTickTimeout;this.autoRefreshTickTimeout=null,r&&clearTimeout(r)}async startAutoRefresh(){this._removeVisibilityChangedCallback(),await this._startAutoRefresh()}async stopAutoRefresh(){this._removeVisibilityChangedCallback(),await this._stopAutoRefresh()}async dispose(){var e;this._removeVisibilityChangedCallback(),await this._stopAutoRefresh(),(e=this.broadcastChannel)===null||e===void 0||e.close(),this.broadcastChannel=null,this.stateChangeEmitters.clear()}async _autoRefreshTokenTick(){if(this._debug("#_autoRefreshTokenTick()","begin"),this.lock!=null){try{await this._acquireLock(0,async()=>{try{let e=Date.now();try{return await this._useSession(async r=>{let{data:{session:n}}=r;if(!n||!n.refresh_token||!n.expires_at){this._debug("#_autoRefreshTokenTick()","no session");return}let s=Math.floor((n.expires_at*1e3-e)/gt);this._debug("#_autoRefreshTokenTick()",`access token expires in ${s} ticks, a tick lasts ${gt}ms, refresh threshold is ${An} ticks`),s<=An&&await this._callRefreshToken(n.refresh_token)})}catch(r){console.error("Auto refresh tick failed with error. This is likely a transient error.",r)}}finally{this._debug("#_autoRefreshTokenTick()","end")}})}catch(e){if(e instanceof ra)this._debug("auto refresh token tick lock not available");else throw e}return}if(this.refreshingDeferred!==null){this._debug("#_autoRefreshTokenTick()","refresh already in flight, skipping");return}try{let e=Date.now();try{await this._useSession(async r=>{let{data:{session:n}}=r;if(!n||!n.refresh_token||!n.expires_at){this._debug("#_autoRefreshTokenTick()","no session");return}let s=Math.floor((n.expires_at*1e3-e)/gt);this._debug("#_autoRefreshTokenTick()",`access token expires in ${s} ticks, a tick lasts ${gt}ms, refresh threshold is ${An} ticks`),s<=An&&await this._callRefreshToken(n.refresh_token)})}catch(r){console.error("Auto refresh tick failed with error. This is likely a transient error.",r)}}finally{this._debug("#_autoRefreshTokenTick()","end")}}async _handleVisibilityChange(){if(this._debug("#_handleVisibilityChange()"),!oe()||!window?.addEventListener)return this.autoRefreshToken&&this.startAutoRefresh(),!1;try{this.visibilityChangedCallback=async()=>{try{await this._onVisibilityChanged(!1)}catch(e){this._debug("#visibilityChangedCallback","error",e)}},window?.addEventListener("visibilitychange",this.visibilityChangedCallback),await this._onVisibilityChanged(!0)}catch(e){console.error("_handleVisibilityChange",e)}}async _onVisibilityChanged(e){let r=`#_onVisibilityChanged(${e})`;if(this._debug(r,"visibilityState",document.visibilityState),document.visibilityState==="visible"){if(this.autoRefreshToken&&this._startAutoRefresh(),!e)if(await this.initializePromise,this.lock!=null)await this._acquireLock(this.lockAcquireTimeout,async()=>{if(document.visibilityState!=="visible"){this._debug(r,"acquired the lock to recover the session, but the browser visibilityState is no longer visible, aborting");return}await this._recoverAndRefresh()});else{if(document.visibilityState!=="visible"){this._debug(r,"visibilityState is no longer visible, skipping recovery");return}await this._recoverAndRefresh()}}else document.visibilityState==="hidden"&&this.autoRefreshToken&&this._stopAutoRefresh()}async _getUrlForProvider(e,r,n){let s=n?.redirectTo,i=null,o=null,a=null;this.flowType==="pkce"&&([i,o,a]=await this._getCodeChallengeAndMethod(),s=this._maybeAppendFlowIdToRedirect(s,a));let l=[`provider=${encodeURIComponent(r)}`];if(s&&l.push(`redirect_to=${encodeURIComponent(s)}`),n?.scopes&&l.push(`scopes=${encodeURIComponent(n.scopes)}`),i!=null&&o!=null){let u=new URLSearchParams({code_challenge:`${encodeURIComponent(i)}`,code_challenge_method:`${encodeURIComponent(o)}`});l.push(u.toString())}if(n?.queryParams){let u=new URLSearchParams(n.queryParams);l.push(u.toString())}return n?.skipBrowserRedirect&&l.push(`skip_http_redirect=${n.skipBrowserRedirect}`),{url:`${e}?${l.join("&")}`,flowId:a}}_maybeAppendFlowIdToRedirect(e,r){return!e||!r||!this.experimental.appendPkceFlowIdToRedirects?e??void 0:dm(e,r)}async _getCodeChallengeAndMethod(e=!1){return hm(this.storage,this.storageKey,e,r=>this._debug("#_getCodeChallengeAndMethod()","evicted oldest pending PKCE verifier slot",r))}async _unenroll(e){try{return await this._useSession(async r=>{var n;let{data:s,error:i}=r;return i?this._returnResult({data:null,error:i}):await A(this.fetch,"DELETE",`${this.url}/factors/${e.factorId}`,{headers:this.headers,jwt:(n=s?.session)===null||n===void 0?void 0:n.access_token})})}catch(r){if(C(r))return this._returnResult({data:null,error:r});throw r}}async _enroll(e){try{return await this._useSession(async r=>{var n,s;let{data:i,error:o}=r;if(o)return this._returnResult({data:null,error:o});let a=Object.assign({friendly_name:e.friendlyName,factor_type:e.factorType},e.factorType==="phone"?{phone:e.phone}:e.factorType==="totp"?{issuer:e.issuer}:{}),{data:l,error:u}=await A(this.fetch,"POST",`${this.url}/factors`,{body:a,headers:this.headers,jwt:(n=i?.session)===null||n===void 0?void 0:n.access_token});return u?this._returnResult({data:null,error:u}):(e.factorType==="totp"&&l.type==="totp"&&(!((s=l?.totp)===null||s===void 0)&&s.qr_code)&&(l.totp.qr_code=`data:image/svg+xml;utf-8,${l.totp.qr_code}`),this._returnResult({data:l,error:null}))})}catch(r){if(C(r))return this._returnResult({data:null,error:r});throw r}}async _verify(e){let r=async()=>{try{return await this._useSession(async n=>{var s;let{data:i,error:o}=n;if(o)return this._returnResult({data:null,error:o});let a=Object.assign({challenge_id:e.challengeId},"webauthn"in e?{webauthn:Object.assign(Object.assign({},e.webauthn),{credential_response:e.webauthn.type==="create"?uc(e.webauthn.credential_response):cc(e.webauthn.credential_response)})}:{code:e.code}),{data:l,error:u}=await A(this.fetch,"POST",`${this.url}/factors/${e.factorId}/verify`,{body:a,headers:this.headers,jwt:(s=i?.session)===null||s===void 0?void 0:s.access_token});return u?this._returnResult({data:null,error:u}):(await this._saveSession(Object.assign({expires_at:Math.round(Date.now()/1e3)+l.expires_in},l)),await this._notifyAllSubscribers("MFA_CHALLENGE_VERIFIED",l),this._returnResult({data:l,error:u}))})}catch(n){if(C(n))return this._returnResult({data:null,error:n});throw n}};return this.lock!=null?this._acquireLock(this.lockAcquireTimeout,r):r()}async _challenge(e){let r=async()=>{try{return await this._useSession(async n=>{var s;let{data:i,error:o}=n;if(o)return this._returnResult({data:null,error:o});let a=await A(this.fetch,"POST",`${this.url}/factors/${e.factorId}/challenge`,{body:e,headers:this.headers,jwt:(s=i?.session)===null||s===void 0?void 0:s.access_token});if(a.error)return a;let{data:l}=a;if(l.type!=="webauthn")return{data:l,error:null};switch(l.webauthn.type){case"create":return{data:Object.assign(Object.assign({},l),{webauthn:Object.assign(Object.assign({},l.webauthn),{credential_options:Object.assign(Object.assign({},l.webauthn.credential_options),{publicKey:ac(l.webauthn.credential_options.publicKey)})})}),error:null};case"request":return{data:Object.assign(Object.assign({},l),{webauthn:Object.assign(Object.assign({},l.webauthn),{credential_options:Object.assign(Object.assign({},l.webauthn.credential_options),{publicKey:lc(l.webauthn.credential_options.publicKey)})})}),error:null}}})}catch(n){if(C(n))return this._returnResult({data:null,error:n});throw n}};return this.lock!=null?this._acquireLock(this.lockAcquireTimeout,r):r()}async _challengeAndVerify(e){let{data:r,error:n}=await this._challenge({factorId:e.factorId});return n?this._returnResult({data:null,error:n}):await this._verify({factorId:e.factorId,challengeId:r.id,code:e.code})}async _listFactors(){var e;let{data:{user:r},error:n}=await this.getUser();if(n)return{data:null,error:n};let s={all:[],phone:[],totp:[],webauthn:[],recovery_code:[]};for(let i of(e=r?.factors)!==null&&e!==void 0?e:[])s.all.push(i),i.status==="verified"&&i.factor_type in s&&Array.isArray(s[i.factor_type])&&s[i.factor_type].push(i);return{data:s,error:null}}async _getAuthenticatorAssuranceLevel(e){var r,n,s,i;if(e)try{let{payload:g}=ei(e),v=null;g.aal&&(v=g.aal);let w=v,{data:{user:k},error:p}=await this.getUser(e);if(p)return this._returnResult({data:null,error:p});((n=(r=k?.factors)===null||r===void 0?void 0:r.filter(_=>_.status==="verified"))!==null&&n!==void 0?n:[]).length>0&&(w="aal2");let y=g.amr||[];return{data:{currentLevel:v,nextLevel:w,currentAuthenticationMethods:y},error:null}}catch(g){if(C(g))return this._returnResult({data:null,error:g});throw g}let{data:{session:o},error:a}=await this.getSession();if(a)return this._returnResult({data:null,error:a});if(!o)return{data:{currentLevel:null,nextLevel:null,currentAuthenticationMethods:[]},error:null};let{payload:l}=ei(o.access_token),u=null;l.aal&&(u=l.aal);let d=u;((i=(s=o.user.factors)===null||s===void 0?void 0:s.filter(g=>g.status==="verified"))!==null&&i!==void 0?i:[]).length>0&&(d="aal2");let h=l.amr||[];return{data:{currentLevel:u,nextLevel:d,currentAuthenticationMethods:h},error:null}}async _getRecoveryCodesStatus(){Pn(this.experimental);try{return await this._useSession(async e=>{var r;let{data:n,error:s}=e;if(s)return this._returnResult({data:null,error:s});let{data:i,error:o}=await A(this.fetch,"GET",`${this.url}/factors/recovery-codes`,{headers:this.headers,jwt:(r=n?.session)===null||r===void 0?void 0:r.access_token});return o?this._returnResult({data:null,error:o}):this._returnResult({data:i,error:null})})}catch(e){if(C(e))return this._returnResult({data:null,error:e});throw e}}async _generateRecoveryCodes(e){Pn(this.experimental);try{return await this._useSession(async r=>{var n;let{data:s,error:i}=r;if(i)return this._returnResult({data:null,error:i});let{data:o,error:a}=await A(this.fetch,"POST",`${this.url}/factors/recovery-codes`,{body:e?.friendlyName?{friendly_name:e.friendlyName}:void 0,headers:this.headers,jwt:(n=s?.session)===null||n===void 0?void 0:n.access_token});return a?this._returnResult({data:null,error:a}):this._returnResult({data:o,error:null})})}catch(r){if(C(r))return this._returnResult({data:null,error:r});throw r}}async _verifyRecoveryCode(e){Pn(this.experimental);let r=async()=>{try{return await this._useSession(async n=>{var s;let{data:i,error:o}=n;if(o)return this._returnResult({data:null,error:o});let{data:a,error:l}=await A(this.fetch,"POST",`${this.url}/factors/recovery-codes/verify`,{body:{code:e.code},headers:this.headers,jwt:(s=i?.session)===null||s===void 0?void 0:s.access_token});if(l)return this._returnResult({data:null,error:l});let u=Object.assign({expires_at:Yo(a.expires_in)},a);return await this._saveSession(u),await this._notifyAllSubscribers("MFA_CHALLENGE_VERIFIED",u),this._returnResult({data:a,error:null})})}catch(n){if(C(n))return this._returnResult({data:null,error:n});throw n}};return this.lock!=null?this._acquireLock(this.lockAcquireTimeout,r):r()}async _regenerateRecoveryCodes(){Pn(this.experimental);try{return await this._useSession(async e=>{var r;let{data:n,error:s}=e;if(s)return this._returnResult({data:null,error:s});let{data:i,error:o}=await A(this.fetch,"POST",`${this.url}/factors/recovery-codes/regenerate`,{headers:this.headers,jwt:(r=n?.session)===null||r===void 0?void 0:r.access_token});return o?this._returnResult({data:null,error:o}):this._returnResult({data:i,error:null})})}catch(e){if(C(e))return this._returnResult({data:null,error:e});throw e}}async _unenrollRecoveryCodes(){Pn(this.experimental);try{return await this._useSession(async e=>{var r;let{data:n,error:s}=e;if(s)return this._returnResult({data:null,error:s});let{data:i,error:o}=await A(this.fetch,"DELETE",`${this.url}/factors/recovery-codes`,{headers:this.headers,jwt:(r=n?.session)===null||r===void 0?void 0:r.access_token});return o?this._returnResult({data:null,error:o}):this._returnResult({data:i,error:null})})}catch(e){if(C(e))return this._returnResult({data:null,error:e});throw e}}async _getAuthorizationDetails(e){try{return await this._useSession(async r=>{let{data:{session:n},error:s}=r;return s?this._returnResult({data:null,error:s}):n?await A(this.fetch,"GET",`${this.url}/oauth/authorizations/${e}`,{headers:this.headers,jwt:n.access_token,xform:i=>({data:i,error:null})}):this._returnResult({data:null,error:new te})})}catch(r){if(C(r))return this._returnResult({data:null,error:r});throw r}}async _approveAuthorization(e,r){try{return await this._useSession(async n=>{let{data:{session:s},error:i}=n;if(i)return this._returnResult({data:null,error:i});if(!s)return this._returnResult({data:null,error:new te});let o=await A(this.fetch,"POST",`${this.url}/oauth/authorizations/${e}/consent`,{headers:this.headers,jwt:s.access_token,body:{action:"approve"},xform:a=>({data:a,error:null})});return o.data&&o.data.redirect_url&&oe()&&!r?.skipBrowserRedirect&&window.location.assign(o.data.redirect_url),o})}catch(n){if(C(n))return this._returnResult({data:null,error:n});throw n}}async _denyAuthorization(e,r){try{return await this._useSession(async n=>{let{data:{session:s},error:i}=n;if(i)return this._returnResult({data:null,error:i});if(!s)return this._returnResult({data:null,error:new te});let o=await A(this.fetch,"POST",`${this.url}/oauth/authorizations/${e}/consent`,{headers:this.headers,jwt:s.access_token,body:{action:"deny"},xform:a=>({data:a,error:null})});return o.data&&o.data.redirect_url&&oe()&&!r?.skipBrowserRedirect&&window.location.assign(o.data.redirect_url),o})}catch(n){if(C(n))return this._returnResult({data:null,error:n});throw n}}async _listOAuthGrants(){try{return await this._useSession(async e=>{let{data:{session:r},error:n}=e;return n?this._returnResult({data:null,error:n}):r?await A(this.fetch,"GET",`${this.url}/user/oauth/grants`,{headers:this.headers,jwt:r.access_token,xform:s=>({data:s,error:null})}):this._returnResult({data:null,error:new te})})}catch(e){if(C(e))return this._returnResult({data:null,error:e});throw e}}async _revokeOAuthGrant(e){try{return await this._useSession(async r=>{let{data:{session:n},error:s}=r;return s?this._returnResult({data:null,error:s}):n?(await A(this.fetch,"DELETE",`${this.url}/user/oauth/grants`,{headers:this.headers,jwt:n.access_token,query:{client_id:e.clientId},noResolveJson:!0}),{data:{},error:null}):this._returnResult({data:null,error:new te})})}catch(r){if(C(r))return this._returnResult({data:null,error:r});throw r}}async fetchJwk(e,r={keys:[]}){let n=r.keys.find(a=>a.kid===e);if(n)return n;let s=Date.now();if(n=this.jwks.keys.find(a=>a.kid===e),n&&this.jwks_cached_at+Xp>s)return n;let{data:i,error:o}=await A(this.fetch,"GET",`${this.url}/.well-known/jwks.json`,{headers:this.headers});if(o)throw o;return!i.keys||i.keys.length===0||(this.jwks=i,this.jwks_cached_at=s,n=i.keys.find(a=>a.kid===e),!n)?null:n}async getClaims(e,r={}){try{let n=e;if(!n){let{data:g,error:v}=await this.getSession();if(v||!g.session)return this._returnResult({data:null,error:v});n=g.session.access_token}let{header:s,payload:i,signature:o,raw:{header:a,payload:l}}=ei(n);if(!r?.allowExpired)try{pm(i.exp)}catch(g){throw new sr(g instanceof Error?g.message:"JWT validation failed")}let u=!s.alg||s.alg.startsWith("HS")||!s.kid||!("crypto"in globalThis&&"subtle"in globalThis.crypto)?null:await this.fetchJwk(s.kid,r?.keys?{keys:r.keys}:r?.jwks);if(!u){let{error:g}=await this.getUser(n);if(g)throw g;return{data:{claims:i,header:s,signature:o},error:null}}let d=mm(s.alg),f=await crypto.subtle.importKey("jwk",u,d,!0,["verify"]);if(!await crypto.subtle.verify(d,f,o,nm(`${a}.${l}`)))throw new sr("Invalid JWT signature");return{data:{claims:i,header:s,signature:o},error:null}}catch(n){if(C(n))return this._returnResult({data:null,error:n});throw n}}async signInWithPasskey(e){var r,n,s,i;try{if(!ri())return this._returnResult({data:null,error:new _e("Browser does not support WebAuthn",null)});let{data:o,error:a}=await this._startPasskeyAuthentication({options:{captchaToken:(r=e?.options)===null||r===void 0?void 0:r.captchaToken}});if(a||!o)return this._returnResult({data:null,error:a});let l=lc(o.options),u=(s=(n=e?.options)===null||n===void 0?void 0:n.signal)!==null&&s!==void 0?s:ia.createNewAbortSignal(),{data:d,error:f}=await hc({publicKey:l,signal:u,mediation:(i=e?.options)===null||i===void 0?void 0:i.mediation});if(f||!d)return this._returnResult({data:null,error:f??new _e("WebAuthn ceremony failed",null)});let h=cc(d);return this._verifyPasskeyAuthentication({challengeId:o.challenge_id,credential:h})}catch(o){if(C(o))return this._returnResult({data:null,error:o});throw o}}async registerPasskey(e){var r,n;try{if(!ri())return this._returnResult({data:null,error:new _e("Browser does not support WebAuthn",null)});let{data:s,error:i}=await this._startPasskeyRegistration();if(i||!s)return this._returnResult({data:null,error:i});let o=ac(s.options),a=(n=(r=e?.options)===null||r===void 0?void 0:r.signal)!==null&&n!==void 0?n:ia.createNewAbortSignal(),{data:l,error:u}=await dc({publicKey:o,signal:a});if(u||!l)return this._returnResult({data:null,error:u??new _e("WebAuthn ceremony failed",null)});let d=uc(l);return this._verifyPasskeyRegistration({challengeId:s.challenge_id,credential:d})}catch(s){if(C(s))return this._returnResult({data:null,error:s});throw s}}async _startPasskeyRegistration(){try{return await this._useSession(async e=>{let{data:{session:r},error:n}=e;if(n)return this._returnResult({data:null,error:n});if(!r)return this._returnResult({data:null,error:new te});let{data:s,error:i}=await A(this.fetch,"POST",`${this.url}/passkeys/registration/options`,{headers:this.headers,jwt:r.access_token,body:{}});return i?this._returnResult({data:null,error:i}):this._returnResult({data:s,error:null})})}catch(e){if(C(e))return this._returnResult({data:null,error:e});throw e}}async _verifyPasskeyRegistration(e){try{return await this._useSession(async r=>{let{data:{session:n},error:s}=r;if(s)return this._returnResult({data:null,error:s});if(!n)return this._returnResult({data:null,error:new te});let{data:i,error:o}=await A(this.fetch,"POST",`${this.url}/passkeys/registration/verify`,{headers:this.headers,jwt:n.access_token,body:{challenge_id:e.challengeId,credential:e.credential}});return o?this._returnResult({data:null,error:o}):this._returnResult({data:i,error:null})})}catch(r){if(C(r))return this._returnResult({data:null,error:r});throw r}}async _startPasskeyAuthentication(e){var r;try{let{data:n,error:s}=await A(this.fetch,"POST",`${this.url}/passkeys/authentication/options`,{headers:this.headers,body:{gotrue_meta_security:{captcha_token:(r=e?.options)===null||r===void 0?void 0:r.captchaToken}}});return s?this._returnResult({data:null,error:s}):this._returnResult({data:n,error:null})}catch(n){if(C(n))return this._returnResult({data:null,error:n});throw n}}async _verifyPasskeyAuthentication(e){try{let{data:r,error:n}=await A(this.fetch,"POST",`${this.url}/passkeys/authentication/verify`,{headers:this.headers,body:{challenge_id:e.challengeId,credential:e.credential},xform:Me});return n?this._returnResult({data:null,error:n}):(r.session&&(await this._saveSession(r.session),await this._notifyAllSubscribers("SIGNED_IN",r.session)),this._returnResult({data:r,error:null}))}catch(r){if(C(r))return this._returnResult({data:null,error:r});throw r}}async _listPasskeys(){try{return await this._useSession(async e=>{let{data:{session:r},error:n}=e;if(n)return this._returnResult({data:null,error:n});if(!r)return this._returnResult({data:null,error:new te});let{data:s,error:i}=await A(this.fetch,"GET",`${this.url}/passkeys`,{headers:this.headers,jwt:r.access_token,xform:o=>({data:o,error:null})});return i?this._returnResult({data:null,error:i}):this._returnResult({data:s,error:null})})}catch(e){if(C(e))return this._returnResult({data:null,error:e});throw e}}async _updatePasskey(e){try{return await this._useSession(async r=>{let{data:{session:n},error:s}=r;if(s)return this._returnResult({data:null,error:s});if(!n)return this._returnResult({data:null,error:new te});let{data:i,error:o}=await A(this.fetch,"PATCH",`${this.url}/passkeys/${e.passkeyId}`,{headers:this.headers,jwt:n.access_token,body:{friendly_name:e.friendlyName}});return o?this._returnResult({data:null,error:o}):this._returnResult({data:i,error:null})})}catch(r){if(C(r))return this._returnResult({data:null,error:r});throw r}}async _deletePasskey(e){try{return await this._useSession(async r=>{let{data:{session:n},error:s}=r;if(s)return this._returnResult({data:null,error:s});if(!n)return this._returnResult({data:null,error:new te});let{error:i}=await A(this.fetch,"DELETE",`${this.url}/passkeys/${e.passkeyId}`,{headers:this.headers,jwt:n.access_token,noResolveJson:!0});return i?this._returnResult({data:null,error:i}):this._returnResult({data:null,error:null})})}catch(r){if(C(r))return this._returnResult({data:null,error:r});throw r}}};oa.nextInstanceID={};var fc=oa;var O0=fc,pc=O0;var I0="2.120.0";function ni(t){"@babel/helpers - typeof";return ni=typeof Symbol=="function"&&typeof Symbol.iterator=="symbol"?function(e){return typeof e}:function(e){return e&&typeof Symbol=="function"&&e.constructor===Symbol&&e!==Symbol.prototype?"symbol":typeof e},ni(t)}function j0(t,e){if(ni(t)!="object"||!t)return t;var r=t[Symbol.toPrimitive];if(r!==void 0){var n=r.call(t,e||"default");if(ni(n)!="object")return n;throw new TypeError("@@toPrimitive must return a primitive value.")}return(e==="string"?String:Number)(t)}function L0(t){var e=j0(t,"string");return ni(e)=="symbol"?e:e+""}function U0(t,e,r){return(e=L0(e))in t?Object.defineProperty(t,e,{value:r,enumerable:!0,configurable:!0,writable:!0}):t[e]=r,t}function Cm(t,e){var r=Object.keys(t);if(Object.getOwnPropertySymbols){var n=Object.getOwnPropertySymbols(t);e&&(n=n.filter(function(s){return Object.getOwnPropertyDescriptor(t,s).enumerable})),r.push.apply(r,n)}return r}function H(t){for(var e=1;e<arguments.length;e++){var r=arguments[e]!=null?arguments[e]:{};e%2?Cm(Object(r),!0).forEach(function(n){U0(t,n,r[n])}):Object.getOwnPropertyDescriptors?Object.defineProperties(t,Object.getOwnPropertyDescriptors(r)):Cm(Object(r)).forEach(function(n){Object.defineProperty(t,n,Object.getOwnPropertyDescriptor(r,n))})}return t}function In(t){return typeof t=="string"&&t.length>0?t:void 0}function D0(t){return typeof t.EdgeRuntime=="object"&&t.EdgeRuntime!==null?{platform:"edge-runtime",platformVersion:In(t.SUPABASE_VERSION)}:typeof t.Netlify<"u"?{platform:"netlify-edge"}:{}}function $0(t){var e;let r=t==null||(e=t.match(/\bElectron\/([\w.-]+)/))===null||e===void 0?void 0:e[1];return r?{framework:"electron",frameworkVersion:r}:{}}function F0(t=globalThis){var e,r,n,s,i;let o=In((e=t.navigator)===null||e===void 0?void 0:e.userAgent);if(o==="Cloudflare-Workers")return{platform:"cloudflare-workers"};if(typeof t.Deno<"u"){var a;return H(H({},D0(t)),{},{runtime:"deno",runtimeVersion:In((a=t.Deno.version)===null||a===void 0?void 0:a.deno)})}if(typeof t.Bun<"u")return{runtime:"bun",runtimeVersion:In(t.Bun.version)};if(typeof t.EdgeRuntime=="string")return{platform:"vercel-edge-runtime"};if(((r=t.navigator)===null||r===void 0?void 0:r.product)==="ReactNative")return{framework:"react-native"};if(typeof t.document<"u"||typeof t.WorkerGlobalScope<"u")return H({platform:"browser"},$0(o));let l=(n=t.process)===null||n===void 0?void 0:n.versions,u=In(l?.electron);return H({runtime:"node",runtimeVersion:(s=In((i=t.process)===null||i===void 0?void 0:i.version))===null||s===void 0?void 0:s.replace(/^v/,"")},u?{framework:"electron",frameworkVersion:u}:{})}function B0(t){return[["platform",t.platform],["platform-version",t.platformVersion],["runtime",t.runtime],["runtime-version",t.runtimeVersion],["framework",t.framework],["framework-version",t.frameworkVersion]].filter(([,e])=>e).map(([e,r])=>`${e}=${r}`)}var yc="X-Client-Info",M0={[yc]:[`supabase-js/${I0}`,...B0(F0())].join("; ")},z0={headers:M0},W0={schema:"public"},H0={autoRefreshToken:!0,persistSession:!0,detectSessionInUrl:!0,flowType:"implicit"},V0={},q0={enabled:!1,respectSamplingDecision:!0};function K0(t){if(!t||typeof t!="string")return null;let e=t.split("-");if(e.length!==4)return null;let[r,n,s,i]=e;if(r.length!==2||n.length!==32||s.length!==16||i.length!==2)return null;let o=/^[0-9a-f]+$/i;return!o.test(r)||!o.test(n)||!o.test(s)||!o.test(i)||n==="00000000000000000000000000000000"||s==="0000000000000000"?null:{version:r,traceId:n,parentId:s,traceFlags:i,isSampled:(parseInt(i,16)&1)===1}}function G0(t,e){if(!t||!e||e.length===0)return!1;let r;if(t instanceof URL)r=t;else try{r=new URL(t)}catch{return!1}for(let n of e)try{if(typeof n=="string"){if(J0(r.hostname,n))return!0}else if(n instanceof RegExp){if(n.test(r.hostname))return!0}else if(typeof n=="function"&&n(r))return!0}catch{continue}return!1}function J0(t,e){if(e===t)return!0;if(e.startsWith("*.")){let r=e.slice(2);if(t.endsWith(r)&&(t===r||t.endsWith("."+r)))return!0}return!1}function Q0(t){let e=[];try{let r=new URL(t);e.push(r.hostname)}catch{}return e.push("*.supabase.co","*.supabase.in"),e.push("localhost","127.0.0.1","[::1]"),e}var jm=t=>t?(...e)=>t(...e):(...e)=>fetch(...e),Y0=()=>Headers,Lm=t=>t.startsWith("sb_publishable_")||t.startsWith("sb_secret_"),X0="sb_temp_",Am=new Set,Z0=t=>{var e,r;if(!t.startsWith("sb_")||Lm(t)||t.startsWith(X0))return;let n=(e=(r=t.match(/^sb_[a-zA-Z0-9]+_/))===null||r===void 0?void 0:r[0])!==null&&e!==void 0?e:"unknown";Am.has(n)||(Am.add(n),console.warn("@supabase/supabase-js: Unrecognized Supabase API key format. The client will proceed and send this key as-is; if you see authentication errors you may need to upgrade @supabase/supabase-js to a version that recognizes this key type."))},mc=(t,e,r,n,s,i)=>{let o=jm(n),a=Y0(),l=s?.enabled===!0,u=s?.respectSamplingDecision!==!1,d=l?Q0(e):null,f=!(i?.omitApiKeyAsBearer&&Lm(t));return async(h,g)=>{let v=await r(),w=new a(g?.headers);if(w.has("apikey")||w.set("apikey",t),!w.has("Authorization")){let k=v??(f?t:null);k&&w.set("Authorization",`Bearer ${k}`)}if(d){let k=e_(h,d,u);k&&(k.traceparent&&!w.has("traceparent")&&w.set("traceparent",k.traceparent),k.tracestate&&!w.has("tracestate")&&w.set("tracestate",k.tracestate),k.baggage&&!w.has("baggage")&&w.set("baggage",k.baggage))}return o(h,H(H({},g),{},{headers:w}))}},Nm=!1,Pm=!1;function e_(t,e,r){let n=lp();if(!n)return Nm||(Nm=!0,console.warn("@supabase/supabase-js: tracePropagation is enabled but the tracing runtime is not loaded, so trace headers will not be attached. Add `import '@supabase/supabase-js/tracing'` at your application entry point (requires the OpenTelemetry API package to be installed). The CDN/UMD build does not support trace propagation.")),null;if(!G0(typeof t=="string"||t instanceof URL?t:t.url,e))return null;let s=n();if(!s||!s.traceparent){var i;if(!(s==null||(i=s.carrierKeys)===null||i===void 0)&&i.length&&!Pm){Pm=!0;let o=s.carrierKeys.includes("sentry-trace")?" Sentry detected: set `propagateTraceparent: true` in Sentry.init() to emit it.":" Configure your tracing SDK to emit W3C trace context on outgoing requests.";console.warn(`@supabase/supabase-js: tracePropagation is enabled and a tracing SDK is active, but its propagator wrote [${s.carrierKeys.join(", ")}] and no W3C traceparent header, so trace headers will not be attached.`+o)}return null}if(r){let o=K0(s.traceparent);if(o&&!o.isSampled)return{traceparent:s.traceparent}}return s}function Om(t){return typeof t=="boolean"?{enabled:t}:t}function t_(t){return t.endsWith("/")?t:t+"/"}var Im=!1;function r_(t){Im||typeof t!="object"||t===null||!("schema"in t)||t.schema===void 0||(Im=!0,console.warn(`@supabase/supabase-js: The "schema" option must be nested under "db", e.g. createClient(url, key, { db: { schema: 'myschema' } }). A top-level "schema" is ignored and queries go to the default schema.`))}var gc=t=>t.toLowerCase()===yc.toLowerCase(),n_=new Set(["platform","platform-version","platform-architecture","runtime","runtime-version","framework","framework-version","features"]);function s_(t){return t.replace(/[^\x20-\x7e]|[;%]/gu,e=>Array.from(new TextEncoder().encode(e),r=>"%"+r.toString(16).toUpperCase().padStart(2,"0")).join(""))}function i_(t){let e=new Set;for(let r of t.split(";").slice(1)){let n=r.split("=")[0].trim().toLowerCase();n&&e.add(n)}return e}function o_(t,e,r){var n,s;let i=Object.entries(r);if(i.length===0)return t;let o=Object.keys(e??{}).reverse().find(gc),a=Object.keys(t).reverse().find(gc),l=String((n=(s=o!==void 0?e?.[o]:void 0)!==null&&s!==void 0?s:a!==void 0?t[a]:void 0)!==null&&n!==void 0?n:""),u=i_(l);for(let[f,h]of i){if(!/^[A-Za-z0-9_-]+$/.test(f))throw new Error(`Invalid global.clientInfo key "${f}": expected only letters, numbers, underscores or hyphens.`);if(n_.has(f.toLowerCase()))throw new Error(`Invalid global.clientInfo key "${f}": this parameter is reserved by the SDK.`);if(u.has(f.toLowerCase()))throw new Error(`Invalid global.clientInfo key "${f}": the X-Client-Info header already has this parameter.`);if(typeof h!="string"||h.trim()==="")throw new Error(`Invalid global.clientInfo value for "${f}": must be a non-empty string.`);u.add(f.toLowerCase()),l+=`; ${f}=${s_(h.trim())}`}let d={};for(let[f,h]of Object.entries(t))gc(f)||(d[f]=h);return d[yc]=l,d}function a_(t,e){var r,n,s,i,o,a,l;let{db:u,auth:d,realtime:f,global:h}=t,{db:g,auth:v,realtime:w,global:k}=e,p=Om(t.tracePropagation),m=Om(e.tracePropagation),y={db:H(H({},g),u),auth:H(H({},v),d),realtime:H(H({},w),f),storage:{},global:H(H(H({},k),h),{},{headers:o_(H(H({},(r=k?.headers)!==null&&r!==void 0?r:{}),(n=h?.headers)!==null&&n!==void 0?n:{}),h?.headers,(s=h?.clientInfo)!==null&&s!==void 0?s:{})}),tracePropagation:{enabled:(i=(o=p?.enabled)!==null&&o!==void 0?o:m?.enabled)!==null&&i!==void 0?i:!1,respectSamplingDecision:(a=(l=p?.respectSamplingDecision)!==null&&l!==void 0?l:m?.respectSamplingDecision)!==null&&a!==void 0?a:!0},accessToken:async()=>""};return t.accessToken?y.accessToken=t.accessToken:delete y.accessToken,y}function l_(t){let e=t?.trim();if(!e)throw new Error("supabaseUrl is required.");if(!e.match(/^https?:\/\//i))throw new Error("Invalid supabaseUrl: Must be a valid HTTP or HTTPS URL.");try{return new URL(t_(e))}catch{throw Error("Invalid supabaseUrl: Provided URL is malformed.")}}var u_=class extends pc{constructor(t){super(t)}},c_=class{constructor(t,e,r){var n,s;this.supabaseUrl=t,this.supabaseKey=e;let i=l_(t);if(!e)throw new Error("supabaseKey is required.");Z0(e),r_(r),this.realtimeUrl=new URL("realtime/v1",i),this.realtimeUrl.protocol=this.realtimeUrl.protocol.replace("http","ws"),this.authUrl=new URL("auth/v1",i),this.storageUrl=new URL("storage/v1",i),this.functionsUrl=new URL("functions/v1",i);let o=`sb-${i.hostname.split(".")[0]}-auth-token`,a={db:W0,realtime:V0,auth:H(H({},H0),{},{storageKey:o}),global:z0,tracePropagation:q0},l=a_(r??{},a);if(this.settings=l,this.storageKey=(n=l.auth.storageKey)!==null&&n!==void 0?n:"",this.headers=(s=l.global.headers)!==null&&s!==void 0?s:{},l.accessToken)this.accessToken=l.accessToken,this.auth=new Proxy({},{get:(d,f)=>{throw new Error(`@supabase/supabase-js: Supabase Client is configured with the accessToken option, accessing supabase.auth.${String(f)} is not possible`)}});else{var u;this.auth=this._initSupabaseAuthClient((u=l.auth)!==null&&u!==void 0?u:{},this.headers,l.global.fetch)}this.fetch=mc(e,t,this._getSessionToken.bind(this),l.global.fetch,l.tracePropagation),this.functionsFetch=mc(e,t,this._getSessionToken.bind(this),l.global.fetch,l.tracePropagation,{omitApiKeyAsBearer:!0}),this.realtime=this._initRealtimeClient(H({headers:this.headers,accessToken:this._getAccessToken.bind(this),fetch:this.fetch},l.realtime)),this.accessToken&&Promise.resolve(this.accessToken()).then(d=>this.realtime.setAuth(d)).catch(d=>console.warn("Failed to set initial Realtime auth token:",d)),this.rest=new wp(new URL("rest/v1",i).href,{headers:this.headers,schema:l.db.schema,fetch:jm(l.global.fetch),wrapFetch:d=>mc(e,t,this._getSessionToken.bind(this),d,l.tracePropagation),timeout:l.db.timeout,urlLengthLimit:l.db.urlLengthLimit,retry:l.db.retry}),this.storage=new Vp(this.storageUrl.href,this.headers,this.fetch,r?.storage),l.accessToken||this._listenForAuthEvents()}get functions(){return new Ls(this.functionsUrl.href,{headers:this.headers,customFetch:this.functionsFetch})}from(t,e){return this.rest.from(t,e)}schema(t){return this.rest.schema(t)}getOpenApiSpec(){return this.rest.getOpenApiSpec()}rpc(t,e={},r={head:!1,get:!1,count:void 0}){return this.rest.rpc(t,e,r)}channel(t,e={config:{}}){return this.realtime.channel(t,e)}getChannels(){return this.realtime.getChannels()}removeChannel(t){return this.realtime.removeChannel(t)}removeAllChannels(){return this.realtime.removeAllChannels()}async _getSessionToken(){var t=this,e,r;if(t.accessToken)return await t.accessToken();let{data:n}=await t.auth.getSession();return(e=(r=n.session)===null||r===void 0?void 0:r.access_token)!==null&&e!==void 0?e:null}async _getAccessToken(){var t=this,e;return(e=await t._getSessionToken())!==null&&e!==void 0?e:t.supabaseKey}_initSupabaseAuthClient({autoRefreshToken:t,persistSession:e,detectSessionInUrl:r,storage:n,userStorage:s,storageKey:i,flowType:o,lock:a,debug:l,throwOnError:u,experimental:d,lockAcquireTimeout:f,skipAutoInitialize:h},g,v){let w={Authorization:`Bearer ${this.supabaseKey}`,apikey:`${this.supabaseKey}`};return new u_({url:this.authUrl.href,headers:H(H({},w),g),storageKey:i,autoRefreshToken:t,persistSession:e,detectSessionInUrl:r,storage:n,userStorage:s,flowType:o,lock:a,debug:l,throwOnError:u,experimental:d,fetch:v,lockAcquireTimeout:f,skipAutoInitialize:h,hasCustomAuthorizationHeader:Object.keys(this.headers).some(k=>k.toLowerCase()==="authorization")})}_initRealtimeClient(t){return new En(this.realtimeUrl.href,H(H({},t),{},{params:H(H({},{apikey:this.supabaseKey}),t?.params)}))}_listenForAuthEvents(){return this.auth.onAuthStateChange((t,e)=>{this._handleTokenChanged(t,"CLIENT",e?.access_token)})}_handleTokenChanged(t,e,r){(t==="TOKEN_REFRESHED"||t==="SIGNED_IN"||t==="INITIAL_SESSION")&&this.changedAccessToken!==r?(this.changedAccessToken=r,this.realtime.setAuth(r)):t==="SIGNED_OUT"&&(this.realtime.setAuth(),e=="STORAGE"&&this.auth.signOut(),this.changedAccessToken=void 0)}},Um=(t,e,r)=>new c_(t,e,r);
+
+  function d_() {
+    if (typeof window < "u" || globalThis.Deno !== void 0) return !1;
+    let t = globalThis.process;
+    if (!t) return !1;
+    let e = t.version;
+    if (e == null) return !1;
+    let r = e.match(/^v(\d+)\./);
+    return r ? parseInt(r[1], 10) <= 20 : !1;
+  }
+  d_() &&
+    console.warn(
+      "⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715",
+    );
+  var vc = "mahammy.supabase.v1";
+  function wc() {
+    return {
+      url: "https://tcxegebyoxpshjosbxow.supabase.co",
+      anonKey: "sb_publishable_7b88WmEYH1wFSyFRxcgADQ_qiG7ZUfW",
+    };
+  }
+  function Dm(t) {
+    (localStorage.setItem(vc, JSON.stringify(t)), (jn = null));
+  }
+  function $m() {
+    (localStorage.removeItem(vc), (jn = null));
+  }
+  var jn = null;
+  function D() {
+    if (jn) return jn;
+    let t = wc();
+    if (!t) throw new Error("مفيش إعدادات اتصال. افتح صفحة الإعداد الأول.");
+    return ((jn = Um(t.url, t.anonKey)), jn);
+  }
+  function _c(t) {
+    return (
+      {
+        "Invalid login credentials": "الإيميل أو كلمة السر مش مظبوطين.",
+        "User already registered": "الإيميل ده متسجل قبل كده. جرّب تدخل بيه.",
+        "Email not confirmed":
+          "لازم تأكّد الإيميل الأول. بص على صندوق الوارد بتاعك.",
+        "Password should be at least 6 characters":
+          "كلمة السر 6 حروف على الأقل.",
+        "Failed to fetch":
+          "مش قادر أوصل للسيرفر. اتأكد من النت ومن إعدادات الاتصال.",
+        "Invalid API key": "المفتاح اللي في الإعدادات غلط.",
+      }[t] ?? t
+    );
+  }
+  async function Z(t) {
+    let { data: e, error: r } = await t;
+    if (r) throw new Error(_c(r.message));
+    return e;
+  }
+  async function Fm(t, e, r, n) {
+    let { data: s, error: i } = await D().auth.signUp({
+      email: t,
+      password: e,
+      options: { data: { name: r, phone: n } },
+    });
+    if (i) throw new Error(_c(i.message));
+    return !!s.session;
+  }
+  async function Bm(t, e) {
+    let { error: r } = await D().auth.signInWithPassword({
+      email: t,
+      password: e,
+    });
+    if (r) throw new Error(_c(r.message));
+  }
+  async function Mm() {
+    await D().auth.signOut();
+  }
+  async function zm(t) {
+    return (
+      (
+        await Z(
+          D()
+            .from("profiles")
+            .select("id,name,phone,role,phone_verified")
+            .eq("id", t)
+            .limit(1),
+        )
+      )[0] ?? null
+    );
+  }
+  async function Ka(t) {
+    return Z(
+      D()
+        .from("tiktok_accounts")
+        .select(
+          "id,username,following_now,following_baseline,following_checked_at",
+        )
+        .eq("member_id", t)
+        .order("created_at"),
+    );
+  }
+  async function Wm(t) {
+    await Z(D().rpc("claim_admin", { p_code: t }));
+  }
+  async function qm() {
+    return Z(
+      D()
+        .from("task_board")
+        .select("*")
+        .eq("status", "open")
+        .order("created_at", { ascending: !1 }),
+    );
+  }
+  async function Km(t) {
+    return Z(
+      D()
+        .from("submissions")
+        .select("id,task_id,answer,units,reward,status,created_at,tasks(title)")
+        .eq("member_id", t)
+        .order("created_at", { ascending: !1 }),
+    );
+  }
+  async function Gm(t, e) {
+    let r = await Z(D().rpc("confirm_task", { p_task_id: t, p_account_id: e })),
+      a = Array.isArray(r) ? r[0] : r;
+    return a && a.state ? a : { state: "pending", reward: null };
+  }
+  async function si(t) {
+    return (
+      (
+        await Z(
+          D()
+            .from("wallets")
+            .select("available,pending,escrow,campaign_available")
+            .eq("user_id", t)
+            .limit(1),
+        )
+      )[0] ?? { available: 0, pending: 0, escrow: 0, campaign_available: 0 }
+    );
+  }
+  async function Jm(t) {
+    return Z(
+      D()
+        .from("transactions")
+        .select("id,kind,amount,note,created_at")
+        .eq("user_id", t)
+        .order("created_at", { ascending: !1 })
+        .limit(40),
+    );
+  }
+  async function Qm(t) {
+    return Z(
+      D()
+        .from("withdrawals")
+        .select("id,amount,method,account,status,created_at")
+        .eq("member_id", t)
+        .order("created_at", { ascending: !1 }),
+    );
+  }
+  async function Ym(t, e, r) {
+    await Z(
+      D().rpc("request_withdrawal", { p_amount: t, p_method: e, p_account: r }),
+    );
+  }
+  async function Xm() {
+    return Z(D().rpc("my_campaigns"));
+  }
+  async function Zm(t) {
+    return Z(D().rpc("task_submissions", { p_task_id: t }));
+  }
+  async function eg(t) {
+    await Z(
+      D().rpc("publish_task", {
+        p_title: t.title,
+        p_platform: t.platform,
+        p_interaction: t.interaction,
+        p_quantity: t.quantity,
+        p_username: t.username,
+        p_brief: t.brief,
+        p_steps: t.steps,
+        p_proof: t.proof,
+      }),
+    );
+  }
+  async function tg(t, e, r) {
+    let n = await Z(
+      D().rpc("quote_price", {
+        p_platform: t,
+        p_interaction: e,
+        p_quantity: r,
+      }),
+    );
+    return Number(n ?? 0);
+  }
+  async function rg(t, e, r, n) {
+    await Z(
+      D().rpc("admin_credit", {
+        p_user: t,
+        p_amount: e,
+        p_bucket: r,
+        p_note: n,
+      }),
+    );
+  }
+  async function ng(t, e, r, n) {
+    await Z(
+      D().rpc("admin_debit", {
+        p_user: t,
+        p_amount: e,
+        p_bucket: r,
+        p_note: n,
+      }),
+    );
+  }
+  async function sg() {
+    return Z(D().rpc("admin_submissions"));
+  }
+  async function ig(t, e) {
+    await Z(D().rpc("review_submission", { p_submission_id: t, p_approve: e }));
+  }
+  async function og() {
+    return Z(D().rpc("admin_withdrawals"));
+  }
+  async function ag(t, e) {
+    await Z(D().rpc("decide_withdrawal", { p_withdrawal_id: t, p_approve: e }));
+  }
+  async function lg() {
+    return (await Z(D().rpc("platform_revenue")))[0] ?? null;
+  }
+  async function kc() {
+    return Z(D().rpc("admin_accounts"));
+  }
+  function O(t) {
+    let e = Number.isFinite(t) ? t : 0;
+    return `${(Math.round((e + Number.EPSILON) * 100) / 100)
+      .toFixed(2)
+      .replace(/\.00$/, "")
+      .replace(/(\.\d)0$/, "$1")} ج.م`;
+  }
+  function Ln(t) {
+    let r = t
+      .replace(/[٠-٩]/g, (o) => String("٠١٢٣٤٥٦٧٨٩".indexOf(o)))
+      .replace(/[^\d.]/g, "");
+    if (!r) return 0;
+    let n = r.split(".")[0],
+      s = r.split(".").slice(1).join(""),
+      i = Number(s ? `${n}.${s}` : n);
+    return Number.isFinite(i)
+      ? Math.round((i + Number.EPSILON) * 100) / 100
+      : 0;
+  }
+  var h_ = [
+    "يناير",
+    "فبراير",
+    "مارس",
+    "أبريل",
+    "مايو",
+    "يونيو",
+    "يوليو",
+    "أغسطس",
+    "سبتمبر",
+    "أكتوبر",
+    "نوفمبر",
+    "ديسمبر",
+  ];
+  function or(t) {
+    let e = new Date(t);
+    return Number.isNaN(e.getTime())
+      ? ""
+      : `${e.getDate()} ${h_[e.getMonth()]}`;
+  }
+  function Un(t) {
+    return t === "admin" ? "صاحب الموقع" : t === "advertiser" ? "معلن" : "عضو";
+  }
+  function ug(t) {
+    return t === "approved"
+      ? "اتقبلت"
+      : t === "rejected"
+        ? "اترفضت"
+        : "مستنية التأكيد";
+  }
+  function cg(t) {
+    return t === "paid" ? "اتحوّل" : t === "rejected" ? "اترفض" : "قيد التحويل";
+  }
+  var Sc = [
+    { value: "vodafone", label: "فودافون كاش" },
+    { value: "instapay", label: "إنستاباي" },
+    { value: "bank", label: "تحويل بنكي" },
+  ];
+  function aa(t) {
+    return Sc.find((e) => e.value === t)?.label ?? t;
+  }
+  async function dg() {
+    let { data: t, error: e } = await D()
+      .from("site_settings")
+      .select("key, value");
+    if (e) throw new Error(e.message);
+    let r = {};
+    for (let n of t ?? []) r[n.key] = n.value;
+    return r;
+  }
+  async function hg(t) {
+    if (t.length === 0) return;
+    let { error: e } = await D()
+      .from("site_settings")
+      .upsert(
+        t.map((r) => ({ key: r.key, value: r.value })),
+        { onConflict: "key" },
+      );
+    if (e) throw new Error(e.message);
+  }
+  var B = {
+    name: "تريند",
+    tagline: "مهام بفلوس",
+    colors: {
+      primary: "#38bdf8",
+      primaryDeep: "#0ea5e9",
+      primarySoft: "rgba(56, 189, 248, 0.12)",
+      page: "#fbfdff",
+      surface: "#ffffff",
+      raised: "#f1f6fa",
+      ink: "#16232b",
+      inkSoft: "rgba(22, 35, 43, 0.68)",
+      inkFaint: "rgba(22, 35, 43, 0.45)",
+      hairline: "rgba(22, 35, 43, 0.1)",
+      success: "#12a594",
+      successSoft: "rgba(18, 165, 148, 0.12)",
+      danger: "#e5484d",
+      dangerSoft: "rgba(229, 72, 77, 0.12)",
+    },
+    accents: {
+      tiktok: "#00c2cb",
+      instagram: "#e1306c",
+      facebook: "#1877f2",
+      x: "#1f2933",
+      youtube: "#ff3b30",
+    },
+    fonts: {
+      display: "'Amiri', 'Noto Naskh Arabic', serif",
+      text: "'Cairo', system-ui, -apple-system, 'Segoe UI', sans-serif",
+    },
+  };
+  function fg(t) {
+    return t === "تصوير"
+      ? "instagram"
+      : t === "تقييم"
+        ? "youtube"
+        : t === "مونتاج"
+          ? "tiktok"
+          : t === "تفاعل"
+            ? "facebook"
+            : "x";
+  }
+  function pg() {
+    let t = document.documentElement,
+      e = (r, n) => t.style.setProperty(r, n);
+    (e("--brand-primary", B.colors.primary),
+      e("--brand-primary-deep", B.colors.primaryDeep),
+      e("--brand-primary-soft", B.colors.primarySoft),
+      e("--ds-page", B.colors.page),
+      e("--ds-background-1", B.colors.surface),
+      e("--ds-raised", B.colors.raised),
+      e("--ds-ink", B.colors.ink),
+      e("--ds-ink-2", B.colors.inkSoft),
+      e("--ds-ink-3", B.colors.inkFaint),
+      e("--ds-hairline", B.colors.hairline),
+      e("--ds-teal", B.colors.success),
+      e("--ds-red", B.colors.danger),
+      e("--ds-success-wash", B.colors.successSoft),
+      e("--ds-danger-wash", B.colors.dangerSoft),
+      e("--ds-font-display", B.fonts.display),
+      e("--ds-font-text", B.fonts.text),
+      e("--accent-tiktok", B.accents.tiktok),
+      e("--accent-instagram", B.accents.instagram),
+      e("--accent-facebook", B.accents.facebook),
+      e("--accent-x", B.accents.x),
+      e("--accent-youtube", B.accents.youtube),
+      (document.title = `${B.name} — ${B.tagline}`));
+  }
+  var jr = [
+      { id: "tiktok", label: "تيك توك", accent: "tiktok" },
+      { id: "facebook", label: "فيسبوك", accent: "facebook" },
+      { id: "instagram", label: "إنستجرام", accent: "instagram" },
+      { id: "x", label: "X", accent: "x" },
+    ],
+    Lr = [
+      { id: "follow", label: "متابعة", plural: "متابعات" },
+      { id: "like", label: "لايك", plural: "لايكات" },
+    ],
+    Dn = { withdrawMin: "50", withdrawFee: "8" },
+    ua = (t, e) => `rate_${t}_${e}`,
+    bc = jr.flatMap((t) =>
+      Lr.map((e) => ({ key: ua(t.id, e.id), platform: t, interaction: e })),
+    ),
+    mg = (t) => jr.find((e) => e.id === t)?.label ?? t,
+    gg = (t) => jr.find((e) => e.id === t)?.accent ?? "x",
+    ii = (t) => Lr.find((e) => e.id === t)?.label ?? t,
+    Ec = (t) => Lr.find((e) => e.id === t)?.plural ?? t;
+  function Zu(t, e) {
+    let r = String(e == null ? "" : e)
+      .replace(/^@+/, "")
+      .trim();
+    if (!r) return "";
+    let n = encodeURIComponent(r);
+    return t === "tiktok"
+      ? `https://www.tiktok.com/@${n}`
+      : t === "instagram"
+        ? `https://www.instagram.com/${n}/`
+        : t === "facebook"
+          ? `https://www.facebook.com/${n}`
+          : t === "x"
+            ? `https://x.com/${n}`
+            : "";
+  }
+  function Zcopy2(t) {
+    try {
+      let e = document.createElement("textarea");
+      e.value = t;
+      e.setAttribute("readonly", "");
+      e.style.position = "fixed";
+      e.style.top = "-1000px";
+      e.style.opacity = "0";
+      document.body.appendChild(e);
+      e.select();
+      e.setSelectionRange(0, t.length);
+      let r = document.execCommand("copy");
+      document.body.removeChild(e);
+      return !!r;
+    } catch (n) {
+      return !1;
+    }
+  }
+  function Zcopy(t) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText)
+        return navigator.clipboard.writeText(t).then(
+          () => !0,
+          () => Zcopy2(t),
+        );
+    } catch (e) {}
+    return Promise.resolve(Zcopy2(t));
+  }
+  function la(t) {
+    return Number.isFinite(t)
+      ? Math.round((t + Number.EPSILON) * 100) / 100
+      : 0;
+  }
+  function $n(t, e, r) {
+    let s = (t[e] ?? "").trim().replace(/[^\d.]/g, "");
+    if (!s) return Number(r);
+    let i = Number(s);
+    return Number.isFinite(i) ? i : Number(r);
+  }
+  function yg(t, e) {
+    let r = la((t * e) / 100);
+    return { fee: r, net: la(t - r) };
+  }
+  var Fn = [
+      {
+        key: "tagline",
+        label: "السطر اللي تحت الاسم",
+        hint: "بيظهر تحت \xABتريند\xBB في أول الموقع.",
+        fallback: "مهام بفلوس",
+      },
+      {
+        key: "intro",
+        label: "نص البداية قبل الدخول",
+        hint: "الفقرة اللي فوق شاشة الدخول / حساب جديد.",
+        fallback:
+          "موقع مهام صغير: كل حساب ينفّذ مهام ويستلم أرباح، وينشر حملات من رصيد الحملات. الأرباح بس هي اللي بتنسحب.",
+        multiline: !0,
+      },
+            { key: "tab_home", label: "اسم تاب المهام", fallback: "المهام" },
+      { key: "tab_campaigns", label: "اسم تاب حملاتي", fallback: "حملاتي" },
+      { key: "tab_new", label: "اسم تاب مهمة جديدة", fallback: "مهمة جديدة" },
+      { key: "tab_wallet", label: "اسم تاب المحفظة", fallback: "المحفظة" },
+      {
+        key: "tab_withdraw",
+        label: "اسم تاب السحب (للعضو)",
+        fallback: "السحب",
+      },
+      {
+        key: "tab_withdraw_admin",
+        label: "اسم تاب السحب (لصاحب الموقع)",
+        fallback: "سحب رصيدي",
+      },
+      { key: "tab_review", label: "اسم تاب المراجعة", fallback: "المراجعة" },
+      {
+        key: "tab_withdrawals",
+        label: "اسم تاب طلبات السحب",
+        fallback: "طلبات السحب",
+      },
+      { key: "tab_balances", label: "اسم تاب الأرصدة", fallback: "الأرصدة" },
+      { key: "tab_accounts", label: "اسم تاب الحسابات", fallback: "الحسابات" },
+    ],
+    p_ = {
+      ...Object.fromEntries(Fn.map((t) => [t.key, t.fallback])),
+      withdraw_min: Dn.withdrawMin,
+      withdraw_fee_pct: Dn.withdrawFee,
+    };
+  function oi(t, e) {
+    let r = t[e];
+    return typeof r == "string" && r.trim().length > 0 ? r : (p_[e] ?? "");
+  }
+  var c = Ur(ai());
+  function ae({
+    children: t,
+    onClick: e,
+    variant: r = "primary",
+    disabled: n,
+    type: s = "button",
+    compact: i,
+  }) {
+    return (0, c.jsx)("button", {
+      type: s,
+      className: `file-button${i ? " is-compact" : ""}`,
+      "data-variant": r,
+      onClick: e,
+      disabled: n,
+      children: t,
+    });
+  }
+  function F({ label: t, children: e }) {
+    return (0, c.jsxs)("label", {
+      className: "mh-field",
+      children: [(0, c.jsx)("span", { className: "mh-label", children: t }), e],
+    });
+  }
+  function da({ label: t, options: e, value: r, onChange: n }) {
+    return (0, c.jsxs)("div", {
+      className: "mh-choice",
+      children: [
+        (0, c.jsx)("span", { className: "mh-label", children: t }),
+        (0, c.jsx)("div", {
+          className: "mh-choice-row",
+          role: "group",
+          "aria-label": t,
+          children: e.map((s) =>
+            (0, c.jsx)(
+              "button",
+              {
+                type: "button",
+                className: "mh-choice-btn",
+                "aria-pressed": s.value === r,
+                onClick: () => n(s.value),
+                children: s.label,
+              },
+              s.value,
+            ),
+          ),
+        }),
+      ],
+    });
+  }
+  function Bn({ title: t, children: e }) {
+    return (0, c.jsxs)("div", {
+      className: "mh-callout",
+      children: [
+        (0, c.jsx)("strong", { children: t }),
+        (0, c.jsx)("p", { className: "mh-body", children: e }),
+      ],
+    });
+  }
+  function li({ status: t }) {
+    return (0, c.jsx)("span", {
+      className: `mh-badge mh-badge-${t}`,
+      children: ug(t),
+    });
+  }
+  function kg({ status: t }) {
+    return (0, c.jsx)("span", {
+      className: `mh-badge mh-badge-${t}`,
+      children: cg(t),
+    });
+  }
+  function ar() {
+    return (0, c.jsx)("p", {
+      className: "mh-lead",
+      children: "بنجيب البيانات…",
+    });
+  }
+  function ce({ message: t }) {
+    return t ? (0, c.jsx)("p", { className: "mh-error", children: t }) : null;
+  }
+  function k_({ onDone: t }) {
+    let [e, r] = E.default.useState(""),
+      [n, s] = E.default.useState(""),
+      [i, o] = E.default.useState("");
+    return (0, c.jsx)(c.Fragment, {
+      children: (0, c.jsxs)("div", {
+        className: "mh-panel",
+        children: [
+          (0, c.jsx)("span", { className: "mh-k", children: "إعداد الاتصال" }),
+          (0, c.jsx)("p", {
+            className: "mh-body",
+            children:
+              "الموقع ده بيتكلم مع قاعدة البيانات بتاعتك على Supabase. هات الرابط والمفتاح من مشروعك والصقهم هنا مرة واحدة، وبيتحفظوا على الجهاز ده بس.",
+          }),
+          (0, c.jsx)(F, {
+            label: "Project URL",
+            children: (0, c.jsx)("input", {
+              className: "mh-input",
+              dir: "ltr",
+              value: e,
+              onChange: (l) => r(l.target.value),
+              placeholder: "https://xxxx.supabase.co",
+            }),
+          }),
+          (0, c.jsx)(F, {
+            label: "anon public key",
+            children: (0, c.jsx)("input", {
+              className: "mh-input",
+              dir: "ltr",
+              value: n,
+              onChange: (l) => s(l.target.value),
+              placeholder: "eyJhbGciOi...",
+            }),
+          }),
+          (0, c.jsx)(ce, { message: i }),
+          (0, c.jsx)("div", {
+            className: "mh-cta",
+            children: (0, c.jsx)(ae, {
+              onClick: () => {
+                let l = e.trim().replace(/\/+$/, ""),
+                  u = n.trim();
+                if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(l)) {
+                  o("الرابط لازم يبقى شكله https://xxxx.supabase.co");
+                  return;
+                }
+                if (u.length < 40) {
+                  o("المفتاح ده شكله مش كامل. انسخه كله من صفحة API.");
+                  return;
+                }
+                (Dm({ url: l, anonKey: u }), t());
+              },
+              children: "احفظ وابدأ",
+            }),
+          }),
+          (0, c.jsx)("p", {
+            className: "mh-hint",
+            children:
+              "المفتاح ده مفتاح عام (public) ومش سر. ماتحطش هنا مفتاح service_role أبدًا.",
+          }),
+        ],
+      }),
+    });
+  }
+  function S_({ onSignedIn: t }) {
+    let [e, r] = E.default.useState("in"),
+      [n, s] = E.default.useState(""),
+      [i, o] = E.default.useState(""),
+      [a, l] = E.default.useState(""),
+      [u, d] = E.default.useState(""),
+      [f, h] = E.default.useState(""),
+      [g, v] = E.default.useState(""),
+      [w, k] = E.default.useState(!1),
+      p = async (_) => {
+        (k(!0), h(""), v(""));
+        try {
+          (await _()) !== !1 && t();
+        } catch (S) {
+          h(S.message);
+        } finally {
+          k(!1);
+        }
+      };
+    return (0, c.jsxs)(c.Fragment, {
+      children: [
+        (0, c.jsxs)("div", {
+          className: "mh-auth-switch",
+          role: "tablist",
+          children: [
+            (0, c.jsx)("button", {
+              type: "button",
+              "aria-pressed": e === "in",
+              onClick: () => r("in"),
+              children: "دخول",
+            }),
+            (0, c.jsx)("button", {
+              type: "button",
+              "aria-pressed": e === "up",
+              onClick: () => r("up"),
+              children: "حساب جديد",
+            }),
+          ],
+        }),
+        e === "in"
+          ? (0, c.jsxs)("div", {
+              className: "mh-panel",
+              children: [
+                (0, c.jsx)(F, {
+                  label: "الإيميل",
+                  children: (0, c.jsx)("input", {
+                    className: "mh-input",
+                    dir: "ltr",
+                    type: "email",
+                    autoComplete: "username",
+                    value: n,
+                    onChange: (_) => s(_.target.value),
+                    placeholder: "you@example.com",
+                  }),
+                }),
+                (0, c.jsx)(F, {
+                  label: "كلمة السر",
+                  children: (0, c.jsx)("input", {
+                    className: "mh-input",
+                    dir: "ltr",
+                    type: "password",
+                    autoComplete: "current-password",
+                    value: i,
+                    onChange: (_) => o(_.target.value),
+                    placeholder: "••••••",
+                  }),
+                }),
+                (0, c.jsx)(ce, { message: f }),
+                (0, c.jsx)("div", {
+                  className: "mh-cta",
+                  children: (0, c.jsx)(ae, {
+                    onClick: () =>
+                      p(async () => {
+                        await Bm(n.trim(), i);
+                      }),
+                    disabled: w,
+                    children: w ? "لحظة…" : "دخول",
+                  }),
+                }),
+              ],
+            })
+          : (0, c.jsxs)("div", {
+              className: "mh-panel",
+              children: [
+                (0, c.jsx)(F, {
+                  label: "الاسم",
+                  children: (0, c.jsx)("input", {
+                    className: "mh-input",
+                    value: a,
+                    onChange: (_) => l(_.target.value),
+                    placeholder: "اسمك",
+                  }),
+                }),
+                (0, c.jsx)(F, {
+                  label: "الإيميل",
+                  children: (0, c.jsx)("input", {
+                    className: "mh-input",
+                    dir: "ltr",
+                    type: "email",
+                    value: n,
+                    onChange: (_) => s(_.target.value),
+                    placeholder: "you@example.com",
+                  }),
+                }),
+                (0, c.jsx)(F, {
+                  label: "رقم الموبايل (اختياري)",
+                  children: (0, c.jsx)("input", {
+                    className: "mh-input",
+                    dir: "ltr",
+                    inputMode: "tel",
+                    value: u,
+                    onChange: (_) => d(_.target.value),
+                    placeholder: "01xxxxxxxxx",
+                  }),
+                }),
+                (0, c.jsx)(F, {
+                  label: "كلمة السر",
+                  children: (0, c.jsx)("input", {
+                    className: "mh-input",
+                    dir: "ltr",
+                    type: "password",
+                    value: i,
+                    onChange: (_) => o(_.target.value),
+                    placeholder: "6 حروف أو أرقام",
+                  }),
+                }),
+                (0, c.jsx)("p", {
+                  className: "mh-hint",
+                  children:
+                    "حساب واحد بس: تنفّذ مهام وتستلم أرباح، وتنشر حملات من رصيد الحملات. الأرباح بس هي اللي بتنسحب.",
+                }),
+                g
+                  ? (0, c.jsx)(Bn, { title: "اتعمل الحساب", children: g })
+                  : null,
+                (0, c.jsx)(ce, { message: f }),
+                (0, c.jsx)("div", {
+                  className: "mh-cta",
+                  children: (0, c.jsx)(ae, {
+                    onClick: () =>
+                      p(async () => {
+                        if (a.trim().length < 2) throw new Error("اكتب اسمك.");
+                        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(n.trim()))
+                          throw new Error("اكتب إيميل صح.");
+                        if (i.length < 6)
+                          throw new Error(
+                            "كلمة السر 6 حروف أو أرقام على الأقل.",
+                          );
+                        if (!(await Fm(n.trim(), i, a.trim(), u.trim())))
+                          return (
+                            v(
+                              "بعتنالك رسالة تأكيد على " +
+                                n.trim() +
+                                ". افتحها ودوس على اللينك، وبعدها ارجع هنا ودوس \xABدخول\xBB. لو مالقيتها، شوف الـSpam أو اطلب من صاحب الموقع يأكّد الحساب.",
+                            ),
+                            !1
+                          );
+                      }),
+                    disabled: w,
+                    children: w ? "لحظة…" : "اعمل الحساب",
+                  }),
+                }),
+              ],
+            }),
+      ],
+    });
+  }
+  function ha({ task: t }) {
+    let e = t.platform
+        ? `${mg(t.platform)} \xB7 ${ii(t.interaction ?? "")}`
+        : t.category,
+      r = t.platform ? gg(t.platform) : fg(t.category);
+    return (0, c.jsxs)("div", {
+      className: "mh-task-top",
+      children: [
+        (0, c.jsx)("span", {
+          className: "mh-chip",
+          "data-accent": r,
+          children: e,
+        }),
+        (0, c.jsxs)("span", {
+          className: "mh-money",
+          children: [
+            O(t.reward),
+            t.platform
+              ? (0, c.jsxs)("span", {
+                  className: "mh-meta",
+                  children: [" / ", ii(t.interaction ?? "")],
+                })
+              : null,
+          ],
+        }),
+      ],
+    });
+  }
+  function fa({ task: t }) {
+    return t.slots_left <= 0
+      ? (0, c.jsx)("span", { className: "mh-meta", children: "اكتملت" })
+      : (0, c.jsxs)("span", {
+          className: "mh-meta",
+          children: ["فاضل ", t.slots_left, " من ", t.slots],
+        });
+  }
+
+/* ============================================================
+   تريند — الشكل الجديد
+   قائمة جانبية على اليمين، كل قسم في صفحة لوحده،
+   إشعارات على الشمال، وضع ليلي/نهاري، وزرار إعدادات في كل صفحة لصاحب الموقع.
+   ============================================================ */
+
+var React = E.default;
+var h = React.createElement;
+var useState = React.useState;
+var useEffect = React.useEffect;
+var useCallback = React.useCallback;
+
+/* ---------- الوضع الليلي / النهاري ---------- */
+var THEME_KEY = "trend.theme.v1";
+
+function readTheme() {
+  try {
+    var t = localStorage.getItem(THEME_KEY);
+    return t === "light" ? "light" : "dark";
+  } catch (e) {
+    return "dark";
+  }
+}
+
+function applyTheme(mode) {
+  var root = document.documentElement;
+  var dark = mode === "dark";
+  var set = function (k, v) {
+    root.style.setProperty(k, v);
+  };
+  root.setAttribute("data-theme", dark ? "dark" : "light");
+  set("--ds-page", dark ? "#0B1220" : "#F7F8FA");
+  set("--ds-background-1", dark ? "#111A2E" : "#FFFFFF");
+  set("--ds-raised", dark ? "#16203a" : "#F1F3F7");
+  set("--ds-ink", dark ? "#F2F5FA" : "#101828");
+  set("--ds-ink-2", dark ? "#94A3B8" : "#667085");
+  set("--ds-ink-3", dark ? "rgba(148,163,184,0.75)" : "#98A2B3");
+  set("--ds-hairline", dark ? "#1E2A44" : "#E4E7EC");
+  set("--ds-hover", dark ? "rgba(59,130,246,0.10)" : "rgba(16,24,40,0.04)");
+  set("--ds-teal", dark ? "#22C55E" : "#12B76A");
+  set("--ds-red", dark ? "#F04438" : "#D92D20");
+  set("--ds-pending", dark ? "#F59E0B" : "#F79009");
+  set("--ds-success-wash", dark ? "rgba(34,197,94,0.14)" : "rgba(18,183,106,0.12)");
+  set("--ds-danger-wash", dark ? "rgba(240,68,56,0.14)" : "rgba(217,45,32,0.10)");
+  set("--ds-pending-wash", dark ? "rgba(245,158,11,0.14)" : "rgba(247,144,9,0.12)");
+  set("--brand-primary", dark ? "#3B82F6" : "#1E88E5");
+  set("--brand-primary-deep", dark ? "#60A5FA" : "#1E88E5");
+  set("--brand-primary-soft", dark ? "rgba(59,130,246,0.18)" : "rgba(30,136,229,0.10)");
+  set("--accent-x", dark ? "#CBD5E1" : "#1f2933");
+  try {
+    localStorage.setItem(THEME_KEY, dark ? "dark" : "light");
+  } catch (e) {}
+}
+
+/* ---------- التوجيه: كل قسم صفحة لوحده ---------- */
+function readRoute() {
+  var raw = String(location.hash || "").replace(/^#\/?/, "");
+  var parts = raw.split("/");
+  return { page: parts[0] || "home", arg: parts[1] || null };
+}
+
+function go(page, arg) {
+  var next = "#/" + page + (arg ? "/" + arg : "");
+  if (location.hash === next) return;
+  location.hash = next;
+}
+
+function useRoute() {
+  var s = useState(readRoute());
+  var route = s[0];
+  var set = s[1];
+  useEffect(function () {
+    var on = function () {
+      set(readRoute());
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener("hashchange", on);
+    return function () {
+      window.removeEventListener("hashchange", on);
+    };
+  }, []);
+  return route;
+}
+
+/* ---------- قراءة/كتابة: دوال إضافية ---------- */
+function isMissingFn(e) {
+  var m = String((e && e.message) || e || "");
+  return /PGRST202|PGRST205|42P01|Could not find the function|Could not find the table|does not exist/i.test(m);
+}
+
+function accountsOf(memberId) {
+  return Z(
+    D()
+      .from("tiktok_accounts")
+      .select("*")
+      .eq("member_id", memberId)
+      .order("created_at")
+  ).then(function (rows) {
+    return (rows || []).map(function (r) {
+      if (!r.platform) r.platform = "tiktok";
+      return r;
+    });
+  });
+}
+
+async function accountAdd(username, platform) {
+  try {
+    await Z(D().rpc("add_account", { p_username: username, p_platform: platform }));
+    return { ok: true };
+  } catch (e) {
+    if (isMissingFn(e)) {
+      if (platform === "tiktok") {
+        await Z(D().rpc("add_tiktok_account", { p_username: username }));
+        return { ok: true, legacy: true };
+      }
+      return {
+        ok: false,
+        needsSql: true,
+        message:
+          "ربط حسابات إنستجرام وX محتاج ملف SQL الجديد (جاهز للتسليم). تيك توك شغال دلوقتي."
+      };
+    }
+    throw e;
+  }
+}
+
+async function accountRemove(id) {
+  try {
+    await Z(D().rpc("remove_account", { p_account_id: id }));
+    return { ok: true };
+  } catch (e) {
+    if (isMissingFn(e)) {
+      await Z(D().rpc("remove_tiktok_account", { p_account_id: id }));
+      return { ok: true, legacy: true };
+    }
+    throw e;
+  }
+}
+
+async function transferToCampaign(amount) {
+  try {
+    await Z(D().rpc("transfer_to_campaign", { p_amount: amount }));
+    return { ok: true };
+  } catch (e) {
+    if (isMissingFn(e)) {
+      return {
+        ok: false,
+        needsSql: true,
+        message: "التحويل بين الأرصدة محتاج ملف SQL الجديد (جاهز للتسليم)."
+      };
+    }
+    throw e;
+  }
+}
+
+async function withdrawalPrecheck() {
+  try {
+    var r = await Z(D().rpc("withdrawal_precheck"));
+    var v = Array.isArray(r) ? r[0] : r;
+    var n = Number((v && (v.deducted ?? v.amount)) || 0);
+    return { ok: true, deducted: Number.isFinite(n) ? n : 0, note: (v && v.note) || "" };
+  } catch (e) {
+    if (isMissingFn(e)) return { ok: true, deducted: 0, needsSql: true };
+    throw e;
+  }
+}
+
+async function supportSend(payload) {
+  try {
+    await Z(
+      D()
+        .from("support_messages")
+        .insert({
+          user_id: payload.userId,
+          name: payload.name || null,
+          phone: payload.phone || null,
+          subject: payload.subject || null,
+          body: payload.body
+        })
+    );
+    return { ok: true };
+  } catch (e) {
+    if (isMissingFn(e)) {
+      return {
+        ok: false,
+        needsSql: true,
+        message: "صفحة الدعم محتاجة ملف SQL الجديد (جاهز للتسليم) عشان الرسائل تتسجل."
+      };
+    }
+    throw e;
+  }
+}
+
+async function myMetaAccounts() {
+  try {
+    return (await Z(D().rpc("my_meta_accounts"))) || [];
+  } catch (e) {
+    return [];
+  }
+}
+
+async function myDeductions(memberId) {
+  try {
+    var rows = await Z(
+      D()
+        .from("deductions")
+        .select("id,amount,reason,created_at")
+        .eq("member_id", memberId)
+        .order("created_at", { ascending: false })
+        .limit(20)
+    );
+    return (rows || []).map(function (r) {
+      return {
+        id: "ded-" + r.id,
+        amount: -Math.abs(Number(r.amount || 0)),
+        note: "خصم: " + (r.reason || "الحساب شال المتابعة"),
+        created_at: r.created_at
+      };
+    });
+  } catch (e) {
+    return [];
+  }
+}
+
+async function supportAll() {
+  try {
+    return (
+      (await Z(
+        D()
+          .from("support_messages")
+          .select("id,name,phone,subject,body,status,created_at")
+          .order("created_at", { ascending: false })
+          .limit(60)
+      )) || []
+    );
+  } catch (e) {
+    if (isMissingFn(e)) return [];
+    throw e;
+  }
+}
+
+/* ---------- إشعارات مبنية على بيانات موجودة ---------- */
+var SEEN_KEY = "trend.seen.v1";
+
+function readSeen() {
+  try {
+    return JSON.parse(localStorage.getItem(SEEN_KEY) || "[]") || [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function writeSeen(list) {
+  try {
+    localStorage.setItem(SEEN_KEY, JSON.stringify(list.slice(-200)));
+  } catch (e) {}
+}
+
+function buildAlerts(profile, withdrawals, topups, adminWithdrawals, adminTopups) {
+  var out = [];
+  if (profile.role === "admin") {
+    if (adminWithdrawals > 0)
+      out.push({
+        id: "adm-wd-" + adminWithdrawals,
+        tone: "wait",
+        title: adminWithdrawals + " طلب سحب مستني",
+        body: "راجع الطلبات وأكّد التحويل."
+      });
+    if (adminTopups > 0)
+      out.push({
+        id: "adm-tp-" + adminTopups,
+        tone: "wait",
+        title: adminTopups + " طلب شحن رصيد مستني",
+        body: "افتح طلبات الشحن، حوّل المبلغ، واضغط اتشحن."
+      });
+    return out;
+  }
+  (withdrawals || []).slice(0, 4).forEach(function (w) {
+    if (w.status === "paid")
+      out.push({
+        id: "wd-" + w.id + "-paid",
+        tone: "ok",
+        title: "مبروك، تم تحويل " + O(w.amount),
+        body: "الفلوس وصلت على " + aa(w.method) + ". اشتغل أكتر تكسب أكتر."
+      });
+    if (w.status === "rejected")
+      out.push({
+        id: "wd-" + w.id + "-rej",
+        tone: "bad",
+        title: "اترفض طلب سحب " + O(w.amount),
+        body: "اتكلم مع الدعم لو مش واضح السبب."
+      });
+  });
+  (topups || []).slice(0, 4).forEach(function (t) {
+    if (t.status === "approved")
+      out.push({
+        id: "tp-" + t.id + "-ok",
+        tone: "ok",
+        title: "اتشحن رصيد الحملات: " + O(t.amount),
+        body: "الرصيد دخل محفظتك وجاهز لنشر حملة."
+      });
+    if (t.status === "rejected")
+      out.push({
+        id: "tp-" + t.id + "-rej",
+        tone: "bad",
+        title: "طلب شحن " + O(t.amount) + " اترفض",
+        body: "اتكلم مع الدعم لو مش واضح السبب."
+      });
+  });
+  return out;
+}
+
+/* ---------- عناصر الواجهة ---------- */
+function Icon(props) {
+  var d = {
+    bell:
+      "M12 3a6 6 0 0 0-6 6v3.6L4.5 16h15L18 12.6V9a6 6 0 0 0-6-6Zm0 18a2.6 2.6 0 0 0 2.6-2.3H9.4A2.6 2.6 0 0 0 12 21Z",
+    sun:
+      "M12 4.2a1 1 0 0 1 1-1h0a1 1 0 0 1 0 2h0a1 1 0 0 1-1-1Zm0 15.6a1 1 0 0 1 1 1h0a1 1 0 0 1-2 0h0a1 1 0 0 1 1-1ZM4.2 12a1 1 0 0 1 1-1h0a1 1 0 0 1 0 2h0a1 1 0 0 1-1-1Zm15.6 0a1 1 0 0 1 1-1h0a1 1 0 0 1 0 2h0a1 1 0 0 1-1-1ZM6.3 6.3a1 1 0 0 1 1.4 0 1 1 0 0 1 0 1.4 1 1 0 0 1-1.4 0 1 1 0 0 1 0-1.4Zm10 10a1 1 0 0 1 1.4 0 1 1 0 0 1 0 1.4 1 1 0 0 1-1.4 0 1 1 0 0 1 0-1.4Zm1.4-10a1 1 0 0 1 0 1.4 1 1 0 0 1-1.4 0 1 1 0 0 1 0-1.4 1 1 0 0 1 1.4 0Zm-10 10a1 1 0 0 1 0 1.4 1 1 0 0 1-1.4 0 1 1 0 0 1 0-1.4 1 1 0 0 1 1.4 0ZM12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9Z",
+    moon: "M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z",
+    gear:
+      "M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8Zm8.2 4.9.1-1.5-.1-1.5 1.7-1.3-1.6-2.8-2 .7a7.6 7.6 0 0 0-2.6-1.5L15.3 3h-3.2l-.4 2.1a7.6 7.6 0 0 0-2.6 1.5l-2-.7L5.5 8.7l1.7 1.3a9 9 0 0 0 0 3l-1.7 1.3 1.6 2.8 2-.7a7.6 7.6 0 0 0 2.6 1.5l.4 2.1h3.2l.4-2.1a7.6 7.6 0 0 0 2.6-1.5l2 .7 1.6-2.8-1.7-1.3Z",
+    menu: "M4 7h16v2H4V7Zm0 5h16v2H4v-2Zm0 5h16v2H4v-2Z",
+    close: "M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12 19 17.6 17.6 19 12 13.4 6.4 19 5 17.6 10.6 12 5 6.4 6.4 5Z",
+    check: "M9.6 16.2 5.4 12l-1.4 1.4 5.6 5.6L20 8.6 18.6 7.2 9.6 16.2Z",
+    trash: "M9 3h6l1 2h4v2H4V5h4l1-2Zm-3 6h12l-1 12H7L6 9Z"
+  }[props.name];
+  return h(
+    "svg",
+    {
+      className: props.className || "tr-icon",
+      viewBox: "0 0 24 24",
+      "aria-hidden": "true",
+      focusable: "false"
+    },
+    h("path", { d: d, fill: "currentColor" })
+  );
+}
+
+function NavList(props) {
+  var items = navFor(props.role);
+  return h(
+    "nav",
+    { className: "tr-nav", "aria-label": "أقسام الموقع" },
+    items.map(function (it) {
+      var active = it[0] === props.page;
+      return h(
+        "button",
+        {
+          key: it[0],
+          type: "button",
+          className: "tr-navbtn" + (active ? " is-active" : ""),
+          "aria-current": active ? "page" : undefined,
+          onClick: function () {
+            props.onGo(it[0]);
+          }
+        },
+        h("span", { className: "tr-navdot", "aria-hidden": "true" }),
+        it[1]
+      );
+    })
+  );
+}
+
+function navFor(role) {
+  var items = [
+    ["home", "الرئيسية"],
+    ["tasks", "المهام"],
+    ["accounts", "الحسابات"],
+    ["wallet", "المحفظة"],
+    ["campaigns", "الحملات"],
+    ["new", "حملة جديدة"],
+    ["support", "الدعم"]
+  ];
+  if (role === "admin") {
+    items = items.concat([
+      ["topups", "طلبات الشحن"],
+      ["review", "المراجعة"],
+      ["withdrawals", "طلبات السحب"],
+      ["balances", "الأرصدة"],
+      ["members", "حسابات الأعضاء"],
+      ["settings", "الإعدادات"]
+    ]);
+  }
+  return items;
+}
+
+function TopBar(props) {
+  var t = props.theme;
+  return h(
+    "header",
+    { className: "tr-top" },
+    h(
+      "div",
+      { className: "tr-top-start" },
+      h(
+        "button",
+        {
+          type: "button",
+          className: "tr-iconbtn tr-burger",
+          onClick: props.onMenu,
+          "aria-label": "القائمة"
+        },
+        h(Icon, { name: "menu" })
+      ),
+      h(
+        "button",
+        {
+          type: "button",
+          className: "tr-brand-btn",
+          onClick: function () {
+            props.onGo("home");
+          }
+        },
+        h("span", { className: "tr-brandmark", "aria-hidden": "true" }),
+        h("span", { className: "tr-brandname", children: B.name })
+      )
+    ),
+    h(
+      "div",
+      { className: "tr-top-end" },
+      h(
+        "button",
+        {
+          type: "button",
+          className: "tr-iconbtn",
+          onClick: props.onTheme,
+          "aria-label": t === "dark" ? "الوضع النهاري" : "الوضع الليلي",
+          title: t === "dark" ? "الوضع النهاري" : "الوضع الليلي"
+        },
+        h(Icon, { name: t === "dark" ? "sun" : "moon" })
+      ),
+      h(
+        "button",
+        {
+          type: "button",
+          className: "tr-iconbtn tr-bell" + (props.unread ? " has-new" : ""),
+          onClick: props.onBell,
+          "aria-label": "الإشعارات",
+          title: "الإشعارات"
+        },
+        h(Icon, { name: "bell" }),
+        props.unread
+          ? h("span", { className: "tr-badge", children: props.unread > 9 ? "9+" : props.unread })
+          : null
+      ),
+      props.role === "admin"
+        ? h(
+            "button",
+            {
+              type: "button",
+              className: "tr-iconbtn",
+              onClick: function () {
+                props.onGo("settings");
+              },
+              "aria-label": "الإعدادات",
+              title: "الإعدادات"
+            },
+            h(Icon, { name: "gear" })
+          )
+        : null,
+      h(
+        "span",
+        { className: "tr-me" },
+        h("span", { className: "tr-me-name", children: props.name }),
+        h("span", { className: "tr-chip", children: Un(props.role) })
+      )
+    )
+  );
+}
+
+function AlertsPanel(props) {
+  var alerts = props.alerts || [];
+  return h(
+    "div",
+    { className: "tr-alerts", role: "dialog", "aria-label": "الإشعارات" },
+    h(
+      "div",
+      { className: "tr-alerts-head" },
+      h("strong", { children: "الإشعارات" }),
+      h(
+        "button",
+        { type: "button", className: "tr-linkbtn", onClick: props.onClose },
+        "إغلاق"
+      )
+    ),
+    alerts.length === 0
+      ? h("p", { className: "mh-hint", children: "مفيش حاجة جديدة دلوقتي." })
+      : h(
+          "ul",
+          { className: "tr-alert-list" },
+          alerts.map(function (a) {
+            return h(
+              "li",
+              { key: a.id, className: "tr-alert" },
+              h("span", { className: "tr-alert-dot tr-" + a.tone, "aria-hidden": "true" }),
+              h(
+                "div",
+                {},
+                h("span", { className: "tr-alert-title", children: a.title }),
+                h("span", { className: "tr-alert-body", children: a.body })
+              )
+            );
+          })
+        )
+  );
+}
+
+
+/* ---------- الفحص وقت التأكيد ---------- */
+function verifyStart(taskId, accountId) {
+  return Z(D().rpc("verify_start", { p_task_id: taskId, p_account_id: accountId || null }))
+    .then(function (r) {
+      return Array.isArray(r) ? r[0] : r;
+    })
+    .catch(function (e) {
+      if (isMissingFn(e)) return { needsSql: true };
+      throw e;
+    });
+}
+
+function verifyResult(id) {
+  return Z(D().rpc("verify_result", { p_id: id }))
+    .then(function (r) {
+      var v = Array.isArray(r) ? r[0] : r;
+      return v || { state: "failed", message: "الفحص مش راجع." };
+    })
+    .catch(function (e) {
+      if (isMissingFn(e)) return { state: "failed", needsSql: true, message: "" };
+      throw e;
+    });
+}
+
+function waitVerify(id, onTick) {
+  return new Promise(function (resolve, reject) {
+    var tries = 0;
+    var tick = function () {
+      verifyResult(id)
+        .then(function (v) {
+          tries += 1;
+          if (v && v.state === "waiting" && tries < 40) {
+            if (onTick) onTick(v);
+            setTimeout(tick, 2000);
+            return;
+          }
+          resolve(v);
+        })
+        .catch(reject);
+    };
+    setTimeout(tick, 1200);
+  });
+}
+
+/* ---------- شحن رصيد الحملات ---------- */
+function topupRequest(amount, note) {
+  return Z(D().rpc("request_topup", { p_amount: amount, p_note: note || null }))
+    .then(function () {
+      return { ok: true };
+    })
+    .catch(function (e) {
+      if (isMissingFn(e)) {
+        return { ok: false, needsSql: true, message: "طلب الشحن محتاج ملف SQL الجديد (جاهز للتسليم)." };
+      }
+      throw e;
+    });
+}
+
+function myTopups() {
+  return Z(D().rpc("my_topup_requests"))
+    .then(function (r) {
+      return r || [];
+    })
+    .catch(function () {
+      return [];
+    });
+}
+
+function adminTopups() {
+  return Z(D().rpc("admin_topups"))
+    .then(function (r) {
+      return r || [];
+    })
+    .catch(function () {
+      return [];
+    });
+}
+
+function adminTopupDecide(id, approve, note) {
+  return Z(D().rpc("admin_topup_decide", { p_id: id, p_approve: !!approve, p_note: note || null }))
+    .then(function () {
+      return { ok: true };
+    })
+    .catch(function (e) {
+      if (isMissingFn(e)) {
+        return { ok: false, needsSql: true, message: "الموافقة محتاجة ملف SQL الجديد (جاهز للتسليم)." };
+      }
+      throw e;
+    });
+}
+
+/* ---------- الحملات: إيقاف / إلغاء ---------- */
+function pauseTask(id) {
+  return Z(D().rpc("pause_task", { p_task_id: id })).then(function () {
+    return { ok: true };
+  });
+}
+
+function resumeTask(id) {
+  return Z(D().rpc("resume_task", { p_task_id: id })).then(function () {
+    return { ok: true };
+  });
+}
+
+function cancelTask(id) {
+  return Z(D().rpc("cancel_task", { p_task_id: id })).then(function (r) {
+    var v = Array.isArray(r) ? r[0] : r;
+    return { ok: true, refund: Number(v || 0) };
+  });
+}
+
+function setWithdrawalNote(note) {
+  return Z(D().rpc("set_last_withdrawal_note", { p_note: note || "" })).catch(function () {
+    return null;
+  });
+}
+
+
+/* ============================================================
+   الصفحات: الرئيسية، المهام، الحسابات، المحفظة، الدعم
+   ============================================================ */
+
+var PLATFORMS = jr.filter(function (p) {
+  return p.id === "tiktok" || p.id === "instagram" || p.id === "x";
+});
+
+function platLabel(id) {
+  return mg(id);
+}
+
+function Money(props) {
+  return h(
+    "span",
+    { className: "tr-money" + (props.tone ? " tr-money-" + props.tone : "") },
+    O(props.value),
+    props.caption ? h("small", { children: props.caption }) : null
+  );
+}
+
+/* ---------- الرئيسية ---------- */
+function HomePage(props) {
+  var admin = props.profile.role === "admin";
+  var secs = [
+    {
+      t: "فكرة المنصة",
+      body: [
+        "تريند بتوصل صاحب الحملة بالعضو اللي بينفّذ. صاحب الحملة بيدفع من رصيد الحملات، والعضو بينفّذ المهمة من حسابه وبيلاقي مكافأته في رصيد المهمات.",
+        "التأكيد من الموقع نفسه: مفيش سكرين شوت ولا مراجعة يدوية."
+      ]
+    },
+    {
+      t: "صاحب الحملة",
+      body: [
+        "بيختار المنصة (تيك توك / إنستجرام / X)، ونوع التفاعل (متابعة أو لايك)، والعدد اللي محتاجه، واسم الحساب المستهدف.",
+        "بيدفع تكلفة الحملة من رصيد الحملات. المبلغ بيتحجز للحملة، وبيتصرف مكافآت للعاملين كل ما المهام تتأكد.",
+        "بيتابع كل حملة من صفحة «الحملات»: العدد المطلوب، اللي اتنفّذ، واللي فاضل، من غير ما يبعت لحد رسالة."
+      ]
+    },
+    {
+      t: "منفّذ المهام",
+      body: [
+        "بيربط لحد 5 حسابات من صفحة «الحسابات»، ويختار الحساب اللي هيشتغل بيه من جوه صفحة المهام.",
+        "بينفّذ المهمة بإيده من حسابه: يفتح الحساب المستهدف، يعمل المتابعة أو اللايك، وبعدين يضغط «تأكيد».",
+        "الرصيد قابل للسحب في أي وقت من «المحفظة»."
+      ]
+    },
+    {
+      t: "الموقع ووظائفه",
+      body: [],
+      list: [
+        "الرئيسية — شرح المنصة وأدوار الطرفين.",
+        "المهام — مهام تيك توك وإنستجرام وX، متابعات ولايكات، وحساباتك جنبها.",
+        "الحسابات — كل حساباتك المربوطة، تضيف حساب أو تشيله.",
+        "المحفظة — رصيد الحملات ورصيد المهمات، التحويل بينهم، والسحب.",
+        "الحملات — تنشر حملة وتتابع اللي اتنفّذ منها.",
+        "الدعم — لو حصلت مشكلة، ابعت رسالة وتوصل لصاحب الموقع.",
+        "الإشعارات على الشمال فوق، وجنبها زرار الوضع الليلي والنهاري."
+      ]
+    }
+  ];
+  return h(
+    "div",
+    { className: "tr-page" },
+    h(
+      "section",
+      { className: "tr-hero" },
+      h("p", { className: "tr-eyebrow", children: "منصة تفاعل مدفوعة" }),
+      h("h1", { className: "tr-h1", children: B.name }),
+      h("p", {
+        className: "tr-lead",
+        children: "انشر حملة تفاعل، أو نفّذ مهمة واستلم مكافأتك في محفظتك."
+      }),
+      h(
+        "div",
+        { className: "tr-hero-actions" },
+        h(ae, { onClick: function () { props.onGo("tasks"); }, children: "ابدأ مهمة" }),
+        h(ae, {
+          variant: "secondary",
+          onClick: function () { props.onGo("wallet"); },
+          children: "المحفظة"
+        })
+      )
+    ),
+    secs.map(function (s) {
+      return h(
+        "section",
+        { className: "tr-sec", key: s.t },
+        h("h2", { className: "tr-h2", children: s.t }),
+        s.body.map(function (p, i) {
+          return h("p", { className: "tr-p", key: i, children: p });
+        }),
+        s.list
+          ? h(
+              "ul",
+              { className: "tr-list" },
+              s.list.map(function (x, i) {
+                return h("li", { key: i, children: x });
+              })
+            )
+          : null
+      );
+    }),
+    admin
+      ? h(
+          "section",
+          { className: "tr-sec tr-sec-owner" },
+          h("h2", { className: "tr-h2", children: "أدوات صاحب الموقع" }),
+          h("p", {
+            className: "tr-p",
+            children:
+              "المراجعة وطلبات السحب والأرصدة وحسابات الأعضاء كلها في القائمة على اليمين، وزرار الإعدادات ظاهر في كل صفحة فوق."
+          })
+        )
+      : null
+  );
+}
+
+/* ---------- تنفيذ مهمة مع الفحص الفعلي (مشترك بين الكارت وصفحة المهمة) ---------- */
+function runTaskConfirm(task, accountId, onMsg, onErr, after) {
+  var pay = function () {
+    return Gm(task.id, accountId || null).then(function (r) {
+      onMsg(
+        r.state === "paid"
+          ? "تم ✓ المكافأة نزلت رصيد المهمات."
+          : "المهمة اتسجلت ✓ وهنأكدها في أقرب وقت."
+      );
+      if (after) after();
+    });
+  };
+
+  if (task.platform !== "tiktok") return pay();
+
+  onMsg("بنتأكد من المتابعة…");
+  return verifyStart(task.id, accountId)
+    .then(function (id) {
+      if (id && id.needsSql) return pay();
+      if (!id) throw new Error("مش قادر أبدأ الفحص. جرّب تاني.");
+      return waitVerify(id, function (v) {
+        if (v && v.message) onMsg(v.message);
+      }).then(function (v) {
+        var rose =
+          v &&
+          v.state === "done" &&
+          v.target_before != null &&
+          v.target_now != null &&
+          v.target_now > v.target_before;
+        if (!rose) {
+          onMsg("");
+          onErr((v && v.message) || "مش قادرين نتأكد من المتابعة دلوقتي. جرّب تاني.");
+          return null;
+        }
+        onMsg("المتابعة اتأكدت ✓ بنسلّم المكافأة…");
+        return pay();
+      });
+    })
+    .catch(function (e) {
+      var m = String((e && e.message) || e || "");
+      if (m.indexOf("pg_net") !== -1 || m.indexOf("مش متاح") !== -1) {
+        onMsg("");
+        return pay();
+      }
+      onMsg("");
+      onErr(m);
+    });
+}
+
+/* ---------- المهام ---------- */
+function TasksPage(props) {
+  var st = useState("tiktok");
+  var platform = st[0];
+  var setPlatform = st[1];
+  var st2 = useState("follow");
+  var interaction = st2[0];
+  var setInteraction = st2[1];
+  var st4 = useState([]);
+  var tasks = st4[0];
+  var setTasks = st4[1];
+  var st5 = useState([]);
+  var subs = st5[0];
+  var setSubs = st5[1];
+  var st6 = useState(true);
+  var loading = st6[0];
+  var setLoading = st6[1];
+  var st7 = useState("");
+  var err = st7[0];
+  var setErr = st7[1];
+  var st9 = useState("");
+  var pickedAccount = st9[0];
+  var setPickedAccount = st9[1];
+
+  var load = useCallback(
+    function () {
+      setLoading(true);
+      Promise.all([qm(), Km(props.profile.id)])
+        .then(function (r) {
+          setTasks(r[0] || []);
+          setSubs(r[1] || []);
+          setErr("");
+        })
+        .catch(function (e) {
+          setErr(e.message);
+        })
+        .finally(function () {
+          setLoading(false);
+        });
+    },
+    [props.profile.id]
+  );
+
+  useEffect(function () {
+    load();
+  }, [load]);
+
+  var platAccounts = (props.accounts || []).filter(function (a) {
+    return a.platform === platform;
+  });
+
+  useEffect(
+    function () {
+      if (platAccounts.length && !platAccounts.some(function (a) { return a.id === pickedAccount; })) {
+        setPickedAccount(platAccounts[0].id);
+      }
+    },
+    [platform, props.accounts.length]
+  );
+
+  var shown = tasks.filter(function (t) {
+    return t.platform === platform && t.interaction === interaction;
+  });
+
+  var subOf = function (id) {
+    return subs.filter(function (s) {
+      return s.task_id === id && s.status !== "rejected";
+    })[0];
+  };
+
+  return h(
+    "div",
+    { className: "tr-page" },
+    h("h1", { className: "tr-h1", children: "المهام" }),
+    h("p", { className: "tr-p tr-p-lead", children: "اختار المنصة ونوع التفاعل، ونفّذ من الحساب اللي تحبه." }),
+    h(
+      "div",
+      { className: "tr-plats", role: "tablist", "aria-label": "المنصات" },
+      PLATFORMS.map(function (p) {
+        return h(
+          "button",
+          {
+            key: p.id,
+            type: "button",
+            role: "tab",
+            "aria-selected": p.id === platform,
+            className: "tr-plat" + (p.id === platform ? " is-on" : ""),
+            "data-accent": p.accent,
+            onClick: function () {
+              setPlatform(p.id);
+            }
+          },
+          h("span", { className: "tr-plat-dot", "aria-hidden": "true" }),
+          p.label
+        );
+      })
+    ),
+    h(
+      "div",
+      { className: "tr-subs", role: "tablist", "aria-label": "نوع التفاعل" },
+      Lr.map(function (i) {
+        return h(
+          "button",
+          {
+            key: i.id,
+            type: "button",
+            role: "tab",
+            "aria-selected": i.id === interaction,
+            className: "tr-sub" + (i.id === interaction ? " is-on" : ""),
+            onClick: function () {
+              setInteraction(i.id);
+            }
+          },
+          i.plural
+        );
+      })
+    ),
+    h(
+      "div",
+      { className: "tr-accbox" },
+      h(
+        "div",
+        { className: "tr-accbox-head" },
+        h("span", { className: "tr-k", children: "حساباتك على " + platLabel(platform) }),
+        h(ae, {
+          variant: "ghost",
+          compact: true,
+          onClick: function () {
+            props.onGo("accounts");
+          },
+          children: platAccounts.length ? "إدارة الحسابات" : "أضف حساب"
+        })
+      ),
+      platAccounts.length
+        ? h(
+            "div",
+            { className: "tr-accpick" },
+            platAccounts.map(function (a) {
+              return h(
+                "button",
+                {
+                  key: a.id,
+                  type: "button",
+                  className: "tr-accchip" + (a.id === pickedAccount ? " is-on" : ""),
+                  onClick: function () {
+                    setPickedAccount(a.id);
+                  }
+                },
+                h("span", { dir: "ltr", children: "@" + a.username })
+              );
+            })
+          )
+        : h("p", { className: "mh-hint", children: "مفيش حساب مربوط على " + platLabel(platform) + ". اضغط «أضف حساب»." })
+    ),
+    h(ce, { message: err }),
+    loading ? h(ar, {}) : null,
+    !loading && shown.length === 0
+      ? h(Bn, {
+          title: "مفيش مهام " + Ec(interaction) + " على " + platLabel(platform) + " دلوقتي",
+          children: "جرّب نوع تفاعل تاني، أو ارجع بعد شوية."
+        })
+      : null,
+    h(
+      "div",
+      { className: "tr-cards" },
+      shown.map(function (t) {
+        return h(TaskCard, {
+          key: t.id,
+          task: t,
+          mine: subOf(t.id),
+          accounts: platAccounts,
+          onGo: props.onGo,
+          onDone: load
+        });
+      })
+    )
+  );
+}
+
+/* ---------- كارت المهمة في اللستة: زرار يفتح الحساب ويتحول لزرارين ---------- */
+function TaskCard(props) {
+  var t = props.task;
+  var accounts = props.accounts || [];
+  var st = useState(false);
+  var opened = st[0];
+  var setOpened = st[1];
+  var st2 = useState("");
+  var msg = st2[0];
+  var setMsg = st2[1];
+  var st3 = useState("");
+  var err = st3[0];
+  var setErr = st3[1];
+  var st4 = useState(false);
+  var busy = st4[0];
+  var setBusy = st4[1];
+  var st5 = useState(accounts.length ? accounts[0].id : null);
+  var acc = st5[0];
+  var setAcc = st5[1];
+
+  var stop = function (e) {
+    if (e && e.stopPropagation) e.stopPropagation();
+  };
+
+  var open = function (e) {
+    stop(e);
+    setOpened(true);
+    var u = Zu(t.platform, t.target_username);
+    if (u) window.open(u, "_blank", "noopener");
+  };
+
+  var confirm = function (e) {
+    stop(e);
+    setBusy(true);
+    setMsg("");
+    setErr("");
+    runTaskConfirm(t, acc, setMsg, setErr, props.onDone)
+      .catch(function (er) {
+        setErr(er.message);
+      })
+      .finally(function () {
+        setBusy(false);
+      });
+  };
+
+  var canAct = !props.mine && !!t.target_username;
+  var plat = PLATFORMS.filter(function (x) {
+    return x.id === t.platform;
+  })[0] || { label: platLabel(t.platform), accent: "blue" };
+  var verb = t.interaction === "like" ? "اعمل لايك على الحساب" : "تابع الحساب";
+  var total = t.slots || t.slots_total || 0;
+
+  return h(
+    "div",
+    { className: "tr-card tr-task tr-task-static" },
+    h(
+      "div",
+      { className: "tr-task-chips" },
+      h("span", { className: "mh-chip", "data-accent": plat.accent, children: ii(t.interaction) }),
+      h("span", { className: "mh-chip", "data-accent": plat.accent, children: plat.label }),
+      props.mine ? h(li, { status: props.mine.status }) : null
+    ),
+    h("span", { className: "tr-task-title", children: t.title }),
+    t.target_username
+      ? h(
+          "div",
+          { className: "tr-task-userbox" },
+          h("span", { className: "tr-task-label", children: verb }),
+          h(
+            "div",
+            { className: "tr-task-user" },
+            h("span", { className: "tr-task-user-name", dir: "ltr", children: "@" + t.target_username }),
+            h(ae, {
+              variant: "ghost",
+              compact: true,
+              onClick: function (e) {
+                stop(e);
+                Zcopy("@" + t.target_username);
+              },
+              children: "انسخ"
+            })
+          )
+        )
+      : null,
+    h(
+      "div",
+      { className: "tr-task-meta" },
+      h("span", { className: "tr-task-pay", children: O(t.reward) }),
+      h("span", {
+        className: "mh-meta",
+        children:
+          t.slots_left <= 0
+            ? "اكتملت"
+            : total
+              ? "فاضل " + t.slots_left + " من " + total
+              : "فاضل " + t.slots_left
+      })
+    ),
+    canAct
+      ? h(
+          "div",
+          { className: "tr-cardact", onClick: stop },
+          opened && accounts.length > 1
+            ? h(
+                "div",
+                { className: "tr-accpick" },
+                accounts.map(function (a) {
+                  return h(
+                    "button",
+                    {
+                      key: a.id,
+                      type: "button",
+                      className: "tr-accchip" + (a.id === acc ? " is-on" : ""),
+                      onClick: function (e) {
+                        stop(e);
+                        setAcc(a.id);
+                      }
+                    },
+                    h("span", { dir: "ltr", children: "@" + a.username })
+                  );
+                })
+              )
+            : null,
+          accounts.length === 0
+            ? h(ae, {
+                compact: true,
+                onClick: function (e) {
+                  stop(e);
+                  props.onGo("accounts");
+                },
+                children: "أضف حساب الأول"
+              })
+            : opened
+              ? h(
+                  "div",
+                  { className: "tr-cta tr-cta-two" },
+                  h(ae, {
+                    compact: true,
+                    onClick: confirm,
+                    disabled: busy,
+                    children: busy ? "بنتأكد…" : "تأكيد " + ii(t.interaction)
+                  }),
+                  h(ae, {
+                    variant: "secondary",
+                    compact: true,
+                    onClick: function (e) {
+                      stop(e);
+                      var u2 = Zu(t.platform, t.target_username);
+                      if (u2) window.open(u2, "_blank", "noopener");
+                    },
+                    children: "افتح الموقع تاني"
+                  })
+                )
+              : h(ae, {
+                  compact: true,
+                  onClick: open,
+                  children: "افتح " + platLabel(t.platform)
+                }),
+          err ? h("p", { className: "mh-hint tr-cardmsg", children: err }) : null,
+          msg ? h("p", { className: "tr-ok tr-cardmsg", children: msg }) : null
+        )
+      : null
+  );
+}
+
+/* ---------- الحسابات ---------- */
+function AccountsPage(props) {
+  var st = useState("tiktok");
+  var platform = st[0];
+  var setPlatform = st[1];
+  var st2 = useState("");
+  var username = st2[0];
+  var setUsername = st2[1];
+  var st3 = useState(false);
+  var busy = st3[0];
+  var setBusy = st3[1];
+  var st4 = useState("");
+  var err = st4[0];
+  var setErr = st4[1];
+  var st5 = useState("");
+  var msg = st5[0];
+  var setMsg = st5[1];
+  var st6 = useState(null);
+  var confirmId = st6[0];
+  var setConfirmId = st6[1];
+
+  var accounts = props.accounts || [];
+  var full = accounts.length >= 5;
+
+  var add = function () {
+    var name = String(username || "").trim();
+    if (!name) {
+      setErr("اكتب اسم الحساب.");
+      return;
+    }
+    setBusy(true);
+    setErr("");
+    setMsg("");
+    accountAdd(name, platform)
+      .then(function (r) {
+        if (!r.ok) {
+          setErr(r.message || "مش قادر أضيف الحساب.");
+          return;
+        }
+        setUsername("");
+        setMsg("الحساب اتضاف ✓");
+        props.reload();
+      })
+      .catch(function (e) {
+        setErr(e.message);
+      })
+      .finally(function () {
+        setBusy(false);
+      });
+  };
+
+  var remove = function (id) {
+    setBusy(true);
+    setErr("");
+    setMsg("");
+    accountRemove(id)
+      .then(function (r) {
+        if (!r.ok) {
+          setErr(r.message || "مش قادر أشيل الحساب.");
+          return;
+        }
+        setConfirmId(null);
+        setMsg("الحساب اتشال.");
+        props.reload();
+      })
+      .catch(function (e) {
+        setErr(e.message);
+      })
+      .finally(function () {
+        setBusy(false);
+      });
+  };
+
+  return h(
+    "div",
+    { className: "tr-page" },
+    h("h1", { className: "tr-h1", children: "الحسابات" }),
+    h("p", {
+      className: "tr-p tr-p-lead",
+      children: "اربط لحد 5 حسابات. الحساب لازم يكون عام، والاسم مظبوط زي ما هو في المنصة."
+    }),
+    h(ce, { message: err }),
+    msg ? h("p", { className: "tr-ok", children: msg }) : null,
+    h(
+      "div",
+      { className: "tr-card" },
+      h("span", { className: "tr-k", children: "أضف حساب" }),
+      h(da, {
+        label: "المنصة",
+        options: PLATFORMS.map(function (p) {
+          return { value: p.id, label: p.label };
+        }),
+        value: platform,
+        onChange: setPlatform
+      }),
+      h(
+        "div",
+        { className: "tr-addrow" },
+        h("input", {
+          className: "mh-input",
+          dir: "ltr",
+          placeholder: platform === "x" ? "username" : "username",
+          value: username,
+          onChange: function (e) {
+            setUsername(e.target.value);
+          }
+        }),
+        h(ae, { onClick: add, disabled: busy || full, children: busy ? "…" : "أضف" })
+      ),
+      full ? h("p", { className: "mh-hint", children: "وصلت للحد الأقصى (5 حسابات). شيل حساب عشان تضيف غيره." }) : null
+    ),
+    PLATFORMS.map(function (p) {
+      var list = accounts.filter(function (a) {
+        return a.platform === p.id;
+      });
+      return h(
+        "section",
+        { className: "tr-sec", key: p.id },
+        h(
+          "div",
+          { className: "tr-sec-head" },
+          h("h2", { className: "tr-h2", children: p.label }),
+          h("span", { className: "tr-count", children: list.length + " حساب" })
+        ),
+        list.length === 0
+          ? h("p", { className: "mh-hint", children: "مفيش حساب مربوط على " + p.label + "." })
+          : h(
+              "ul",
+              { className: "tr-rows" },
+              list.map(function (a) {
+                return h(
+                  "li",
+                  { className: "tr-row", key: a.id },
+                  h(
+                    "div",
+                    { className: "tr-row-main" },
+                    h("span", { className: "tr-row-title", dir: "ltr", children: "@" + a.username }),
+                    h("span", {
+                      className: "tr-row-sub",
+                      children:
+                        a.following_now == null
+                          ? "الحساب مش ظاهر — اتأكد إنه عام والاسم مظبوط"
+                          : "بيتابع " + a.following_now + " · " + (a.following_checked_at ? or(a.following_checked_at) : "قريب")
+                    })
+                  ),
+                  confirmId === a.id
+                    ? h(
+                        "div",
+                        { className: "tr-row-end" },
+                        h(ae, {
+                          variant: "secondary",
+                          compact: true,
+                          onClick: function () {
+                            setConfirmId(null);
+                          },
+                          children: "إلغاء"
+                        }),
+                        h(ae, {
+                          compact: true,
+                          onClick: function () {
+                            remove(a.id);
+                          },
+                          disabled: busy,
+                          children: "مسح"
+                        })
+                      )
+                    : h(
+                        "button",
+                        {
+                          type: "button",
+                          className: "tr-del",
+                          "aria-label": "مسح الحساب",
+                          onClick: function () {
+                            setConfirmId(a.id);
+                          }
+                        },
+                        h(Icon, { name: "trash" })
+                      )
+                );
+              })
+            )
+      );
+    }),
+    h(
+      "section",
+      { className: "tr-card tr-ig" },
+      h("span", { className: "tr-k", children: "إنستجرام — الربط بتصريح ميتا" }),
+      h("p", {
+        className: "mh-hint",
+        children:
+          "عشان نأكد حسابك بشكل رسمي، لازم يكون كريتور. التحويل مجاني وبيدخل إعدادات إنستجرام."
+      }),
+      h(
+        "ol",
+        { className: "tr-steps" },
+        h("li", { children: "افتح إنستجرام → الإعدادات → التبديل لحساب احترافي." }),
+        h("li", { children: "اختار «كريتور» (مش بيزنس، الاتنين شغالين بس كريتور أبسط)." }),
+        h("li", { children: "ارجع هنا واضغط الزرار، ووافق على القراءة مرة واحدة." })
+      ),
+      props.igAccount
+        ? h("p", {
+            className: "tr-ok",
+            children:
+              "مربوط: @" +
+              (props.igAccount.username || "") +
+              " · بيتابع " +
+              (props.igAccount.follows_count == null ? "—" : props.igAccount.follows_count)
+          })
+        : null,
+      h(
+        "div",
+        { className: "tr-cta" },
+        h(ae, {
+          onClick: function () {
+            var url = (props.values || {}).igAuthUrl;
+            if (!url) return;
+            window.open(url, "_blank", "noopener");
+          },
+          disabled: !(props.values || {}).igAuthUrl,
+          children: props.igAccount ? "حدّث الربط" : "اربط بتصريح إنستجرام"
+        })
+      ),
+      !(props.values || {}).igAuthUrl
+        ? h("p", {
+            className: "mh-hint",
+            children:
+              "الزرار شغال بعد ما إعداد ميتا يخلص (تطبيق + توكن + لينك الإذن في الإعدادات). لحد ساعتها ربط إنستجرام شغال بالاسم بس، والأرقام بتتراجع بإيدك."
+          })
+        : null
+    ),
+  );
+}
+
+
+/* ============================================================
+   المحفظة، الدعم، وهيكل التطبيق
+   ============================================================ */
+
+function WalletPage(props) {
+  var st = useState(null);
+  var wallet = st[0];
+  var setWallet = st[1];
+  var st2 = useState([]);
+  var txs = st2[0];
+  var setTxs = st2[1];
+  var st3 = useState([]);
+  var wds = st3[0];
+  var setWds = st3[1];
+  var st4 = useState("");
+  var amount = st4[0];
+  var setAmount = st4[1];
+  var st5 = useState("");
+  var moveAmount = st5[0];
+  var setMoveAmount = st5[1];
+  var st6 = useState("vodafone");
+  var method = st6[0];
+  var setMethod = st6[1];
+  var st7 = useState("");
+  var acc = st7[0];
+  var setAcc = st7[1];
+  var st8 = useState(false);
+  var busy = st8[0];
+  var setBusy = st8[1];
+  var st9 = useState("");
+  var err = st9[0];
+  var setErr = st9[1];
+  var st10 = useState("");
+  var msg = st10[0];
+  var setMsg = st10[1];
+
+  var load = useCallback(
+    function () {
+      Promise.all([si(props.profile.id), Jm(props.profile.id), Qm(props.profile.id)])
+        .then(function (r) {
+          setWallet(r[0]);
+          setTxs(r[1] || []);
+          setWds(r[2] || []);
+        })
+        .catch(function (e) {
+          setErr(e.message);
+        });
+    },
+    [props.profile.id]
+  );
+
+  useEffect(function () {
+    load();
+  }, [load]);
+
+  var values = props.values || {};
+  var min = Number(values.withdrawMin || Dn.withdrawMin);
+  var fee = Number(values.withdrawFee || Dn.withdrawFee);
+  var campaign = wallet ? Number(wallet.campaign_available || 0) : 0;
+  var tasks = wallet ? Number(wallet.available || 0) : 0;
+  var pending = wallet ? Number(wallet.pending || 0) : 0;
+
+  var move = function () {
+    var v = Ln(moveAmount);
+    setErr("");
+    setMsg("");
+    if (!(v > 0)) {
+      setErr("اكتب مبلغ أكبر من صفر.");
+      return;
+    }
+    if (v > tasks) {
+      setErr("المبلغ أكبر من رصيد المهمات.");
+      return;
+    }
+    setBusy(true);
+    transferToCampaign(v)
+      .then(function (r) {
+        if (!r.ok) {
+          setErr(r.message || "التحويل مش متاح دلوقتي.");
+          return;
+        }
+        setMoveAmount("");
+        setMsg("اتحوّل " + O(v) + " لرصيد الحملات ✓");
+        load();
+      })
+      .catch(function (e) {
+        setErr(e.message);
+      })
+      .finally(function () {
+        setBusy(false);
+      });
+  };
+
+  var stNote = useState("");
+  var payoutNote = stNote[0];
+  var setPayoutNote = stNote[1];
+  var stTop = useState("");
+  var topAmount = stTop[0];
+  var setTopAmount = stTop[1];
+  var stTopNote = useState("");
+  var topNote = stTopNote[0];
+  var setTopNote = stTopNote[1];
+  var stTops = useState([]);
+  var myTop = stTops[0];
+  var setMyTop = stTops[1];
+
+  useEffect(function () {
+    myTopups().then(setMyTop);
+  }, []);
+
+  var askTopup = function () {
+    var v = Ln(topAmount);
+    setErr("");
+    setMsg("");
+    if (!(v > 0)) {
+      setErr("اكتب المبلغ اللي محتاجه.");
+      return;
+    }
+    setBusy(true);
+    topupRequest(v, String(topNote || "").trim())
+      .then(function (r) {
+        if (!r.ok) {
+          setErr(r.message || "مش قادر أبعت الطلب.");
+          return;
+        }
+        setTopAmount("");
+        setTopNote("");
+        setMsg("طلب الشحن اتسجل ✓ ومستني صاحب الموقع يبعتلك رقم التحويل.");
+        myTopups().then(setMyTop);
+      })
+      .catch(function (e) {
+        setErr(e.message);
+      })
+      .finally(function () {
+        setBusy(false);
+      });
+  };
+
+  var withdraw = function () {
+    var v = Ln(amount);
+    setErr("");
+    setMsg("");
+    if (!(v > 0)) {
+      setErr("اكتب مبلغ السحب.");
+      return;
+    }
+    if (v < min) {
+      setErr("أقل مبلغ للسحب " + O(min) + ".");
+      return;
+    }
+    if (v > tasks) {
+      setErr("المبلغ أكبر من رصيد المهمات.");
+      return;
+    }
+    if (!String(acc || "").trim()) {
+      setErr("اكتب رقم المحفظة أو الحساب اللي هيوصله التحويل.");
+      return;
+    }
+    setBusy(true);
+    withdrawalPrecheck()
+      .then(function (pre) {
+        var note =
+          pre.deducted > 0
+            ? "اتخصم " + O(pre.deducted) + " من رصيد المهمات. "
+            : "";
+        var pn = String(payoutNote || "").trim();
+        return Ym(v, method, String(acc).trim())
+          .then(function () {
+            return pn ? setWithdrawalNote(pn) : null;
+          })
+          .then(function () {
+            setAmount("");
+            setPayoutNote("");
+            setMsg(note + "طلب السحب اتسجل ✓ ومستني التأكيد.");
+            load();
+          });
+      })
+      .catch(function (e) {
+        setErr(e.message);
+      })
+      .finally(function () {
+        setBusy(false);
+      });
+  };
+
+  return h(
+    "div",
+    { className: "tr-page" },
+    h("h1", { className: "tr-h1", children: "المحفظة" }),
+    h("p", {
+      className: "tr-p tr-p-lead",
+      children: "رصيد الحملات للإنفاق على نشر المهام، ورصيد المهمات قابل للسحب."
+    }),
+    h(
+      "div",
+      { className: "tr-bals" },
+      h(
+        "div",
+        { className: "tr-bal" },
+        h("span", { className: "tr-k", children: "رصيد الحملات" }),
+        h(Money, { value: campaign, tone: "blue" }),
+        h("span", { className: "tr-bal-note", children: "بيتصرف على نشر المهام" })
+      ),
+      h(
+        "div",
+        { className: "tr-bal" },
+        h("span", { className: "tr-k", children: "رصيد المهمات" }),
+        h(Money, { value: tasks, tone: "green" }),
+        h("span", { className: "tr-bal-note", children: "قابل للسحب" }),
+        pending > 0
+          ? h("span", { className: "tr-bal-note tr-wait", children: "معلّق " + O(pending) + " لحد التأكيد" })
+          : null
+      )
+    ),
+    h(ce, { message: err }),
+    msg ? h("p", { className: "tr-ok", children: msg }) : null,
+    h(
+      "section",
+      { className: "tr-card" },
+      h("h2", { className: "tr-h2", children: "حوّل لرصيد الحملات" }),
+      h("p", {
+        className: "mh-hint",
+        children: "التحويل من رصيد المهمات لرصيد الحملات بس. العكس ممنوع."
+      }),
+      h(
+        "div",
+        { className: "tr-addrow" },
+        h("input", {
+          className: "mh-input",
+          inputMode: "decimal",
+          placeholder: "المبلغ",
+          value: moveAmount,
+          onChange: function (e) {
+            setMoveAmount(e.target.value);
+          }
+        }),
+        h(ae, { onClick: move, disabled: busy, children: "حوّل" })
+      )
+    ),
+    h(
+      "section",
+      { className: "tr-card" },
+      h("h2", { className: "tr-h2", children: "اشحن رصيد الحملات" }),
+      h("p", {
+        className: "mh-hint",
+        children:
+          "اكتب المبلغ اللي محتاجه. الطلب بيوصل لصاحب الموقع، وهو يبعتلك رقم تحوّل عليه، وبعد ما يحوّل بيشحنلك الرصيد."
+      }),
+      h(
+        "div",
+        { className: "tr-addrow" },
+        h("input", {
+          className: "mh-input",
+          inputMode: "decimal",
+          placeholder: "المبلغ",
+          value: topAmount,
+          onChange: function (e) {
+            setTopAmount(e.target.value);
+          }
+        }),
+        h(ae, { onClick: askTopup, disabled: busy, children: "اطلب" })
+      ),
+      h("input", {
+        className: "mh-input",
+        placeholder: "ملاحظة (اختياري)",
+        value: topNote,
+        onChange: function (e) {
+          setTopNote(e.target.value);
+        }
+      }),
+      myTop.length === 0
+        ? null
+        : h(
+            "ul",
+            { className: "tr-rows" },
+            myTop.map(function (t) {
+              return h(
+                "li",
+                { className: "tr-row", key: t.id },
+                h(
+                  "div",
+                  { className: "tr-row-main" },
+                  h("span", { className: "tr-row-title", children: O(t.amount) }),
+                  h("span", { className: "tr-row-sub", children: or(t.created_at) + (t.owner_note ? " · " + t.owner_note : "") })
+                ),
+                h(kg, {
+                  status: t.status === "approved" ? "paid" : t.status === "rejected" ? "rejected" : "pending"
+                })
+              );
+            })
+          )
+    ),
+    h(
+      "section",
+      { className: "tr-card" },
+      h("h2", { className: "tr-h2", children: "اسحب من رصيد المهمات" }),
+      h("p", {
+        className: "mh-hint",
+        children: "أقل مبلغ " + O(min) + " · رسوم التحويل " + O(fee) + "."
+      }),
+      h(
+        "div",
+        { className: "tr-two" },
+        h(F, {
+          label: "المبلغ",
+          children: h("input", {
+            className: "mh-input",
+            inputMode: "decimal",
+            value: amount,
+            onChange: function (e) {
+              setAmount(e.target.value);
+            }
+          })
+        }),
+        h(F, {
+          label: "طريقة الاستلام",
+          children: h(da, {
+            label: "",
+            options: Sc,
+            value: method,
+            onChange: setMethod
+          })
+        })
+      ),
+      h(F, {
+        label: "رقم المحفظة أو الحساب",
+        children: h("input", {
+          className: "mh-input",
+          dir: "ltr",
+          value: acc,
+          onChange: function (e) {
+            setAcc(e.target.value);
+          }
+        })
+      }),
+      h(F, {
+        label: "ملاحظات (طريقة الاستلام)",
+        children: h("input", {
+          className: "mh-input",
+          placeholder: "إنستاباي / فودافون كاش / أورنج كاش / محفظة",
+          value: payoutNote,
+          onChange: function (e) {
+            setPayoutNote(e.target.value);
+          }
+        })
+      }),
+      h(
+        "div",
+        { className: "tr-cta" },
+        h(ae, { onClick: withdraw, disabled: busy, children: busy ? "بيتحقق…" : "اطلب سحب" })
+      )
+    ),
+    h(
+      "section",
+      { className: "tr-sec" },
+      h("h2", { className: "tr-h2", children: "طلبات السحب" }),
+      wds.length === 0
+        ? h("p", { className: "mh-hint", children: "مفيش طلبات سحب." })
+        : h(
+            "ul",
+            { className: "tr-rows" },
+            wds.map(function (w) {
+              return h(
+                "li",
+                { className: "tr-row", key: w.id },
+                h(
+                  "div",
+                  { className: "tr-row-main" },
+                  h("span", { className: "tr-row-title", children: O(w.amount) + " · " + aa(w.method) }),
+                  h("span", { className: "tr-row-sub", children: or(w.created_at) })
+                ),
+                h(kg, { status: w.status })
+              );
+            })
+          )
+    ),
+    h(
+      "section",
+      { className: "tr-sec" },
+      h("h2", { className: "tr-h2", children: "الحركة" }),
+      txs.length === 0
+        ? h("p", { className: "mh-hint", children: "مفيش حركة لسه." })
+        : h(
+            "ul",
+            { className: "tr-rows" },
+            txs.map(function (t) {
+              var negative = Number(t.amount) < 0;
+              return h(
+                "li",
+                { className: "tr-row", key: t.id },
+                h(
+                  "div",
+                  { className: "tr-row-main" },
+                  h("span", { className: "tr-row-title", children: t.note || t.kind }),
+                  h("span", { className: "tr-row-sub", children: or(t.created_at) })
+                ),
+                h("span", {
+                  className: "tr-amount" + (negative ? " is-out" : ""),
+                  children: O(Math.abs(Number(t.amount)))
+                })
+              );
+            })
+          )
+    )
+  );
+}
+
+function SupportPage(props) {
+  var st = useState("");
+  var subject = st[0];
+  var setSubject = st[1];
+  var st2 = useState("");
+  var body = st2[0];
+  var setBody = st2[1];
+  var st4 = useState(false);
+  var busy = st4[0];
+  var setBusy = st4[1];
+  var st5 = useState("");
+  var err = st5[0];
+  var setErr = st5[1];
+  var st6 = useState("");
+  var msg = st6[0];
+  var setMsg = st6[1];
+  var st7 = useState([]);
+  var list = st7[0];
+  var setList = st7[1];
+  var admin = props.profile.role === "admin";
+
+  var loadList = useCallback(function () {
+    if (!admin) return;
+    supportAll()
+      .then(setList)
+      .catch(function () {});
+  }, [admin]);
+
+  useEffect(function () {
+    loadList();
+  }, [loadList]);
+
+  var send = function () {
+    setErr("");
+    setMsg("");
+    if (String(body || "").trim().length < 5) {
+      setErr("اكتب المشكلة بالتفصيل شوية.");
+      return;
+    }
+    setBusy(true);
+    supportSend({
+      userId: props.profile.id,
+      name: props.profile.name,
+      subject: subject,
+      body: body
+    })
+      .then(function (r) {
+        if (!r.ok) {
+          setErr(r.message || "مش قادر أبعت الرسالة.");
+          return;
+        }
+        setSubject("");
+        setBody("");
+        setMsg("وصلتنا رسالتك ✓ هنرد عليك في أقرب وقت.");
+        loadList();
+      })
+      .catch(function (e) {
+        setErr(e.message);
+      })
+      .finally(function () {
+        setBusy(false);
+      });
+  };
+
+  return h(
+    "div",
+    { className: "tr-page" },
+    h("h1", { className: "tr-h1", children: "الدعم" }),
+    h("p", {
+      className: "tr-p tr-p-lead",
+      children: "لو حصلت مشكلة في مهمة أو سحب أو حساب، اكتبها هنا وتوصل لصاحب الموقع."
+    }),
+    h(ce, { message: err }),
+    msg ? h("p", { className: "tr-ok", children: msg }) : null,
+    h(
+      "section",
+      { className: "tr-card" },
+      h(F, {
+        label: "الموضوع (اختياري)",
+        children: h("input", {
+          className: "mh-input",
+          value: subject,
+          onChange: function (e) {
+            setSubject(e.target.value);
+          }
+        })
+      }),
+      h(F, {
+        label: "المشكلة",
+        children: h("textarea", {
+          className: "mh-input",
+          value: body,
+          onChange: function (e) {
+            setBody(e.target.value);
+          }
+        })
+      }),
+      h(
+        "div",
+        { className: "tr-cta" },
+        h(ae, { onClick: send, disabled: busy, children: busy ? "بيبعت…" : "ابعت الرسالة" })
+      )
+    ),
+    admin
+      ? h(
+          "section",
+          { className: "tr-sec" },
+          h(
+            "div",
+            { className: "tr-sec-head" },
+            h("h2", { className: "tr-h2", children: "رسايل الأعضاء" }),
+            h("span", { className: "tr-count", children: list.length + " رسالة" })
+          ),
+          list.length === 0
+            ? h("p", { className: "mh-hint", children: "مفيش رسايل دعم لسه." })
+            : h(
+                "ul",
+                { className: "tr-rows" },
+                list.map(function (m) {
+                  return h(
+                    "li",
+                    { className: "tr-row tr-row-col", key: m.id },
+                    h(
+                      "div",
+                      { className: "tr-row-main" },
+                      h("span", { className: "tr-row-title", children: m.subject || "بدون موضوع" }),
+                      h("span", { className: "tr-row-sub", children: (m.name || "عضو") + " · " + or(m.created_at) }),
+                      h("p", { className: "tr-row-body", children: m.body })
+                    )
+                  );
+                })
+              )
+        )
+      : null
+  );
+}
+
+function ClaimPanel(props) {
+  var st = useState("");
+  var code = st[0];
+  var setCode = st[1];
+  var st2 = useState("");
+  var msg = st2[0];
+  var setMsg = st2[1];
+  return h(
+    "section",
+    { className: "tr-card tr-claim" },
+    h("span", { className: "tr-k", children: "كود تهيئة صاحب الموقع" }),
+    h("p", {
+      className: "mh-hint",
+      children: "لو ده أول مرة، حط الكود اللي سجلته في SQL Editor وخلّي حسابك صاحب الموقع."
+    }),
+    h(
+      "div",
+      { className: "tr-addrow" },
+      h("input", {
+        className: "mh-input",
+        dir: "ltr",
+        value: code,
+        onChange: function (e) {
+          setCode(e.target.value);
+        },
+        placeholder: "الكود"
+      }),
+      h(ae, {
+        variant: "secondary",
+        onClick: function () {
+          Wm(code.trim())
+            .then(function () {
+              setMsg("بقيت صاحب الموقع ✓");
+              props.onDone();
+            })
+            .catch(function (e) {
+              setMsg(e.message);
+            });
+        },
+        children: "خلّيني صاحب الموقع"
+      })
+    ),
+    msg ? h("p", { className: "mh-hint", children: msg }) : null
+  );
+}
+
+/* ---------- التطبيق ---------- */
+function App() {
+  var st2 = useState(null);
+  var session = st2[0];
+  var setSession = st2[1];
+  var st3 = useState(false);
+  var ready = st3[0];
+  var setReady = st3[1];
+  var st4 = useState(null);
+  var profile = st4[0];
+  var setProfile = st4[1];
+  var st5 = useState(true);
+  var adminExists = st5[0];
+  var setAdminExists = st5[1];
+  var st6 = useState({});
+  var values = st6[0];
+  var setValues = st6[1];
+  var st7 = useState("");
+  var err = st7[0];
+  var setErr = st7[1];
+  var st8 = useState([]);
+  var accounts = st8[0];
+  var setAccounts = st8[1];
+  var stIg = useState(null);
+  var igAccount = stIg[0];
+  var setIgAccount = stIg[1];
+  var st9 = useState(null);
+  var alerts = st9[0];
+  var setAlerts = st9[1];
+  var st10 = useState(false);
+  var bellOpen = st10[0];
+  var setBellOpen = st10[1];
+  var st11 = useState(false);
+  var drawer = st11[0];
+  var setDrawer = st11[1];
+  var st12 = useState(readTheme());
+  var theme = st12[0];
+  var setTheme = st12[1];
+  var st13 = useState(readSeen());
+  var seen = st13[0];
+  var setSeen = st13[1];
+  var route = useRoute();
+
+  useEffect(function () {
+    applyTheme(theme);
+  }, [theme]);
+
+  var loadProfile = useCallback(async function () {
+    var s = (await D().auth.getSession()).data.session;
+    setSession(s);
+    if (!s) {
+      setProfile(null);
+      return;
+    }
+    var ex = await (async function () {
+      try {
+        return !!(await D().rpc("admin_exists")).data;
+      } catch (e) {
+        return true;
+      }
+    })();
+    setAdminExists(ex);
+    var p = await zm(s.user.id);
+    setProfile(p);
+  }, []);
+
+  var loadAccounts = useCallback(
+    function () {
+      if (!profile) return;
+      accountsOf(profile.id)
+        .then(setAccounts)
+        .catch(function () {
+          setAccounts([]);
+        });
+    },
+    [profile && profile.id]
+  );
+
+  var loadAlerts = useCallback(
+    function () {
+      if (!profile) return;
+      if (profile.role === "admin") {
+        Promise.all([
+          og().catch(function () { return []; }),
+          adminTopups().catch(function () { return []; })
+        ])
+          .then(function (r) {
+            var wd = (r[0] || []).filter(function (w) { return w.status !== "paid" && w.status !== "rejected"; }).length;
+            var tp = (r[1] || []).length;
+            setAlerts(buildAlerts(profile, [], [], wd, tp));
+          })
+          .catch(function () {
+            setAlerts([]);
+          });
+        return;
+      }
+      Promise.all([Qm(profile.id).catch(function () { return []; }), myTopups().catch(function () { return []; })])
+        .then(function (r) {
+          setAlerts(buildAlerts(profile, r[0], r[1], 0, 0));
+        })
+        .catch(function () {
+          setAlerts([]);
+        });
+    },
+    [profile && profile.id, profile && profile.role]
+  );
+
+  useEffect(function () {
+    loadProfile()
+      .catch(function (e) {
+        setErr(e.message);
+      })
+      .finally(function () {
+        setReady(true);
+      });
+    var sub = D().auth.onAuthStateChange(function () {
+      loadProfile().catch(function () {});
+    }).data;
+    return function () {
+      if (sub && sub.subscription) sub.subscription.unsubscribe();
+    };
+  }, [loadProfile]);
+
+  useEffect(function () {
+    dg()
+      .then(setValues)
+      .catch(function () {
+        setValues({});
+      });
+  }, []);
+
+  if (!ready) {
+    return h("div", { className: "tr-auth" }, h(ar, {}));
+  }
+
+  if (!profile && session) {
+    return h(
+      "div",
+      { className: "tr-auth" },
+      h(
+        "header",
+        { className: "tr-auth-head" },
+        h("span", { className: "tr-brandmark", "aria-hidden": "true" }),
+        h("h1", { className: "tr-brandname", children: B.name })
+      ),
+      h(Bn, {
+        title: "الحساب موجود لكن مفيش بروفايل",
+        children: "لو المشكلة استمرت، شغّل ملف السكيما تاني."
+      }),
+      h(
+        "button",
+        {
+          type: "button",
+          className: "tr-signout",
+          onClick: signOut
+        },
+        "خروج"
+      )
+    );
+  }
+
+  if (!profile) {
+    return h(
+      "div",
+      { className: "tr-auth" },
+      h(
+        "header",
+        { className: "tr-auth-head" },
+        h("span", { className: "tr-brandmark", "aria-hidden": "true" }),
+        h("h1", { className: "tr-brandname", children: B.name }),
+        h("p", { className: "tr-fact", children: oi(values, "tagline") })
+      ),
+      h(S_, {
+        onSignedIn: function () {
+          setReady(false);
+          loadProfile()
+            .catch(function () {})
+            .finally(function () {
+              setReady(true);
+            });
+        }
+      }),
+      h(ce, { message: err })
+    );
+  }
+
+  var page = route.page === "task" ? "tasks" : route.page;
+  var allowed = navFor(profile.role).map(function (i) {
+    return i[0];
+  });
+  if (allowed.indexOf(page) === -1) page = "home";
+
+  var body = null;
+  if (page === "home")
+    body = h(HomePage, { profile: profile, onGo: go, values: values });
+  else if (page === "tasks")
+    body = h(TasksPage, {
+      profile: profile,
+      accounts: accounts,
+      onGo: go,
+      values: values,
+    });
+  else if (page === "accounts")
+    body = h(AccountsPage, {
+      profile: profile,
+      accounts: accounts,
+      reload: loadAccounts,
+      values: values,
+      igAccount: igAccount
+    });
+  else if (page === "wallet")
+    body = h(WalletPage, { profile: profile, values: values });
+  else if (page === "support")
+    body = h(SupportPage, { profile: profile });
+  else if (page === "campaigns") body = h(R_, { profile: profile });
+  else if (page === "new")
+    body = h(x_, {
+      profile: profile,
+      onDone: function () {
+        go("campaigns");
+      }
+    });
+  else if (page === "review") body = h(N_, {});
+  else if (page === "withdrawals") body = h(P_, {});
+  else if (page === "balances") body = h(BalancesPage2, {});
+  else if (page === "topups") body = h(TopupsPage, {});
+  else if (page === "members") body = h(O_, {});
+  else if (page === "settings")
+    body = h(
+      "div",
+      { className: "tr-page" },
+      h("h1", { className: "tr-h1", children: "الإعدادات" }),
+      h(A_, { values: values, onSaved: setValues })
+    );
+
+  return h(
+    "div",
+    { className: "tr-shell" },
+    h(TopBar, {
+      theme: theme,
+      unread: unread,
+      role: profile.role,
+      name: profile.name,
+      onGo: go,
+      onMenu: function () {
+        setDrawer(!drawer);
+      },
+      onTheme: function () {
+        setTheme(theme === "dark" ? "light" : "dark");
+      },
+      onBell: openBell
+    }),
+    bellOpen ? h(AlertsPanel, { alerts: alerts || [], onClose: function () { setBellOpen(false); } }) : null,
+    h(
+      "div",
+      { className: "tr-body" + (drawer ? " drawer-open" : "") },
+      h(
+        "aside",
+        { className: "tr-side" },
+        h(NavList, {
+          role: profile.role,
+          page: page,
+          onGo: function (p) {
+            setDrawer(false);
+            go(p);
+          }
+        }),
+        h(
+          "div",
+          { className: "tr-side-foot" },
+          h("span", { className: "tr-side-me", children: profile.name }),
+          h("span", { className: "tr-chip", children: Un(profile.role) }),
+          h(
+            "button",
+            { type: "button", className: "tr-signout", onClick: signOut },
+            "خروج"
+          )
+        )
+      ),
+      h(
+        "main",
+        { className: "tr-main" },
+        !adminExists
+          ? h(ClaimPanel, {
+              onDone: function () {
+                loadProfile().catch(function () {});
+              }
+            })
+          : null,
+        body
+      )
+    ),
+    drawer
+      ? h("button", {
+          type: "button",
+          className: "tr-scrim",
+          "aria-label": "إغلاق القائمة",
+          onClick: function () {
+            setDrawer(false);
+          }
+        })
+      : null
+  );
+}
+
+/* ---------- طلبات شحن الرصيد (صاحب الموقع) ---------- */
+function TopupsPage(props) {
+  var st = useState([]);
+  var list = st[0];
+  var setList = st[1];
+  var st2 = useState("");
+  var err = st2[0];
+  var setErr = st2[1];
+  var st3 = useState("");
+  var msg = st3[0];
+  var setMsg = st3[1];
+  var st4 = useState(false);
+  var busy = st4[0];
+  var setBusy = st4[1];
+
+  var load = useCallback(function () {
+    adminTopups()
+      .then(setList)
+      .catch(function (e) {
+        setErr(e.message);
+      });
+  }, []);
+
+  useEffect(function () {
+    load();
+  }, [load]);
+
+  var decide = function (id, approve) {
+    setBusy(true);
+    setErr("");
+    setMsg("");
+    adminTopupDecide(id, approve, "")
+      .then(function (r) {
+        if (!r.ok) {
+          setErr(r.message || "مش قادر أقرر الطلب.");
+          return;
+        }
+        setMsg(approve ? "اتشحن ✓ والرصيد دخل للمحفظة." : "اترفض الطلب.");
+        load();
+      })
+      .catch(function (e) {
+        setErr(e.message);
+      })
+      .finally(function () {
+        setBusy(false);
+      });
+  };
+
+  return h(
+    "div",
+    { className: "tr-page" },
+    h("h1", { className: "tr-h1", children: "طلبات شحن الرصيد" }),
+    h("p", {
+      className: "tr-p tr-p-lead",
+      children: "الأعضاء بيطلبوا شحن رصيد الحملات من المحفظة. حوّل المبلغ على الرقم اللي تبعتلهم هو، وبعدها اضغط «اتشحن» عشان الرصيد يدخل."
+    }),
+    h(ce, { message: err }),
+    msg ? h("p", { className: "tr-ok", children: msg }) : null,
+    list.length === 0
+      ? h("p", { className: "mh-hint", children: "مفيش طلبات مستنية." })
+      : h(
+          "ul",
+          { className: "tr-rows" },
+          list.map(function (t) {
+            return h(
+              "li",
+              { className: "tr-row tr-row-col", key: t.id },
+              h(
+                "div",
+                { className: "tr-row-main" },
+                h("span", { className: "tr-row-title", children: (t.member_name || "عضو") + " · " + O(t.amount) }),
+                h("span", {
+                  className: "tr-row-sub",
+                  children: or(t.created_at) + (t.note ? " · " + t.note : "")
+                })
+              ),
+              h(
+                "div",
+                { className: "tr-row-end" },
+                h(ae, {
+                  compact: true,
+                  disabled: busy,
+                  onClick: function () {
+                    decide(t.id, true);
+                  },
+                  children: "اتشحن"
+                }),
+                h(ae, {
+                  variant: "secondary",
+                  compact: true,
+                  disabled: busy,
+                  onClick: function () {
+                    decide(t.id, false);
+                  },
+                  children: "ارفض"
+                })
+              )
+            );
+          })
+        )
+  );
+}
+
+/* ---------- الأرصدة (صاحب الموقع) — باليوزر ---------- */
+function BalancesPage2(props) {
+  var st = useState([]);
+  var all = st[0];
+  var setAll = st[1];
+  var stQ = useState("");
+  var q = stQ[0];
+  var setQ = stQ[1];
+  var stSel = useState("");
+  var sel = stSel[0];
+  var setSel = stSel[1];
+  var stAmt = useState("");
+  var amt = stAmt[0];
+  var setAmt = stAmt[1];
+  var stBucket = useState("campaign");
+  var bucket = stBucket[0];
+  var setBucket = stBucket[1];
+  var stNote = useState("");
+  var note = stNote[0];
+  var setNote = stNote[1];
+  var stErr = useState("");
+  var err = stErr[0];
+  var setErr = stErr[1];
+  var stMsg = useState("");
+  var msg = stMsg[0];
+  var setMsg = stMsg[1];
+  var stBusy = useState(false);
+  var busy = stBusy[0];
+  var setBusy = stBusy[1];
+
+  var load = useCallback(function () {
+    kc()
+      .then(function (r) {
+        setAll(r || []);
+      })
+      .catch(function (e) {
+        setErr(e.message);
+      });
+  }, []);
+
+  useEffect(function () {
+    load();
+  }, [load]);
+
+  var term = String(q || "").trim().toLowerCase().replace(/^@/, "");
+  var matches = term
+    ? all
+        .filter(function (a) {
+          var n = String(a.name || "").toLowerCase();
+          var u = String(a.username || "").toLowerCase();
+          return n.indexOf(term) !== -1 || u.indexOf(term) !== -1;
+        })
+        .slice(0, 8)
+    : [];
+  var chosen = all.filter(function (a) {
+    return a.id === sel;
+  })[0];
+
+  var apply = function (sign) {
+    var v = Ln(amt);
+    setErr("");
+    setMsg("");
+    if (!sel) {
+      setErr("اكتب يوزر العضو واختاره من النتيجة.");
+      return;
+    }
+    if (!(v > 0)) {
+      setErr("اكتب المبلغ بالأرقام.");
+      return;
+    }
+    if (String(note).trim().length < 3) {
+      setErr("اكتب ملاحظة (مرجع التحصيل) — مطلوبة في كل حركة.");
+      return;
+    }
+    setBusy(true);
+    var fn = sign > 0 ? rg : ng;
+    fn(sel, v, bucket, String(note).trim())
+      .then(function () {
+        setMsg(sign > 0 ? "اتزود الرصيد ✓" : "اتخصم من الرصيد ✓");
+        setAmt("");
+        setNote("");
+        load();
+      })
+      .catch(function (e) {
+        setErr(e.message);
+      })
+      .finally(function () {
+        setBusy(false);
+      });
+  };
+
+  return h(
+    "div",
+    { className: "tr-page" },
+    h("h1", { className: "tr-h1", children: "الأرصدة" }),
+    h("p", {
+      className: "tr-p tr-p-lead",
+      children: "اكتب يوزر العضو، اختاره، وحدد المبلغ والرصيد اللي هيزود أو يتخصم. كل حركة بتتسجل باسمك ومعاها ملاحظتك."
+    }),
+    h(ce, { message: err }),
+    msg ? h("p", { className: "tr-ok", children: msg }) : null,
+    h(
+      "section",
+      { className: "tr-card" },
+      h(F, {
+        label: "يوزر العضو",
+        children: h("input", {
+          className: "mh-input",
+          placeholder: "اكتب اسم العضو أو اليوزر",
+          value: q,
+          onChange: function (e) {
+            setQ(e.target.value);
+            setSel("");
+          }
+        })
+      }),
+      term && matches.length === 0
+        ? h("p", { className: "mh-hint", children: "مفيش عضو بالاسم ده." })
+        : null,
+      matches.length
+        ? h(
+            "div",
+            { className: "tr-accpick" },
+            matches.map(function (a) {
+              return h(
+                "button",
+                {
+                  key: a.id,
+                  type: "button",
+                  className: "tr-accchip" + (a.id === sel ? " is-on" : ""),
+                  "aria-pressed": a.id === sel,
+                  onClick: function () {
+                    setSel(a.id);
+                  }
+                },
+                h("span", { children: a.name })
+              );
+            })
+          )
+        : null,
+      chosen
+        ? h("p", {
+            className: "mh-hint",
+            children:
+              "المختار: " + chosen.name + " · حملات " + O(chosen.campaign_available ?? 0) + " · أرباح " + O(chosen.available)
+          })
+        : null,
+      h(
+        "div",
+        { className: "tr-two" },
+        h(F, {
+          label: "المبلغ",
+          children: h("input", {
+            className: "mh-input",
+            inputMode: "decimal",
+            value: amt,
+            onChange: function (e) {
+              setAmt(e.target.value);
+            }
+          })
+        }),
+        h(F, {
+          label: "الرصيد",
+          children: h(da, {
+            label: "",
+            options: [
+              { value: "campaign", label: "رصيد الحملات" },
+              { value: "available", label: "رصيد المهمات (أرباح)" }
+            ],
+            value: bucket,
+            onChange: setBucket
+          })
+        })
+      ),
+      h(F, {
+        label: "ملاحظة (مرجع التحصيل)",
+        children: h("input", {
+          className: "mh-input",
+          value: note,
+          onChange: function (e) {
+            setNote(e.target.value);
+          }
+        })
+      }),
+      h(
+        "div",
+        { className: "tr-cta tr-cta-two" },
+        h(ae, { onClick: function () { apply(1); }, disabled: busy, children: "زود الرصيد" }),
+        h(ae, {
+          variant: "secondary",
+          onClick: function () {
+            apply(-1);
+          },
+          disabled: busy,
+          children: "اخصم"
+        })
+      )
+    )
+  );
+}
+
+/* ---------- أزرار الحملة: إيقاف / إلغاء ---------- */
+function CampaignControls(props) {
+  var t = props.task;
+  var st = useState(t.status);
+  var status = st[0];
+  var setStatus = st[1];
+  var st2 = useState(false);
+  var busy = st2[0];
+  var setBusy = st2[1];
+  var st3 = useState("");
+  var note = st3[0];
+  var setNote = st3[1];
+  var st4 = useState(false);
+  var asking = st4[0];
+  var setAsking = st4[1];
+
+  var stop = function (e) {
+    if (e && e.stopPropagation) e.stopPropagation();
+  };
+
+  var pause = function (e) {
+    stop(e);
+    setBusy(true);
+    setNote("");
+    pauseTask(t.id)
+      .then(function () {
+        setStatus("paused");
+        setNote("اتوقفت مؤقتًا — مش هتظهر للأعضاء لحد ما ترجعها.");
+      })
+      .catch(function (er) {
+        setNote(er.message);
+      })
+      .finally(function () {
+        setBusy(false);
+      });
+  };
+
+  var resume = function (e) {
+    stop(e);
+    setBusy(true);
+    setNote("");
+    resumeTask(t.id)
+      .then(function () {
+        setStatus("open");
+        setNote("رجعت شغالة ✓");
+      })
+      .catch(function (er) {
+        setNote(er.message);
+      })
+      .finally(function () {
+        setBusy(false);
+      });
+  };
+
+  var cancel = function (e) {
+    stop(e);
+    setBusy(true);
+    setNote("");
+    cancelTask(t.id)
+      .then(function (r) {
+        setStatus("closed");
+        setAsking(false);
+        setNote("اتلغت الحملة ✓ ورجع " + O(r.refund) + " لرصيد الحملات.");
+      })
+      .catch(function (er) {
+        setNote(er.message);
+      })
+      .finally(function () {
+        setBusy(false);
+      });
+  };
+
+  if (status === "closed")
+    return h("p", { className: "mh-hint", children: note || "الحملة دي مقفولة." });
+
+  return h(
+    "div",
+    { className: "tr-cta tr-cta-two tr-campctl" },
+    asking
+      ? h(
+          "div",
+          { className: "tr-cta tr-cta-two", onClick: stop },
+          h(ae, { compact: true, disabled: busy, onClick: cancel, children: busy ? "بيتلغي…" : "أيوه الغيها" }),
+          h(ae, {
+            variant: "secondary",
+            compact: true,
+            disabled: busy,
+            onClick: function (e) {
+              stop(e);
+              setAsking(false);
+            },
+            children: "رجوع"
+          })
+        )
+      : h(
+          "div",
+          { className: "tr-cta tr-cta-two", onClick: stop },
+          status === "paused"
+            ? h(ae, { compact: true, disabled: busy, onClick: resume, children: "رجّع الحملة" })
+            : h(ae, { compact: true, disabled: busy, onClick: pause, children: "إيقاف مؤقت" }),
+          h(ae, {
+            variant: "secondary",
+            compact: true,
+            disabled: busy,
+            onClick: function (e) {
+              stop(e);
+              setAsking(true);
+            },
+            children: "إلغاء الحملة"
+          })
+        ),
+    note ? h("p", { className: "mh-hint", children: note }) : null
+  );
+}
+
+
+  function R_({ profile: t }) {
+    let [e, r] = E.default.useState([]),
+      [n, s] = E.default.useState(null),
+      [i, o] = E.default.useState(null),
+      [a, l] = E.default.useState([]),
+      [u, d] = E.default.useState(""),
+      [f, h] = E.default.useState(!0),
+      g = E.default.useCallback(async () => {
+        try {
+          let [k, p] = await Promise.all([Xm(), si(t.id)]);
+          (r(k), s(p));
+        } catch (k) {
+          d(k.message);
+        } finally {
+          h(!1);
+        }
+      }, [t.id]);
+    E.default.useEffect(() => {
+      g();
+    }, [g]);
+    let v = async (k) => {
+      (o(k), l([]));
+      try {
+        l(await Zm(k));
+      } catch (p) {
+        d(p.message);
+      }
+    };
+    if (f) return (0, c.jsx)(ar, {});
+    let w = i ? e.find((k) => k.id === i) : void 0;
+    return w
+      ? (0, c.jsxs)(c.Fragment, {
+          children: [
+            (0, c.jsx)("button", {
+              type: "button",
+              className: "mh-back",
+              onClick: () => o(null),
+              children: "رجوع لحملاتي",
+            }),
+            (0, c.jsx)(ha, { task: w }),
+            (0, c.jsx)("h2", { className: "mh-title", children: w.title }),
+            (0, c.jsxs)("p", {
+              className: "mh-meta",
+              children: [
+                (0, c.jsx)(fa, { task: w }),
+                " \xB7 ",
+                a.length,
+                " تسليم وصل",
+              ],
+            }),
+            (0, c.jsx)("p", { className: "mh-body", children: w.brief }),
+            t.role === "admin" && w.price_total != null
+              ? (0, c.jsxs)("div", {
+                  className: "mh-panel",
+                  children: [
+                    (0, c.jsx)("span", {
+                      className: "mh-k",
+                      children: "حساب السعر",
+                    }),
+                    (0, c.jsxs)("p", {
+                      className: "mh-hint",
+                      children: [
+                        "سعر الألف ",
+                        O(w.rate_per_1000 ?? 0),
+                        " لكل 1000 ",
+                        ii(w.interaction ?? ""),
+                        " \xB7 الكمية ",
+                        w.slots,
+                      ],
+                    }),
+                    (0, c.jsxs)("p", {
+                      className: "mh-hint",
+                      children: [
+                        "دفعت ",
+                        O(w.price_total),
+                        " \xB7 نسبة الموقع ",
+                        O(w.fee_total ?? 0),
+                        " (",
+                        w.margin_pct ?? 0,
+                        "%) \xB7 للعاملين ",
+                        O(w.pool_total ?? 0),
+                      ],
+                    }),
+                  ],
+                })
+              : null,
+            (0, c.jsxs)("div", {
+              className: "mh-panel",
+              children: [
+                (0, c.jsx)("span", {
+                  className: "mh-k",
+                  children: "المطلوب من العضو",
+                }),
+                (0, c.jsx)("p", { className: "mh-body", children: w.proof }),
+              ],
+            }),
+            w.target_username
+              ? (0, c.jsxs)("div", {
+                  className: "mh-panel",
+                  children: [
+                    (0, c.jsx)("span", {
+                      className: "mh-k",
+                      children: "الحساب المستهدف",
+                    }),
+                    (0, c.jsxs)("p", {
+                      className: "mh-answer",
+                      dir: "ltr",
+                      style: { textAlign: "left" },
+                      children: ["@", w.target_username],
+                    }),
+                  ],
+                })
+              : null,
+            ,
+            (0, c.jsxs)("div", {
+              className: "mh-head",
+              children: [
+                (0, c.jsx)("h2", {
+                  className: "mh-h2",
+                  children: "التسليمات اللي وصلت",
+                }),
+                (0, c.jsx)("span", {
+                  className: "mh-count",
+                  children: a.length,
+                }),
+              ],
+            }),
+            (0, c.jsx)(ce, { message: u }),
+            a.length
+              ? a.map((k) =>
+                  (0, c.jsxs)(
+                    "div",
+                    {
+                      className: "mh-panel",
+                      children: [
+                        (0, c.jsxs)("div", {
+                          className: "mh-task-top",
+                          children: [
+                            (0, c.jsx)("span", {
+                              className: "mh-row-title",
+                              children: k.member_name,
+                            }),
+                            (0, c.jsx)(li, { status: k.status }),
+                          ],
+                        }),
+                        (0, c.jsxs)("span", {
+                          className: "mh-meta",
+                          children: [
+                            or(k.created_at),
+                            " \xB7 ",
+                            k.units,
+                            " وحدة \xB7 ",
+                            O(k.reward),
+                          ],
+                        }),
+                        (0, c.jsx)("p", {
+                          className: "mh-answer",
+                          children: k.answer,
+                        }),
+                      ],
+                    },
+                    k.id,
+                  ),
+                )
+              : (0, c.jsx)("p", {
+                  className: "mh-lead",
+                  children: "لسه محدش بعت تسليم.",
+                }),
+          ],
+        })
+      : (0, c.jsxs)(c.Fragment, {
+          children: [
+            (0, c.jsxs)("div", {
+              className: "mh-head",
+              children: [
+                (0, c.jsx)("h2", { className: "mh-h2", children: "حملاتي" }),
+                (0, c.jsx)("span", {
+                  className: "mh-count",
+                  children: e.length,
+                }),
+              ],
+            }),
+            (0, c.jsxs)("p", {
+              className: "mh-lead",
+              children: [
+                "رصيد الحملات ",
+                O(n?.campaign_available ?? 0),
+                " \xB7 محجوز في حملات شغالة ",
+                O(n?.escrow ?? 0),
+                ".",
+              ],
+            }),
+            (0, c.jsx)(ce, { message: u }),
+            e.length === 0
+              ? (0, c.jsx)("p", {
+                  className: "mh-lead",
+                  children: "لسه منشرتش حملات. ابدأ من \xABمهمة جديدة\xBB.",
+                })
+              : null,
+            (0, c.jsx)("div", {
+              className: "mh-list",
+              children: e.map((k) =>
+                (0, c.jsxs)(
+                  "div",
+                  {
+                    className: "mh-task mh-task-static",
+                    onClick: () => void v(k.id),
+                    children: [
+                      (0, c.jsx)(ha, { task: k }),
+                      (0, c.jsx)("span", {
+                        className: "mh-task-title",
+                        children: k.title,
+                      }),
+                      (0, c.jsxs)("div", {
+                        className: "mh-task-bottom",
+                        children: [
+                          (0, c.jsx)(fa, { task: k }),
+                          (0, c.jsxs)("span", {
+                            className: "mh-meta",
+                            children: [
+                              k.taken,
+                              " وحدة \xB7 ",
+                              k.submissions_count ?? 0,
+                              " تسليم",
+                            ],
+                          }),
+                        ],
+                      }),
+                      (0, c.jsx)(CampaignControls, { task: k }),
+                    ],
+                  },
+                  k.id,
+                ),
+              ),
+            }),
+          ],
+        });
+  }
+  function x_({ profile: t, onDone: e }) {
+    let [r, n] = E.default.useState(""),
+      [s, i] = E.default.useState(""),
+      [o, a] = E.default.useState(""),
+      [l, u] = E.default.useState(""),
+      [d, f] = E.default.useState(jr[0].id),
+      [h, g] = E.default.useState(Lr[0].id),
+      [v, w] = E.default.useState("500"),
+      [Zk, Zks] = E.default.useState(""),
+      [k, p] = E.default.useState(null),
+      [m, y] = E.default.useState(null),
+      [_, S] = E.default.useState(""),
+      [T, b] = E.default.useState(""),
+      [x, L] = E.default.useState(null),
+      [I, Ie] = E.default.useState(!1),
+      ke = Math.max(0, Math.floor(Ln(v))),
+      pa = ii(h),
+      ma = E.default.useCallback(() => {
+        si(t.id)
+          .then(p)
+          .catch((V) => b(V.message));
+      }, [t.id]);
+    (E.default.useEffect(() => {
+      ma();
+    }, [ma]),
+      E.default.useEffect(() => {
+        if (!ke) {
+          (y(null), S(""));
+          return;
+        }
+        let V = !0,
+          Rg = setTimeout(() => {
+            tg(d, h, ke)
+              .then((ga) => {
+                V && (y(ga), S(""));
+              })
+              .catch((ga) => {
+                V && (y(null), S(ga.message));
+              });
+          }, 250);
+        return () => {
+          ((V = !1), clearTimeout(Rg));
+        };
+      }, [d, h, ke]));
+    let Tc = k && m != null ? m <= k.campaign_available : !0,
+      Tg = async () => {
+        if (r.trim().length < 5) return b("اكتب عنوان واضح للمهمة.");
+        if (!ke || ke < 1) return b("اكتب الكمية المطلوبة (رقم من 1 وأكبر).");
+        if (!Zk.trim() || Zk.trim().length < 2)
+          return b(
+            "اكتب اسم المستخدم المستهدف — الحساب اللي الأعضاء هيتفاعلوا معاه.",
+          );
+        if (m == null) return b(_ || "لسه بنحسب السعر، استنى لحظة وجرّب تاني.");
+        if (!Tc) return b("رصيد الحملات مش كافي للسعر ده.");
+        (Ie(!0), b(""));
+        try {
+          (await eg({
+            title: r.trim(),
+            platform: d,
+            interaction: h,
+            quantity: ke,
+            username: Zk.trim(),
+            brief: "",
+            steps: [],
+            proof: "",
+          }),
+            L({ qty: ke, total: m }),
+            Zks(""),
+            n(""),
+            i(""),
+            a(""),
+            u(""),
+            ma());
+        } catch (V) {
+          b(V.message);
+        } finally {
+          Ie(!1);
+        }
+      };
+    return (0, c.jsxs)(c.Fragment, {
+      children: [
+        (0, c.jsxs)("p", {
+          className: "mh-lead",
+          children: [
+            "رصيد الحملات ",
+            O(k?.campaign_available ?? 0),
+            ". السعر بيتحسب في السيرفر وبيتخصم من رصيد الحملات وقت النشر بس.",
+          ],
+        }),
+        x
+          ? (0, c.jsxs)(Bn, {
+              title: "الحملة اتنشرت",
+              children: [
+                "اتنشرت ",
+                x.qty,
+                " ",
+                pa,
+                "، واتخصم ",
+                O(x.total),
+                " من رصيد الحملات.",
+              ],
+            })
+          : null,
+        (0, c.jsxs)("div", {
+          className: "mh-panel",
+          children: [
+            (0, c.jsx)(da, {
+              label: "المنصة",
+              options: jr.map((V) => ({ value: V.id, label: V.label })),
+              value: d,
+              onChange: f,
+            }),
+            (0, c.jsx)(da, {
+              label: "نوع التفاعل",
+              options: Lr.map((V) => ({ value: V.id, label: V.label })),
+              value: h,
+              onChange: g,
+            }),
+            (0, c.jsx)(F, {
+              label: "اسم المستخدم المستهدف",
+              children: (0, c.jsx)("input", {
+                className: "mh-input",
+                dir: "ltr",
+                autoComplete: "off",
+                autoCapitalize: "none",
+                spellCheck: !1,
+                value: Zk,
+                onChange: (V) => Zks(V.target.value.replace(/^@+/, "")),
+                placeholder: "username",
+              }),
+            }),
+            (0, c.jsx)("p", {
+              className: "mh-hint",
+              children:
+                "اكتب اسم الحساب اللي الأعضاء هيتابعوه أو يعملوله لايك — من غير علامة الأت في الأول.",
+            }),
+            (0, c.jsx)(F, {
+              label: `العدد المطلوب (${Ec(h)})`,
+              children: (0, c.jsx)("input", {
+                className: "mh-input",
+                inputMode: "numeric",
+                value: v,
+                onChange: (V) => w(V.target.value),
+                placeholder: "500",
+              }),
+            }),
+            (0, c.jsxs)("div", {
+              className: "mh-panel mh-quote",
+              children: [
+                (0, c.jsx)("span", { className: "mh-k", children: "السعر" }),
+                (0, c.jsx)("p", {
+                  className: "mh-body",
+                  children:
+                    m != null
+                      ? `هتدفع ${O(m)} من رصيد الحملات`
+                      : "بنحسب السعر…",
+                }),
+                _
+                  ? (0, c.jsx)("p", { className: "mh-hint", children: _ })
+                  : null,
+                !Tc && m != null
+                  ? (0, c.jsxs)("p", {
+                      className: "mh-hint",
+                      children: [
+                        "رصيد الحملات مش كافي — محتاج ",
+                        O(m),
+                        " وعندك",
+                        " ",
+                        O(k?.campaign_available ?? 0),
+                        ".",
+                      ],
+                    })
+                  : null,
+              ],
+            }),
+            (0, c.jsx)(F, {
+              label: "عنوان الحملة",
+              children: (0, c.jsx)("input", {
+                className: "mh-input",
+                value: r,
+                onChange: (V) => n(V.target.value),
+                placeholder: "مثال: متابعات لحسابي الجديد",
+              }),
+            }),
+            (0, c.jsx)(ce, { message: T }),
+            (0, c.jsx)("div", {
+              className: "mh-cta",
+              children: (0, c.jsx)(ae, {
+                onClick: Tg,
+                disabled: I,
+                children: I ? "بينشر…" : "انشر الحملة",
+              }),
+            }),
+            (0, c.jsx)("div", {
+              className: "mh-actions",
+              children: (0, c.jsx)(ae, {
+                variant: "secondary",
+                compact: !0,
+                onClick: e,
+                children: "رجوع لحملاتي",
+              }),
+            }),
+          ],
+        }),
+      ],
+    });
+  }
+  function C_() {
+    let [t, e] = E.default.useState([]),
+      [r, n] = E.default.useState(null),
+      [s, i] = E.default.useState(""),
+      [o, a] = E.default.useState("campaign"),
+      [l, u] = E.default.useState("100"),
+      [d, f] = E.default.useState(""),
+      [h, g] = E.default.useState(""),
+      [v, w] = E.default.useState(""),
+      [k, p] = E.default.useState(!1),
+      m = E.default.useCallback(async () => {
+        try {
+          let S = await kc();
+          (e(S),
+            i((T) => T || (S[0]?.id ?? "")),
+            lg()
+              .then(n)
+              .catch(() => n(null)));
+        } catch (S) {
+          g(S.message);
+        }
+      }, []);
+    E.default.useEffect(() => {
+      m();
+    }, [m]);
+    let y = async (S) => {
+        let T = Ln(l);
+        if (!s) return g("اختار الحساب الأول.");
+        if (!T) return g("اكتب المبلغ بالأرقام.");
+        if (d.trim().length < 3)
+          return g("اكتب ملاحظة (مرجع التحصيل) — مطلوبة في كل حركة.");
+        (p(!0), g(""), w(""));
+        try {
+          (S ? await rg(s, T, o, d.trim()) : await ng(s, T, o, d.trim()),
+            w(
+              S
+                ? "تمت الإضافة، والحركة اتسجلت باسمك."
+                : "تم الخصم، والحركة اتسجلت باسمك.",
+            ),
+            f(""),
+            await m());
+        } catch (b) {
+          g(b.message);
+        } finally {
+          p(!1);
+        }
+      },
+      _ = t.find((S) => S.id === s);
+    return (0, c.jsxs)(c.Fragment, {
+      children: [
+        (0, c.jsx)("p", {
+          className: "mh-lead",
+          children:
+            "تزوّد رصيد حملات أو أرباح لأي حساب، أو تخصم منه. كل حركة بتتسجل باسمك ومعاها ملاحظتك.",
+        }),
+        r
+          ? (0, c.jsxs)("p", {
+              className: "mh-hint",
+              children: [
+                "أرباح الموقع: هوامش الحملات ",
+                O(r.campaign_fees),
+                " \xB7 عمولات السحب المحوّلة",
+                " ",
+                O(r.withdrawal_fees),
+                " \xB7 الإجمالي ",
+                O(r.total),
+              ],
+            })
+          : null,
+        (0, c.jsxs)("div", {
+          className: "mh-panel",
+          children: [
+            (0, c.jsx)(F, {
+              label: "الحساب",
+              children: (0, c.jsx)("select", {
+                className: "mh-input",
+                value: s,
+                onChange: (S) => i(S.target.value),
+                children: t.map((S) =>
+                  (0, c.jsxs)(
+                    "option",
+                    {
+                      value: S.id,
+                      children: [
+                        S.name,
+                        " \xB7 ",
+                        Un(S.role),
+                        " \xB7 حملات ",
+                        O(S.campaign_available ?? 0),
+                        " \xB7 أرباح ",
+                        O(S.available),
+                      ],
+                    },
+                    S.id,
+                  ),
+                ),
+              }),
+            }),
+            (0, c.jsx)(da, {
+              label: "الرصيد",
+              options: [
+                { value: "campaign", label: "رصيد الحملات" },
+                { value: "earnings", label: "الأرباح" },
+              ],
+              value: o,
+              onChange: (S) => a(S),
+            }),
+            (0, c.jsxs)("div", {
+              className: "mh-two",
+              children: [
+                (0, c.jsx)(F, {
+                  label: "المبلغ (ج.م)",
+                  children: (0, c.jsx)("input", {
+                    className: "mh-input",
+                    inputMode: "decimal",
+                    value: l,
+                    onChange: (S) => u(S.target.value),
+                  }),
+                }),
+                (0, c.jsx)(F, {
+                  label: "ملاحظة / مرجع التحصيل",
+                  children: (0, c.jsx)("input", {
+                    className: "mh-input",
+                    value: d,
+                    onChange: (S) => f(S.target.value),
+                    placeholder: "مثال: كاش 200 من واتساب",
+                  }),
+                }),
+              ],
+            }),
+            _
+              ? (0, c.jsxs)("p", {
+                  className: "mh-hint",
+                  children: [
+                    _.name,
+                    ": حملات ",
+                    O(_.campaign_available ?? 0),
+                    " \xB7 أرباح ",
+                    O(_.available),
+                    " \xB7 معلّق",
+                    " ",
+                    O(_.pending),
+                    " \xB7 محجوز ",
+                    O(_.escrow),
+                  ],
+                })
+              : null,
+            (0, c.jsx)(ce, { message: h }),
+            v ? (0, c.jsx)("p", { className: "mh-hint", children: v }) : null,
+            (0, c.jsxs)("div", {
+              className: "mh-actions",
+              children: [
+                (0, c.jsx)(ae, {
+                  onClick: () => void y(!0),
+                  disabled: k,
+                  children: k ? "لحظة…" : "زوّد الرصيد",
+                }),
+                (0, c.jsx)(ae, {
+                  variant: "secondary",
+                  onClick: () => void y(!1),
+                  disabled: k,
+                  children: "اخصم",
+                }),
+              ],
+            }),
+          ],
+        }),
+      ],
+    });
+  }
+  function A_({ values: t, onSaved: e }) {
+    let r = E.default.useMemo(
+        () => [
+          ...bc.map((v) => v.key),
+          "margin_pct",
+          "withdraw_min",
+          "withdraw_fee_pct",
+        ],
+        [],
+      ),
+      [n, s] = E.default.useState(() => {
+        let v = {};
+        for (let w of Fn) v[w.key] = oi(t, w.key);
+        for (let w of r) v[w] = oi(t, w);
+        return v;
+      }),
+      [i, o] = E.default.useState(!1),
+      [a, l] = E.default.useState(""),
+      [u, d] = E.default.useState(""),
+      f = (v, w) => {
+        (s((k) => ({ ...k, [v]: w })), d(""));
+      },
+      h = () => {
+        let v = {};
+        for (let w of Fn) v[w.key] = w.fallback;
+        for (let w of r) v[w] = oi({}, w);
+        (s(v), d(""), l(""));
+      },
+      g = async () => {
+        (o(!0), l(""), d(""));
+        try {
+          let v = [
+            ...Fn.map((p) => ({ key: p.key, value: (n[p.key] ?? "").trim() })),
+            ...r.map((p) => ({ key: p, value: (n[p] ?? "").trim() })),
+          ];
+          for (let p of bc) {
+            if ((n[p.key] ?? "").trim() === "") continue;
+            if (!($n(n, p.key, "0") > 0))
+              throw new Error(
+                `سعر ${p.platform.label} — ${p.interaction.label} لازم يكون أكبر من صفر.`,
+              );
+          }
+          if (!($n(n, "withdraw_min", "0") > 0))
+            throw new Error("أقل مبلغ للسحب لازم يكون أكبر من صفر.");
+          for (let p of ["margin_pct", "withdraw_fee_pct"]) {
+            let m = $n(n, p, "0");
+            if (m < 0 || m >= 100)
+              throw new Error("النسبة لازم تكون من 0 لأقل من 100.");
+          }
+          await hg(v);
+          let k = {};
+          for (let p of v) k[p.key] = p.value;
+          (e(k),
+            d(
+              "اتحفظ. التغيير ظاهر لكل الزوار على طول، وأي خانة تسيبها فاضية بترجع للقيمة الأصلية.",
+            ));
+        } catch (v) {
+          l(v.message);
+        } finally {
+          o(!1);
+        }
+      };
+    return (0, c.jsxs)(c.Fragment, {
+      children: [
+        (0, c.jsx)("p", {
+          className: "mh-lead",
+          children:
+            "عدّل النصوص والأسعار اللي الزوار بيشوفوها. أي خانة تسيبها فاضية بترجع للقيمة الأصلية، والحفظ بيسري على الكل على طول.",
+        }),
+        (0, c.jsxs)("div", {
+          className: "mh-panel",
+          children: [
+            (0, c.jsx)("span", { className: "mh-k", children: "النصوص" }),
+            Fn.map((v) =>
+              (0, c.jsxs)(
+                F,
+                {
+                  label: v.label,
+                  children: [
+                    v.multiline
+                      ? (0, c.jsx)("textarea", {
+                          className: "mh-input",
+                          rows: 3,
+                          value: n[v.key] ?? "",
+                          onChange: (w) => f(v.key, w.target.value),
+                        })
+                      : (0, c.jsx)("input", {
+                          className: "mh-input",
+                          value: n[v.key] ?? "",
+                          onChange: (w) => f(v.key, w.target.value),
+                        }),
+                    v.hint
+                      ? (0, c.jsx)("span", {
+                          className: "mh-hint",
+                          children: v.hint,
+                        })
+                      : null,
+                  ],
+                },
+                v.key,
+              ),
+            ),
+          ],
+        }),
+        (0, c.jsxs)("div", {
+          className: "mh-panel",
+          children: [
+            (0, c.jsx)("span", {
+              className: "mh-k",
+              children: "أسعار التفاعلات (ج.م لكل 1000)",
+            }),
+            (0, c.jsx)("p", {
+              className: "mh-hint",
+              children:
+                "السعر ده اللي بيتحسب منه سعر أي حملة جديدة. تعديله مابيغيّرش أسعار الحملات المنشورة.",
+            }),
+            jr.map((v) =>
+              (0, c.jsx)(
+                "div",
+                {
+                  className: "mh-two",
+                  children: Lr.map((w) =>
+                    (0, c.jsx)(
+                      F,
+                      {
+                        label: `${v.label} — ${w.label}`,
+                        children: (0, c.jsx)("input", {
+                          className: "mh-input",
+                          inputMode: "decimal",
+                          value: n[ua(v.id, w.id)] ?? "",
+                          onChange: (k) => f(ua(v.id, w.id), k.target.value),
+                        }),
+                      },
+                      w.id,
+                    ),
+                  ),
+                },
+                v.id,
+              ),
+            ),
+            (0, c.jsx)(F, {
+              label: "نسبة الموقع من كل حملة (%)",
+              children: (0, c.jsx)("input", {
+                className: "mh-input",
+                inputMode: "decimal",
+                value: n.margin_pct ?? "",
+                onChange: (v) => f("margin_pct", v.target.value),
+              }),
+            }),
+            (0, c.jsx)("span", {
+              className: "mh-hint",
+              children:
+                "مثال: 100 ج.م لكل 1000 ونسبة 20% → 20 ج.م للموقع و80 ج.م للعاملين.",
+            }),
+          ],
+        }),
+        (0, c.jsxs)("div", {
+          className: "mh-panel",
+          children: [
+            (0, c.jsx)("span", { className: "mh-k", children: "السحب" }),
+            (0, c.jsxs)("div", {
+              className: "mh-two",
+              children: [
+                (0, c.jsx)(F, {
+                  label: "أقل مبلغ للسحب (ج.م)",
+                  children: (0, c.jsx)("input", {
+                    className: "mh-input",
+                    inputMode: "decimal",
+                    value: n.withdraw_min ?? "",
+                    onChange: (v) => f("withdraw_min", v.target.value),
+                  }),
+                }),
+                (0, c.jsx)(F, {
+                  label: "عمولة السحب (%)",
+                  children: (0, c.jsx)("input", {
+                    className: "mh-input",
+                    inputMode: "decimal",
+                    value: n.withdraw_fee_pct ?? "",
+                    onChange: (v) => f("withdraw_fee_pct", v.target.value),
+                  }),
+                }),
+              ],
+            }),
+            (0, c.jsx)("span", {
+              className: "mh-hint",
+              children:
+                "العمولة بتتحسب على المبلغ المطلوب، والصافي هو اللي بيتحوّل للعضو. الحد الأدنى بيتقاس على المبلغ المطلوب قبل العمولة.",
+            }),
+          ],
+        }),
+        (0, c.jsxs)("div", {
+          className: "mh-panel",
+          children: [
+            (0, c.jsx)(ce, { message: a }),
+            u ? (0, c.jsx)("p", { className: "mh-hint", children: u }) : null,
+            (0, c.jsxs)("div", {
+              className: "mh-actions",
+              children: [
+                (0, c.jsx)(ae, {
+                  onClick: () => void g(),
+                  disabled: i,
+                  children: i ? "بنحفظ…" : "حفظ التغييرات",
+                }),
+                (0, c.jsx)(ae, {
+                  variant: "secondary",
+                  onClick: h,
+                  disabled: i,
+                  children: "رجّع النصوص الأصلية",
+                }),
+              ],
+            }),
+          ],
+        }),
+      ],
+    });
+  }
+  function N_() {
+    let [t, e] = E.default.useState([]),
+      [r, n] = E.default.useState(""),
+      [s, i] = E.default.useState(!0),
+      [o, a] = E.default.useState(""),
+      l = E.default.useCallback(async () => {
+        try {
+          (e(await sg()), n(""));
+        } catch (h) {
+          n(h.message);
+        } finally {
+          i(!1);
+        }
+      }, []);
+    E.default.useEffect(() => {
+      l();
+    }, [l]);
+    let u = async (h, g) => {
+      a(h);
+      try {
+        (await ig(h, g), await l());
+      } catch (v) {
+        n(v.message);
+      } finally {
+        a("");
+      }
+    };
+    if (s) return (0, c.jsx)(ar, {});
+    let d = t.filter((h) => h.status === "pending"),
+      f = t.filter((h) => h.status !== "pending");
+    return (0, c.jsxs)(c.Fragment, {
+      children: [
+        (0, c.jsxs)("div", {
+          className: "mh-head",
+          children: [
+            (0, c.jsx)("h2", {
+              className: "mh-h2",
+              children: "مستنية المراجعة",
+            }),
+            (0, c.jsx)("span", { className: "mh-count", children: d.length }),
+          ],
+        }),
+        (0, c.jsx)(ce, { message: r }),
+        d.length === 0
+          ? (0, c.jsx)("p", {
+              className: "mh-lead",
+              children: "مفيش تسليمات مستنية.",
+            })
+          : null,
+        d.map((h) =>
+          (0, c.jsxs)(
+            "div",
+            {
+              className: "mh-panel",
+              children: [
+                (0, c.jsxs)("div", {
+                  className: "mh-task-top",
+                  children: [
+                    (0, c.jsx)("span", {
+                      className: "mh-row-title",
+                      children: h.task_title,
+                    }),
+                    (0, c.jsx)("span", {
+                      className: "mh-money",
+                      children: O(h.reward),
+                    }),
+                  ],
+                }),
+                (0, c.jsxs)("span", {
+                  className: "mh-meta",
+                  children: [
+                    h.member_name,
+                    " \xB7 ",
+                    h.units,
+                    " وحدة \xB7 ",
+                    or(h.created_at),
+                  ],
+                }),
+                (0, c.jsx)("p", { className: "mh-answer", children: h.answer }),
+                (0, c.jsxs)("div", {
+                  className: "mh-actions",
+                  children: [
+                    (0, c.jsx)(ae, {
+                      onClick: () => void u(h.id, !0),
+                      disabled: o === h.id,
+                      children: "اقبل",
+                    }),
+                    (0, c.jsx)(ae, {
+                      variant: "secondary",
+                      onClick: () => void u(h.id, !1),
+                      disabled: o === h.id,
+                      children: "ارفض",
+                    }),
+                  ],
+                }),
+              ],
+            },
+            h.id,
+          ),
+        ),
+        (0, c.jsx)("div", {
+          className: "mh-head",
+          children: (0, c.jsx)("h2", {
+            className: "mh-h2",
+            children: "تمت المراجعة",
+          }),
+        }),
+        f.length
+          ? (0, c.jsx)("ul", {
+              className: "mh-rows",
+              children: f.map((h) =>
+                (0, c.jsxs)(
+                  "li",
+                  {
+                    className: "mh-row",
+                    children: [
+                      (0, c.jsxs)("div", {
+                        className: "mh-row-main",
+                        children: [
+                          (0, c.jsx)("span", {
+                            className: "mh-row-title",
+                            children: h.task_title,
+                          }),
+                          (0, c.jsxs)("span", {
+                            className: "mh-meta",
+                            children: [
+                              h.member_name,
+                              " \xB7 ",
+                              or(h.created_at),
+                            ],
+                          }),
+                        ],
+                      }),
+                      (0, c.jsxs)("div", {
+                        className: "mh-row-end",
+                        children: [
+                          (0, c.jsx)("span", {
+                            className: "mh-money",
+                            children: O(h.reward),
+                          }),
+                          (0, c.jsx)(li, { status: h.status }),
+                        ],
+                      }),
+                    ],
+                  },
+                  h.id,
+                ),
+              ),
+            })
+          : (0, c.jsx)("p", {
+              className: "mh-lead",
+              children: "لسه مفيش حاجة اتراجعت.",
+            }),
+      ],
+    });
+  }
+  function P_() {
+    let [t, e] = E.default.useState([]),
+      [r, n] = E.default.useState(""),
+      [s, i] = E.default.useState(!0),
+      [o, a] = E.default.useState(""),
+      l = E.default.useCallback(async () => {
+        try {
+          (e(await og()), n(""));
+        } catch (h) {
+          n(h.message);
+        } finally {
+          i(!1);
+        }
+      }, []);
+    E.default.useEffect(() => {
+      l();
+    }, [l]);
+    let u = async (h, g) => {
+      a(h);
+      try {
+        (await ag(h, g), await l());
+      } catch (v) {
+        n(v.message);
+      } finally {
+        a("");
+      }
+    };
+    if (s) return (0, c.jsx)(ar, {});
+    let d = t.filter((h) => h.status === "pending"),
+      f = t.filter((h) => h.status !== "pending");
+    return (0, c.jsxs)(c.Fragment, {
+      children: [
+        (0, c.jsxs)("div", {
+          className: "mh-head",
+          children: [
+            (0, c.jsx)("h2", { className: "mh-h2", children: "طلبات مستنية" }),
+            (0, c.jsx)("span", { className: "mh-count", children: d.length }),
+          ],
+        }),
+        (0, c.jsx)(ce, { message: r }),
+        d.length === 0
+          ? (0, c.jsx)("p", {
+              className: "mh-lead",
+              children: "مفيش طلبات سحب مستنية.",
+            })
+          : null,
+        d.map((h) =>
+          (0, c.jsxs)(
+            "div",
+            {
+              className: "mh-panel",
+              children: [
+                (0, c.jsxs)("div", {
+                  className: "mh-task-top",
+                  children: [
+                    (0, c.jsxs)("span", {
+                      className: "mh-row-title",
+                      children: ["هيتحوّل ", O(h.net ?? h.amount - h.fee)],
+                    }),
+                    (0, c.jsx)("span", {
+                      className: "mh-meta",
+                      children: or(h.created_at),
+                    }),
+                  ],
+                }),
+                (0, c.jsxs)("span", {
+                  className: "mh-meta",
+                  children: [
+                    h.member_name,
+                    " \xB7 ",
+                    aa(h.method),
+                    " \xB7 ",
+                    h.account,
+                  ],
+                }),
+                (0, c.jsxs)("span", {
+                  className: "mh-meta",
+                  children: [
+                    "طلب ",
+                    O(h.amount),
+                    " \xB7 عمولة السحب ",
+                    O(h.fee),
+                  ],
+                }),
+                (0, c.jsxs)("div", {
+                  className: "mh-actions",
+                  children: [
+                    (0, c.jsx)(ae, {
+                      onClick: () => void u(h.id, !0),
+                      disabled: o === h.id,
+                      children: "تم التحويل",
+                    }),
+                    (0, c.jsx)(ae, {
+                      variant: "secondary",
+                      onClick: () => void u(h.id, !1),
+                      disabled: o === h.id,
+                      children: "ارفض",
+                    }),
+                  ],
+                }),
+              ],
+            },
+            h.id,
+          ),
+        ),
+        (0, c.jsx)("div", {
+          className: "mh-head",
+          children: (0, c.jsx)("h2", {
+            className: "mh-h2",
+            children: "الطلبات اللي اتحسمت",
+          }),
+        }),
+        f.length
+          ? (0, c.jsx)("ul", {
+              className: "mh-rows",
+              children: f.map((h) =>
+                (0, c.jsxs)(
+                  "li",
+                  {
+                    className: "mh-row",
+                    children: [
+                      (0, c.jsxs)("div", {
+                        className: "mh-row-main",
+                        children: [
+                          (0, c.jsxs)("span", {
+                            className: "mh-row-title",
+                            children: [O(h.amount), " \xB7 ", aa(h.method)],
+                          }),
+                          (0, c.jsxs)("span", {
+                            className: "mh-meta",
+                            children: [
+                              "عمولة ",
+                              O(h.fee),
+                              " \xB7 اتحوّل ",
+                              O(h.net ?? h.amount - h.fee),
+                              " \xB7 ",
+                              h.member_name,
+                              " \xB7",
+                              " ",
+                              or(h.created_at),
+                            ],
+                          }),
+                        ],
+                      }),
+                      (0, c.jsx)(kg, { status: h.status }),
+                    ],
+                  },
+                  h.id,
+                ),
+              ),
+            })
+          : (0, c.jsx)("p", {
+              className: "mh-lead",
+              children: "لسه مفيش طلبات اتحسمت.",
+            }),
+      ],
+    });
+  }
+  function O_() {
+    let [t, e] = E.default.useState([]),
+      [r, n] = E.default.useState("");
+    return (
+      E.default.useEffect(() => {
+        kc()
+          .then(e)
+          .catch((s) => n(s.message));
+      }, []),
+      (0, c.jsxs)(c.Fragment, {
+        children: [
+          (0, c.jsx)("p", {
+            className: "mh-lead",
+            children: "كل الحسابات وأرصدتها. كل واحد برصيده لوحده.",
+          }),
+          (0, c.jsx)(ce, { message: r }),
+          (0, c.jsx)("ul", {
+            className: "mh-rows",
+            children: t.map((s) =>
+              (0, c.jsxs)(
+                "li",
+                {
+                  className: "mh-row",
+                  children: [
+                    (0, c.jsxs)("div", {
+                      className: "mh-row-main",
+                      children: [
+                        (0, c.jsxs)("span", {
+                          className: "mh-row-title",
+                          children: [s.name, " \xB7 ", Un(s.role)],
+                        }),
+                      ],
+                    }),
+                    (0, c.jsxs)("div", {
+                      className: "mh-row-end",
+                      children: [
+                        (0, c.jsxs)("span", {
+                          className: "mh-money",
+                          children: ["أرباح ", O(s.available)],
+                        }),
+                        (0, c.jsxs)("span", {
+                          className: "mh-meta",
+                          children: ["حملات ", O(s.campaign_available ?? 0)],
+                        }),
+                        (0, c.jsxs)("span", {
+                          className: "mh-meta",
+                          children: [
+                            s.tasks_count,
+                            " مهام \xB7 معلّق ",
+                            O(s.pending),
+                          ],
+                        }),
+                      ],
+                    }),
+                  ],
+                },
+                s.id,
+              ),
+            ),
+          }),
+        ],
+      })
+    );
+  }
+
+pg();
+(0, bg.createRoot)(document.getElementById("root")).render((0, c.jsx)(App, {}));
+
+})();
+
+
 /*! Bundled license information:
 
 react/cjs/react.production.min.js:
