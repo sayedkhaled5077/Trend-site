@@ -1149,16 +1149,9 @@ function writeSeen(list) {
   } catch (e) {}
 }
 
-function buildAlerts(profile, subs, withdrawals, adminPending, adminWithdrawals) {
+function buildAlerts(profile, withdrawals, topups, adminWithdrawals, adminTopups) {
   var out = [];
   if (profile.role === "admin") {
-    if (adminPending > 0)
-      out.push({
-        id: "adm-sub-" + adminPending,
-        tone: "wait",
-        title: adminPending + " مهمة مستنية المراجعة",
-        body: "افتح صفحة المراجعة واقبل أو ارفض."
-      });
     if (adminWithdrawals > 0)
       out.push({
         id: "adm-wd-" + adminWithdrawals,
@@ -1166,38 +1159,44 @@ function buildAlerts(profile, subs, withdrawals, adminPending, adminWithdrawals)
         title: adminWithdrawals + " طلب سحب مستني",
         body: "راجع الطلبات وأكّد التحويل."
       });
+    if (adminTopups > 0)
+      out.push({
+        id: "adm-tp-" + adminTopups,
+        tone: "wait",
+        title: adminTopups + " طلب شحن رصيد مستني",
+        body: "افتح طلبات الشحن، حوّل المبلغ، واضغط اتشحن."
+      });
     return out;
   }
-  (subs || []).slice(0, 6).forEach(function (s) {
-    var title = (s.tasks && s.tasks.title) || "مهمة";
-    if (s.status === "approved")
-      out.push({
-        id: "sub-" + s.id + "-approved",
-        tone: "ok",
-        title: "اتقبلت: " + title,
-        body: "المكافأة نزلت رصيد المهمات."
-      });
-    else if (s.status === "pending")
-      out.push({
-        id: "sub-" + s.id + "-pending",
-        tone: "wait",
-        title: "مستنية التأكيد: " + title,
-        body: "بنراجع عدد المتابعين. المكافأة بتنزل لوحدها."
-      });
-  });
   (withdrawals || []).slice(0, 4).forEach(function (w) {
     if (w.status === "paid")
       out.push({
         id: "wd-" + w.id + "-paid",
         tone: "ok",
-        title: "اتحوّل طلب سحب " + O(w.amount),
-        body: aa(w.method)
+        title: "مبروك، تم تحويل " + O(w.amount),
+        body: "الفلوس وصلت على " + aa(w.method) + ". اشتغل أكتر تكسب أكتر."
       });
     if (w.status === "rejected")
       out.push({
         id: "wd-" + w.id + "-rej",
         tone: "bad",
         title: "اترفض طلب سحب " + O(w.amount),
+        body: "اتكلم مع الدعم لو مش واضح السبب."
+      });
+  });
+  (topups || []).slice(0, 4).forEach(function (t) {
+    if (t.status === "approved")
+      out.push({
+        id: "tp-" + t.id + "-ok",
+        tone: "ok",
+        title: "اتشحن رصيد الحملات: " + O(t.amount),
+        body: "الرصيد دخل محفظتك وجاهز لنشر حملة."
+      });
+    if (t.status === "rejected")
+      out.push({
+        id: "tp-" + t.id + "-rej",
+        tone: "bad",
+        title: "طلب شحن " + O(t.amount) + " اترفض",
         body: "اتكلم مع الدعم لو مش واضح السبب."
       });
   });
@@ -1268,6 +1267,7 @@ function navFor(role) {
   ];
   if (role === "admin") {
     items = items.concat([
+      ["topups", "طلبات الشحن"],
       ["review", "المراجعة"],
       ["withdrawals", "طلبات السحب"],
       ["balances", "الأرصدة"],
@@ -1400,6 +1400,124 @@ function AlertsPanel(props) {
 }
 
 
+/* ---------- الفحص وقت التأكيد ---------- */
+function verifyStart(taskId, accountId) {
+  return Z(D().rpc("verify_start", { p_task_id: taskId, p_account_id: accountId || null }))
+    .then(function (r) {
+      return Array.isArray(r) ? r[0] : r;
+    })
+    .catch(function (e) {
+      if (isMissingFn(e)) return { needsSql: true };
+      throw e;
+    });
+}
+
+function verifyResult(id) {
+  return Z(D().rpc("verify_result", { p_id: id }))
+    .then(function (r) {
+      var v = Array.isArray(r) ? r[0] : r;
+      return v || { state: "failed", message: "الفحص مش راجع." };
+    })
+    .catch(function (e) {
+      if (isMissingFn(e)) return { state: "failed", needsSql: true, message: "" };
+      throw e;
+    });
+}
+
+function waitVerify(id, onTick) {
+  return new Promise(function (resolve, reject) {
+    var tries = 0;
+    var tick = function () {
+      verifyResult(id)
+        .then(function (v) {
+          tries += 1;
+          if (v && v.state === "waiting" && tries < 40) {
+            if (onTick) onTick(v);
+            setTimeout(tick, 2000);
+            return;
+          }
+          resolve(v);
+        })
+        .catch(reject);
+    };
+    setTimeout(tick, 1200);
+  });
+}
+
+/* ---------- شحن رصيد الحملات ---------- */
+function topupRequest(amount, note) {
+  return Z(D().rpc("request_topup", { p_amount: amount, p_note: note || null }))
+    .then(function () {
+      return { ok: true };
+    })
+    .catch(function (e) {
+      if (isMissingFn(e)) {
+        return { ok: false, needsSql: true, message: "طلب الشحن محتاج ملف SQL الجديد (جاهز للتسليم)." };
+      }
+      throw e;
+    });
+}
+
+function myTopups() {
+  return Z(D().rpc("my_topup_requests"))
+    .then(function (r) {
+      return r || [];
+    })
+    .catch(function () {
+      return [];
+    });
+}
+
+function adminTopups() {
+  return Z(D().rpc("admin_topups"))
+    .then(function (r) {
+      return r || [];
+    })
+    .catch(function () {
+      return [];
+    });
+}
+
+function adminTopupDecide(id, approve, note) {
+  return Z(D().rpc("admin_topup_decide", { p_id: id, p_approve: !!approve, p_note: note || null }))
+    .then(function () {
+      return { ok: true };
+    })
+    .catch(function (e) {
+      if (isMissingFn(e)) {
+        return { ok: false, needsSql: true, message: "الموافقة محتاجة ملف SQL الجديد (جاهز للتسليم)." };
+      }
+      throw e;
+    });
+}
+
+/* ---------- الحملات: إيقاف / إلغاء ---------- */
+function pauseTask(id) {
+  return Z(D().rpc("pause_task", { p_task_id: id })).then(function () {
+    return { ok: true };
+  });
+}
+
+function resumeTask(id) {
+  return Z(D().rpc("resume_task", { p_task_id: id })).then(function () {
+    return { ok: true };
+  });
+}
+
+function cancelTask(id) {
+  return Z(D().rpc("cancel_task", { p_task_id: id })).then(function (r) {
+    var v = Array.isArray(r) ? r[0] : r;
+    return { ok: true, refund: Number(v || 0) };
+  });
+}
+
+function setWithdrawalNote(note) {
+  return Z(D().rpc("set_last_withdrawal_note", { p_note: note || "" })).catch(function () {
+    return null;
+  });
+}
+
+
 /* ============================================================
    الصفحات: الرئيسية، المهام، الحسابات، المحفظة، الدعم
    ============================================================ */
@@ -1429,7 +1547,7 @@ function HomePage(props) {
       t: "فكرة المنصة",
       body: [
         "تريند بتوصل صاحب الحملة بالعضو اللي بينفّذ. صاحب الحملة بيدفع من رصيد الحملات، والعضو بينفّذ المهمة من حسابه وبيلاقي مكافأته في رصيد المهمات.",
-        "التأكيد آلي: الموقع بيقرا عدد متابعين الحساب المستهدف، وكل ما العدد يزيد بيقبل عدد المهام اللي زاد. مفيش مراجعة يدوية ولا إثبات بالسكرين شوت."
+        "التأكيد من الموقع نفسه: مفيش سكرين شوت ولا مراجعة يدوية."
       ]
     },
     {
@@ -1445,8 +1563,7 @@ function HomePage(props) {
       body: [
         "بيربط لحد 5 حسابات من صفحة «الحسابات»، ويختار الحساب اللي هيشتغل بيه من جوه صفحة المهام.",
         "بينفّذ المهمة بإيده من حسابه: يفتح الحساب المستهدف، يعمل المتابعة أو اللايك، وبعدين يضغط «تأكيد».",
-        "الموقع بيقارن حاجتين: عدد متابعين الحساب المستهدف، وعدد اللي حساب العضو بيتابعهم. لو الاتنين زادوا، المكافأة بتنزل رصيد المهمات على طول.",
-        "الرصيد قابل للسحب في أي وقت من «المحفظة». وقت السحب بيتأكد إن الحساب لسه متابع، ولو شال المتابعة بيتخصم منه."
+        "الرصيد قابل للسحب في أي وقت من «المحفظة»."
       ]
     },
     {
@@ -1553,6 +1670,9 @@ function TasksPage(props) {
   var st11 = useState("");
   var copied = st11[0];
   var setCopied = st11[1];
+  var stOpen = useState(null);
+  var openedFor = stOpen[0];
+  var setOpenedFor = stOpen[1];
 
   var load = useCallback(
     function () {
@@ -1608,20 +1728,66 @@ function TasksPage(props) {
 
   var confirm = function () {
     if (!openTask) return;
+    var acct = pickedAccount || null;
     setBusy(true);
     setMsg("");
     setErr("");
-    Gm(openTask.id, pickedAccount || null)
-      .then(function (r) {
+
+    var pay = function () {
+      return Gm(openTask.id, acct).then(function (r) {
         setMsg(
           r.state === "paid"
             ? "تم ✓ المكافأة نزلت رصيد المهمات."
-            : "اتسجلت ✓ بنراجع عدد المتابعين، والمكافأة بتنزل لوحدها."
+            : "المهمة اتسجلت ✓ وهنأكدها في أقرب وقت."
         );
         load();
+      });
+    };
+
+    if (openTask.platform !== "tiktok") {
+      pay()
+        .catch(function (e) {
+          setErr(e.message);
+        })
+        .finally(function () {
+          setBusy(false);
+        });
+      return;
+    }
+
+    setMsg("بنتأكد من المتابعة…");
+    verifyStart(openTask.id, acct)
+      .then(function (id) {
+        if (id && id.needsSql) return pay();
+        if (!id) throw new Error("مش قادر أبدأ الفحص. جرّب تاني.");
+        return waitVerify(id, function (v) {
+          if (v && v.message) setMsg(v.message);
+        }).then(function (v) {
+          var rose =
+            v &&
+            v.state === "done" &&
+            v.target_before != null &&
+            v.target_now != null &&
+            v.target_now > v.target_before;
+          if (!rose) {
+            setMsg("");
+            setErr((v && v.message) || "مش قادرين نتأكد من المتابعة دلوقتي. جرّب تاني.");
+            return null;
+          }
+          setMsg("المتابعة اتأكدت ✓ بنسلّم المكافأة…");
+          return pay();
+        });
       })
       .catch(function (e) {
-        setErr(e.message);
+        var m = String((e && e.message) || e || "");
+        if (m.indexOf("pg_net") !== -1 || m.indexOf("مش متاح") !== -1) {
+          setMsg("");
+          return pay().catch(function (e2) {
+            setErr(e2.message);
+          });
+        }
+        setMsg("");
+        setErr(m);
       })
       .finally(function () {
         setBusy(false);
@@ -1634,6 +1800,7 @@ function TasksPage(props) {
       return a.id === pickedAccount;
     })[0];
     var done = mine && mine.status === "approved";
+    var opened = openedFor === openTask.id;
     return h(
       "div",
       { className: "tr-page" },
@@ -1679,6 +1846,7 @@ function TasksPage(props) {
                 compact: true,
                 onClick: function () {
                   var u = Zu(openTask.platform, openTask.target_username);
+                  setOpenedFor(openTask.id);
                   if (u) window.open(u, "_blank", "noopener");
                 },
                 children: "افتح " + platLabel(openTask.platform)
@@ -1747,25 +1915,32 @@ function TasksPage(props) {
                 })
               : picked && picked.following_now == null
                 ? h(Bn, {
-                    title: "حسابك لسه مقروءش",
-                    children: "اتأكد إن اسم الحساب مظبوط وإنه عام. من غير ما نقرا حسابك مفيش مكافأة."
+                    title: "الحساب مش ظاهر",
+                    children: "اتأكد إن اسم الحساب مظبوط وإن الحساب عام، وبعدين جرّب تاني."
                   })
-                : h(
-                    "div",
-                    { className: "tr-cta" },
-                    h(ae, {
-                      onClick: confirm,
-                      disabled: busy,
-                      children: busy ? "بيتأكد…" : "تأكيد " + ii(openTask.interaction)
-                    })
-                  ),
+                : opened
+                  ? h(
+                      "div",
+                      { className: "tr-cta tr-cta-two" },
+                      h(ae, {
+                        onClick: confirm,
+                        disabled: busy,
+                        children: busy ? "بنتأكد…" : "تأكيد " + ii(openTask.interaction)
+                      }),
+                      h(ae, {
+                        variant: "secondary",
+                        onClick: function () {
+                          window.location.reload();
+                        },
+                        children: "افتح الموقع تاني"
+                      })
+                    )
+                  : h("p", {
+                      className: "mh-hint",
+                      children: "افتح الحساب من الزرار اللي فوق، اعمل " + ii(openTask.interaction) + "، وارجع هنا."
+                    }),
             h(ce, { message: err }),
-            msg ? h("p", { className: "tr-ok", children: msg }) : null,
-            h("p", {
-              className: "mh-hint",
-              children:
-                "اعمل " + ii(openTask.interaction) + " بالحساب اللي مختاره، وبعدين اضغط الزرار. بنقارن عدد متابعين الحساب المستهدف وعدد اللي حسابك بيتابعهم."
-            })
+            msg ? h("p", { className: "tr-ok", children: msg }) : null
           )
     );
   }
@@ -1938,7 +2113,7 @@ function AccountsPage(props) {
           return;
         }
         setUsername("");
-        setMsg("الحساب اتضاف ✓ بنقرا عدده دلوقتي.");
+        setMsg("الحساب اتضاف ✓");
         props.reload();
       })
       .catch(function (e) {
@@ -2039,7 +2214,7 @@ function AccountsPage(props) {
                       className: "tr-row-sub",
                       children:
                         a.following_now == null
-                          ? "لسه مقريناش الحساب — اتأكد إنه عام والاسم مظبوط"
+                          ? "الحساب مش ظاهر — اتأكد إنه عام والاسم مظبوط"
                           : "بيتابع " + a.following_now + " · " + (a.following_checked_at ? or(a.following_checked_at) : "قريب")
                     })
                   ),
@@ -2088,7 +2263,7 @@ function AccountsPage(props) {
       h("p", {
         className: "mh-hint",
         children:
-          "عشان نقرا عدد اللي بتتابعهم رسمي من ميتا (مش تقدير)، حسابك لازم يكون كريتور. التحويل مجاني وبيدخل إعدادات إنستجرام."
+          "عشان نأكد حسابك بشكل رسمي، لازم يكون كريتور. التحويل مجاني وبيدخل إعدادات إنستجرام."
       }),
       h(
         "ol",
@@ -2225,6 +2400,51 @@ function WalletPage(props) {
       });
   };
 
+  var stNote = useState("");
+  var payoutNote = stNote[0];
+  var setPayoutNote = stNote[1];
+  var stTop = useState("");
+  var topAmount = stTop[0];
+  var setTopAmount = stTop[1];
+  var stTopNote = useState("");
+  var topNote = stTopNote[0];
+  var setTopNote = stTopNote[1];
+  var stTops = useState([]);
+  var myTop = stTops[0];
+  var setMyTop = stTops[1];
+
+  useEffect(function () {
+    myTopups().then(setMyTop);
+  }, []);
+
+  var askTopup = function () {
+    var v = Ln(topAmount);
+    setErr("");
+    setMsg("");
+    if (!(v > 0)) {
+      setErr("اكتب المبلغ اللي محتاجه.");
+      return;
+    }
+    setBusy(true);
+    topupRequest(v, String(topNote || "").trim())
+      .then(function (r) {
+        if (!r.ok) {
+          setErr(r.message || "مش قادر أبعت الطلب.");
+          return;
+        }
+        setTopAmount("");
+        setTopNote("");
+        setMsg("طلب الشحن اتسجل ✓ ومستني صاحب الموقع يبعتلك رقم التحويل.");
+        myTopups().then(setMyTop);
+      })
+      .catch(function (e) {
+        setErr(e.message);
+      })
+      .finally(function () {
+        setBusy(false);
+      });
+  };
+
   var withdraw = function () {
     var v = Ln(amount);
     setErr("");
@@ -2250,13 +2470,19 @@ function WalletPage(props) {
       .then(function (pre) {
         var note =
           pre.deducted > 0
-            ? "اتخصم " + O(pre.deducted) + " لأن حسابات شالت المتابعات. "
+            ? "اتخصم " + O(pre.deducted) + " من رصيد المهمات. "
             : "";
-        return Ym(v, method, String(acc).trim()).then(function () {
-          setAmount("");
-          setMsg(note + "طلب السحب اتسجل ✓ ومستني التأكيد.");
-          load();
-        });
+        var pn = String(payoutNote || "").trim();
+        return Ym(v, method, String(acc).trim())
+          .then(function () {
+            return pn ? setWithdrawalNote(pn) : null;
+          })
+          .then(function () {
+            setAmount("");
+            setPayoutNote("");
+            setMsg(note + "طلب السحب اتسجل ✓ ومستني التأكيد.");
+            load();
+          });
       })
       .catch(function (e) {
         setErr(e.message);
@@ -2323,10 +2549,63 @@ function WalletPage(props) {
     h(
       "section",
       { className: "tr-card" },
+      h("h2", { className: "tr-h2", children: "اشحن رصيد الحملات" }),
+      h("p", {
+        className: "mh-hint",
+        children:
+          "اكتب المبلغ اللي محتاجه. الطلب بيوصل لصاحب الموقع، وهو يبعتلك رقم تحوّل عليه، وبعد ما يحوّل بيشحنلك الرصيد."
+      }),
+      h(
+        "div",
+        { className: "tr-addrow" },
+        h("input", {
+          className: "mh-input",
+          inputMode: "decimal",
+          placeholder: "المبلغ",
+          value: topAmount,
+          onChange: function (e) {
+            setTopAmount(e.target.value);
+          }
+        }),
+        h(ae, { onClick: askTopup, disabled: busy, children: "اطلب" })
+      ),
+      h("input", {
+        className: "mh-input",
+        placeholder: "ملاحظة (اختياري)",
+        value: topNote,
+        onChange: function (e) {
+          setTopNote(e.target.value);
+        }
+      }),
+      myTop.length === 0
+        ? null
+        : h(
+            "ul",
+            { className: "tr-rows" },
+            myTop.map(function (t) {
+              return h(
+                "li",
+                { className: "tr-row", key: t.id },
+                h(
+                  "div",
+                  { className: "tr-row-main" },
+                  h("span", { className: "tr-row-title", children: O(t.amount) }),
+                  h("span", { className: "tr-row-sub", children: or(t.created_at) + (t.owner_note ? " · " + t.owner_note : "") })
+                ),
+                h(kg, {
+                  status: t.status === "approved" ? "paid" : t.status === "rejected" ? "rejected" : "pending"
+                })
+              );
+            })
+          )
+    ),
+    h(
+      "section",
+      { className: "tr-card" },
       h("h2", { className: "tr-h2", children: "اسحب من رصيد المهمات" }),
       h("p", {
         className: "mh-hint",
-        children: "أقل مبلغ " + O(min) + " · رسوم التحويل " + O(fee) + ". وقت السحب بنتأكد إن حساباتك لسه متابعة، ولو شالت المتابعة بيتخصم منها."
+        children: "أقل مبلغ " + O(min) + " · رسوم التحويل " + O(fee) + "."
       }),
       h(
         "div",
@@ -2360,6 +2639,17 @@ function WalletPage(props) {
           value: acc,
           onChange: function (e) {
             setAcc(e.target.value);
+          }
+        })
+      }),
+      h(F, {
+        label: "ملاحظات (طريقة الاستلام)",
+        children: h("input", {
+          className: "mh-input",
+          placeholder: "إنستاباي / فودافون كاش / أورنج كاش / محفظة",
+          value: payoutNote,
+          onChange: function (e) {
+            setPayoutNote(e.target.value);
           }
         })
       }),
@@ -2431,9 +2721,6 @@ function SupportPage(props) {
   var st2 = useState("");
   var body = st2[0];
   var setBody = st2[1];
-  var st3 = useState(props.profile.phone || "");
-  var phone = st3[0];
-  var setPhone = st3[1];
   var st4 = useState(false);
   var busy = st4[0];
   var setBusy = st4[1];
@@ -2470,7 +2757,6 @@ function SupportPage(props) {
     supportSend({
       userId: props.profile.id,
       name: props.profile.name,
-      phone: phone,
       subject: subject,
       body: body
     })
@@ -2525,17 +2811,6 @@ function SupportPage(props) {
           }
         })
       }),
-      h(F, {
-        label: "رقم للتواصل",
-        children: h("input", {
-          className: "mh-input",
-          dir: "ltr",
-          value: phone,
-          onChange: function (e) {
-            setPhone(e.target.value);
-          }
-        })
-      }),
       h(
         "div",
         { className: "tr-cta" },
@@ -2565,7 +2840,7 @@ function SupportPage(props) {
                       "div",
                       { className: "tr-row-main" },
                       h("span", { className: "tr-row-title", children: m.subject || "بدون موضوع" }),
-                      h("span", { className: "tr-row-sub", children: (m.name || "عضو") + (m.phone ? " · " + m.phone : "") + " · " + or(m.created_at) }),
+                      h("span", { className: "tr-row-sub", children: (m.name || "عضو") + " · " + or(m.created_at) }),
                       h("p", { className: "tr-row-body", children: m.body })
                     )
                   );
@@ -2707,18 +2982,21 @@ function App() {
     function () {
       if (!profile) return;
       if (profile.role === "admin") {
-        Promise.all([sg().catch(function () { return []; }), og().catch(function () { return []; })])
+        Promise.all([
+          og().catch(function () { return []; }),
+          adminTopups().catch(function () { return []; })
+        ])
           .then(function (r) {
-            var pend = (r[0] || []).filter(function (s) { return s.status === "pending"; }).length;
-            var wd = (r[1] || []).filter(function (w) { return w.status !== "paid" && w.status !== "rejected"; }).length;
-            setAlerts(buildAlerts(profile, [], [], pend, wd));
+            var wd = (r[0] || []).filter(function (w) { return w.status !== "paid" && w.status !== "rejected"; }).length;
+            var tp = (r[1] || []).length;
+            setAlerts(buildAlerts(profile, [], [], wd, tp));
           })
           .catch(function () {
             setAlerts([]);
           });
         return;
       }
-      Promise.all([Km(profile.id).catch(function () { return []; }), Qm(profile.id).catch(function () { return []; })])
+      Promise.all([Qm(profile.id).catch(function () { return []; }), myTopups().catch(function () { return []; })])
         .then(function (r) {
           setAlerts(buildAlerts(profile, r[0], r[1], 0, 0));
         })
@@ -2968,7 +3246,8 @@ function App() {
     });
   else if (page === "review") body = h(N_, {});
   else if (page === "withdrawals") body = h(P_, {});
-  else if (page === "balances") body = h(C_, {});
+  else if (page === "balances") body = h(BalancesPage2, {});
+  else if (page === "topups") body = h(TopupsPage, {});
   else if (page === "members") body = h(O_, {});
   else if (page === "settings")
     body = h(
@@ -3045,6 +3324,425 @@ function App() {
           }
         })
       : null
+  );
+}
+
+/* ---------- طلبات شحن الرصيد (صاحب الموقع) ---------- */
+function TopupsPage(props) {
+  var st = useState([]);
+  var list = st[0];
+  var setList = st[1];
+  var st2 = useState("");
+  var err = st2[0];
+  var setErr = st2[1];
+  var st3 = useState("");
+  var msg = st3[0];
+  var setMsg = st3[1];
+  var st4 = useState(false);
+  var busy = st4[0];
+  var setBusy = st4[1];
+
+  var load = useCallback(function () {
+    adminTopups()
+      .then(setList)
+      .catch(function (e) {
+        setErr(e.message);
+      });
+  }, []);
+
+  useEffect(function () {
+    load();
+  }, [load]);
+
+  var decide = function (id, approve) {
+    setBusy(true);
+    setErr("");
+    setMsg("");
+    adminTopupDecide(id, approve, "")
+      .then(function (r) {
+        if (!r.ok) {
+          setErr(r.message || "مش قادر أقرر الطلب.");
+          return;
+        }
+        setMsg(approve ? "اتشحن ✓ والرصيد دخل للمحفظة." : "اترفض الطلب.");
+        load();
+      })
+      .catch(function (e) {
+        setErr(e.message);
+      })
+      .finally(function () {
+        setBusy(false);
+      });
+  };
+
+  return h(
+    "div",
+    { className: "tr-page" },
+    h("h1", { className: "tr-h1", children: "طلبات شحن الرصيد" }),
+    h("p", {
+      className: "tr-p tr-p-lead",
+      children: "الأعضاء بيطلبوا شحن رصيد الحملات من المحفظة. حوّل المبلغ على الرقم اللي تبعتلهم هو، وبعدها اضغط «اتشحن» عشان الرصيد يدخل."
+    }),
+    h(ce, { message: err }),
+    msg ? h("p", { className: "tr-ok", children: msg }) : null,
+    list.length === 0
+      ? h("p", { className: "mh-hint", children: "مفيش طلبات مستنية." })
+      : h(
+          "ul",
+          { className: "tr-rows" },
+          list.map(function (t) {
+            return h(
+              "li",
+              { className: "tr-row tr-row-col", key: t.id },
+              h(
+                "div",
+                { className: "tr-row-main" },
+                h("span", { className: "tr-row-title", children: (t.member_name || "عضو") + " · " + O(t.amount) }),
+                h("span", {
+                  className: "tr-row-sub",
+                  children: or(t.created_at) + (t.note ? " · " + t.note : "")
+                })
+              ),
+              h(
+                "div",
+                { className: "tr-row-end" },
+                h(ae, {
+                  compact: true,
+                  disabled: busy,
+                  onClick: function () {
+                    decide(t.id, true);
+                  },
+                  children: "اتشحن"
+                }),
+                h(ae, {
+                  variant: "secondary",
+                  compact: true,
+                  disabled: busy,
+                  onClick: function () {
+                    decide(t.id, false);
+                  },
+                  children: "ارفض"
+                })
+              )
+            );
+          })
+        )
+  );
+}
+
+/* ---------- الأرصدة (صاحب الموقع) — باليوزر ---------- */
+function BalancesPage2(props) {
+  var st = useState([]);
+  var all = st[0];
+  var setAll = st[1];
+  var stQ = useState("");
+  var q = stQ[0];
+  var setQ = stQ[1];
+  var stSel = useState("");
+  var sel = stSel[0];
+  var setSel = stSel[1];
+  var stAmt = useState("");
+  var amt = stAmt[0];
+  var setAmt = stAmt[1];
+  var stBucket = useState("campaign");
+  var bucket = stBucket[0];
+  var setBucket = stBucket[1];
+  var stNote = useState("");
+  var note = stNote[0];
+  var setNote = stNote[1];
+  var stErr = useState("");
+  var err = stErr[0];
+  var setErr = stErr[1];
+  var stMsg = useState("");
+  var msg = stMsg[0];
+  var setMsg = stMsg[1];
+  var stBusy = useState(false);
+  var busy = stBusy[0];
+  var setBusy = stBusy[1];
+
+  var load = useCallback(function () {
+    kc()
+      .then(function (r) {
+        setAll(r || []);
+      })
+      .catch(function (e) {
+        setErr(e.message);
+      });
+  }, []);
+
+  useEffect(function () {
+    load();
+  }, [load]);
+
+  var term = String(q || "").trim().toLowerCase().replace(/^@/, "");
+  var matches = term
+    ? all
+        .filter(function (a) {
+          var n = String(a.name || "").toLowerCase();
+          var u = String(a.username || "").toLowerCase();
+          return n.indexOf(term) !== -1 || u.indexOf(term) !== -1;
+        })
+        .slice(0, 8)
+    : [];
+  var chosen = all.filter(function (a) {
+    return a.id === sel;
+  })[0];
+
+  var apply = function (sign) {
+    var v = Ln(amt);
+    setErr("");
+    setMsg("");
+    if (!sel) {
+      setErr("اكتب يوزر العضو واختاره من النتيجة.");
+      return;
+    }
+    if (!(v > 0)) {
+      setErr("اكتب المبلغ بالأرقام.");
+      return;
+    }
+    if (String(note).trim().length < 3) {
+      setErr("اكتب ملاحظة (مرجع التحصيل) — مطلوبة في كل حركة.");
+      return;
+    }
+    setBusy(true);
+    var fn = sign > 0 ? rg : ng;
+    fn(sel, v, bucket, String(note).trim())
+      .then(function () {
+        setMsg(sign > 0 ? "اتزود الرصيد ✓" : "اتخصم من الرصيد ✓");
+        setAmt("");
+        setNote("");
+        load();
+      })
+      .catch(function (e) {
+        setErr(e.message);
+      })
+      .finally(function () {
+        setBusy(false);
+      });
+  };
+
+  return h(
+    "div",
+    { className: "tr-page" },
+    h("h1", { className: "tr-h1", children: "الأرصدة" }),
+    h("p", {
+      className: "tr-p tr-p-lead",
+      children: "اكتب يوزر العضو، اختاره، وحدد المبلغ والرصيد اللي هيزود أو يتخصم. كل حركة بتتسجل باسمك ومعاها ملاحظتك."
+    }),
+    h(ce, { message: err }),
+    msg ? h("p", { className: "tr-ok", children: msg }) : null,
+    h(
+      "section",
+      { className: "tr-card" },
+      h(F, {
+        label: "يوزر العضو",
+        children: h("input", {
+          className: "mh-input",
+          placeholder: "اكتب اسم العضو أو اليوزر",
+          value: q,
+          onChange: function (e) {
+            setQ(e.target.value);
+            setSel("");
+          }
+        })
+      }),
+      term && matches.length === 0
+        ? h("p", { className: "mh-hint", children: "مفيش عضو بالاسم ده." })
+        : null,
+      matches.length
+        ? h(
+            "div",
+            { className: "tr-accpick" },
+            matches.map(function (a) {
+              return h(
+                "button",
+                {
+                  key: a.id,
+                  type: "button",
+                  className: "tr-accchip" + (a.id === sel ? " is-on" : ""),
+                  "aria-pressed": a.id === sel,
+                  onClick: function () {
+                    setSel(a.id);
+                  }
+                },
+                h("span", { children: a.name })
+              );
+            })
+          )
+        : null,
+      chosen
+        ? h("p", {
+            className: "mh-hint",
+            children:
+              "المختار: " + chosen.name + " · حملات " + O(chosen.campaign_available ?? 0) + " · أرباح " + O(chosen.available)
+          })
+        : null,
+      h(
+        "div",
+        { className: "tr-two" },
+        h(F, {
+          label: "المبلغ",
+          children: h("input", {
+            className: "mh-input",
+            inputMode: "decimal",
+            value: amt,
+            onChange: function (e) {
+              setAmt(e.target.value);
+            }
+          })
+        }),
+        h(F, {
+          label: "الرصيد",
+          children: h(da, {
+            label: "",
+            options: [
+              { value: "campaign", label: "رصيد الحملات" },
+              { value: "available", label: "رصيد المهمات (أرباح)" }
+            ],
+            value: bucket,
+            onChange: setBucket
+          })
+        })
+      ),
+      h(F, {
+        label: "ملاحظة (مرجع التحصيل)",
+        children: h("input", {
+          className: "mh-input",
+          value: note,
+          onChange: function (e) {
+            setNote(e.target.value);
+          }
+        })
+      }),
+      h(
+        "div",
+        { className: "tr-cta tr-cta-two" },
+        h(ae, { onClick: function () { apply(1); }, disabled: busy, children: "زود الرصيد" }),
+        h(ae, {
+          variant: "secondary",
+          onClick: function () {
+            apply(-1);
+          },
+          disabled: busy,
+          children: "اخصم"
+        })
+      )
+    )
+  );
+}
+
+/* ---------- أزرار الحملة: إيقاف / إلغاء ---------- */
+function CampaignControls(props) {
+  var t = props.task;
+  var st = useState(t.status);
+  var status = st[0];
+  var setStatus = st[1];
+  var st2 = useState(false);
+  var busy = st2[0];
+  var setBusy = st2[1];
+  var st3 = useState("");
+  var note = st3[0];
+  var setNote = st3[1];
+  var st4 = useState(false);
+  var asking = st4[0];
+  var setAsking = st4[1];
+
+  var stop = function (e) {
+    if (e && e.stopPropagation) e.stopPropagation();
+  };
+
+  var pause = function (e) {
+    stop(e);
+    setBusy(true);
+    setNote("");
+    pauseTask(t.id)
+      .then(function () {
+        setStatus("paused");
+        setNote("اتوقفت مؤقتًا — مش هتظهر للأعضاء لحد ما ترجعها.");
+      })
+      .catch(function (er) {
+        setNote(er.message);
+      })
+      .finally(function () {
+        setBusy(false);
+      });
+  };
+
+  var resume = function (e) {
+    stop(e);
+    setBusy(true);
+    setNote("");
+    resumeTask(t.id)
+      .then(function () {
+        setStatus("open");
+        setNote("رجعت شغالة ✓");
+      })
+      .catch(function (er) {
+        setNote(er.message);
+      })
+      .finally(function () {
+        setBusy(false);
+      });
+  };
+
+  var cancel = function (e) {
+    stop(e);
+    setBusy(true);
+    setNote("");
+    cancelTask(t.id)
+      .then(function (r) {
+        setStatus("closed");
+        setAsking(false);
+        setNote("اتلغت الحملة ✓ ورجع " + O(r.refund) + " لرصيد الحملات.");
+      })
+      .catch(function (er) {
+        setNote(er.message);
+      })
+      .finally(function () {
+        setBusy(false);
+      });
+  };
+
+  if (status === "closed")
+    return h("p", { className: "mh-hint", children: note || "الحملة دي مقفولة." });
+
+  return h(
+    "div",
+    { className: "tr-cta tr-cta-two tr-campctl" },
+    asking
+      ? h(
+          "div",
+          { className: "tr-cta tr-cta-two", onClick: stop },
+          h(ae, { compact: true, disabled: busy, onClick: cancel, children: busy ? "بيتلغي…" : "أيوه الغيها" }),
+          h(ae, {
+            variant: "secondary",
+            compact: true,
+            disabled: busy,
+            onClick: function (e) {
+              stop(e);
+              setAsking(false);
+            },
+            children: "رجوع"
+          })
+        )
+      : h(
+          "div",
+          { className: "tr-cta tr-cta-two", onClick: stop },
+          status === "paused"
+            ? h(ae, { compact: true, disabled: busy, onClick: resume, children: "رجّع الحملة" })
+            : h(ae, { compact: true, disabled: busy, onClick: pause, children: "إيقاف مؤقت" }),
+          h(ae, {
+            variant: "secondary",
+            compact: true,
+            disabled: busy,
+            onClick: function (e) {
+              stop(e);
+              setAsking(true);
+            },
+            children: "إلغاء الحملة"
+          })
+        ),
+    note ? h("p", { className: "mh-hint", children: note }) : null
   );
 }
 
@@ -3252,10 +3950,9 @@ function App() {
               className: "mh-list",
               children: e.map((k) =>
                 (0, c.jsxs)(
-                  "button",
+                  "div",
                   {
-                    type: "button",
-                    className: "mh-task",
+                    className: "mh-task mh-task-static",
                     onClick: () => void v(k.id),
                     children: [
                       (0, c.jsx)(ha, { task: k }),
@@ -3278,6 +3975,7 @@ function App() {
                           }),
                         ],
                       }),
+                      (0, c.jsx)(CampaignControls, { task: k }),
                     ],
                   },
                   k.id,

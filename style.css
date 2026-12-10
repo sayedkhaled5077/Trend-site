@@ -1955,3 +1955,36 @@ html[data-theme="light"] .tr-hero-card {
 .tr-main .mh-lead {
   font-size: 14px;
 }
+
+/* ---------- صف أزرار مزدوج (تأكيد + فتح الموقع تاني / إيقاف + إلغاء) ---------- */
+.tr-cta-two {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+  width: 100%;
+  min-height: 0;
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+.tr-cta-two .file-button {
+  flex: 1 1 0;
+  min-width: 0;
+  justify-content: center;
+  text-align: center;
+}
+.tr-campctl {
+  margin-top: 10px;
+  padding: 0 14px 12px;
+  flex-wrap: wrap;
+}
+.tr-campctl .tr-cta-two {
+  flex: 1 1 100%;
+}
+.mh-task-static {
+  cursor: pointer;
+}
+.tr-addrow .file-button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
