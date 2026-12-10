@@ -4,12 +4,12 @@
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <meta name="theme-color" content="#fdfcfb" />
-        <title>تريند — مهام بفلوس</title>
+        <title>تريند</title>
         <meta name="description" content="تريند: انشر مهمة تفاعل مدفوعة، أو نفّذ مهمة واستلم أرباحك في محفظتك." />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
         <link
-            href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700&display=swap"
+            href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&display=swap"
             rel="stylesheet"
         />
         <link rel="icon" href="./favicon.ico" sizes="any" />
@@ -70,6 +70,7 @@
                 <h1 class="tr-brand">تريند</h1>
                 <p class="tr-fact">مهام بفلوس</p>
                 <p class="tr-line">انشر مهمة تفاعل مدفوعة، أو نفّذ مهمة واستلم أرباحك في المحفظة.</p>
+                <p class="tr-motto">ابدأ بمهمة واحدة النهاردة. الباقي بيبقى أسهل.</p>
                 <ol class="tr-steps">
                     <li><span class="tr-num">1</span><span>سجّل حسابك بالإيميل.</span></li>
                     <li><span class="tr-num">2</span><span>اختار مهمة من المهام المتاحة ونفّذها من حسابك.</span></li>
@@ -81,6 +82,24 @@
         </div>
         <div id="root"></div>
         <script src="./app.js"></script>
+        <script>
+            // التطبيق بيكتب عنوان التاب من إعداداته كل مرة يرسم، فبنرجّعه
+            // لـ«تريند» بس.
+            (function () {
+                var titleEl = document.querySelector("title");
+                function keep() {
+                    if (document.title !== "تريند") document.title = "تريند";
+                }
+                keep();
+                if (window.MutationObserver && titleEl) {
+                    new MutationObserver(keep).observe(titleEl, {
+                        childList: true,
+                        characterData: true,
+                        subtree: true
+                    });
+                }
+            })();
+        </script>
         <script>
             // الزرار يودّي الزائر على أول خانة في التطبيق، وأول ما يظهر تاب
             // المهام (يعني دخل بحسابه) الهيرو يختفي ويرجع هيدر التطبيق.
