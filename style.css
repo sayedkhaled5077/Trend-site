@@ -982,10 +982,11 @@ html[data-theme="light"] .tr-top {
   height: 30px;
   flex: none;
   border-radius: 9px;
-  background:
-    url("./icon.svg") center / 22px no-repeat,
-    linear-gradient(135deg, #3B82F6, #22D3EE);
-  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.35);
+  background: url("./icon.svg") center / 100% 100% no-repeat;
+  box-shadow: 0 2px 8px rgba(22, 35, 43, 0.28);
+}
+html[data-theme="dark"] .tr-brandmark {
+  background-image: url("./icon-dark.svg");
 }
 .tr-brandname {
   font-family: var(--ds-font-display);
