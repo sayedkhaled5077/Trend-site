@@ -2071,3 +2071,201 @@ html[data-theme="light"] .tr-hero-card {
   margin: 0 0 2px;
   justify-content: flex-start;
 }
+
+/* ---------- لوحة أرقام العضو ---------- */
+.tr-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 4px 0 6px;
+}
+.tr-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--ds-hairline);
+  background: var(--ds-background-1);
+}
+.tr-stat-k {
+  font-size: 11.5px;
+  color: var(--ds-ink-3, #94a3b8);
+}
+.tr-stat-v {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--ds-ink);
+  font-variant-numeric: tabular-nums;
+}
+.tr-stat-money {
+  color: #22c55e;
+}
+@media (max-width: 520px) {
+  .tr-stats {
+    grid-template-columns: 1fr 1fr;
+  }
+  .tr-stats .tr-stat:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---------- الإحالات ---------- */
+.tr-refrow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 10px;
+}
+.tr-refrow .mh-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.tr-refstats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 14px;
+}
+.tr-refstat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.tr-list {
+  margin: 10px 0 0;
+  padding-inline-start: 18px;
+  display: grid;
+  gap: 8px;
+  color: var(--ds-ink-2);
+  font-size: 14.5px;
+  line-height: 1.8;
+}
+
+/* ---------- لوحة الإدارة ---------- */
+.tr-admin-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-top: 6px;
+}
+@media (max-width: 560px) {
+  .tr-admin-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.tr-admin-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: right;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--ds-hairline);
+  background: var(--ds-background-1);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 0.12s, transform 0.12s;
+}
+.tr-admin-card:hover {
+  border-color: var(--brand-primary);
+  transform: translateY(-1px);
+}
+.tr-admin-title {
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--ds-ink);
+}
+.tr-admin-sub {
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--ds-ink-3, #94a3b8);
+}
+
+/* ---------- الصفحات القانونية ---------- */
+.tr-legal-sec + .tr-legal-sec {
+  margin-top: 18px;
+}
+.tr-terms .tr-h2 {
+  font-size: 15px;
+  margin: 0 0 4px;
+}
+.tr-terms .tr-p {
+  font-size: 14.5px;
+  line-height: 1.9;
+}
+
+/* ---------- الفوتر ---------- */
+.tr-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 28px 0 12px;
+  margin-top: 10px;
+  border-top: 1px solid var(--ds-hairline);
+  font-size: 12.5px;
+}
+.tr-foot-dot {
+  color: var(--ds-ink-3, #94a3b8);
+}
+
+/* ---------- تأكيد ملكية الحساب ---------- */
+.tr-verify {
+  margin-top: 6px;
+}
+.tr-verifybox {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px dashed var(--ds-hairline);
+  background: var(--ds-raised, #111a2e);
+}
+.tr-verifymsg {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--ds-ink-2);
+}
+.tr-okbadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #22c55e;
+  background: rgba(34, 197, 94, 0.12);
+  border: 1px solid rgba(34, 197, 94, 0.35);
+}
+.tr-row-main .tr-verify,
+.tr-row-main .tr-verifybox {
+  width: 100%;
+}
+.tr-verify {
+  display: flex;
+  justify-content: flex-start;
+}
+.tr-okbadge {
+  align-self: flex-start;
+}
+
+/* رابط الإحالة: لازم يبان كامل مش مقصوص */
+.tr-reflink {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #0B1220;
+  border: 1px solid #1E2A44;
+  color: #F2F5FA;
+  font-size: 13px;
+  line-height: 1.7;
+  word-break: break-all;
+  text-align: left;
+  cursor: text;
+  user-select: all;
+}

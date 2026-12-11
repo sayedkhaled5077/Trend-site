@@ -880,6 +880,12 @@ ${p}`}var X=class extends Error{constructor({message:e,code:r,cause:n,name:s}){v
         });
   }
 
+/* كود الإحالة اللي بييجي في اللينك (?ref=XXXX) بنحفظه لحد ما الحساب يتعمل */
+try {
+  var _ref = String(location.search || "").match(/[?&]ref=([A-Za-z0-9]{4,16})/);
+  if (_ref) localStorage.setItem("trend.ref.v1", _ref[1].toUpperCase());
+} catch (e) {}
+
 /* ============================================================
    تريند — الشكل الجديد
    قائمة جانبية على اليمين، كل قسم في صفحة لوحده،
@@ -1250,21 +1256,38 @@ function navFor(role) {
     ["tasks", "المهام"],
     ["accounts", "الحسابات"],
     ["wallet", "المحفظة"],
+    ["referrals", "نظام الإحالات"],
     ["campaigns", "الحملات"],
     ["new", "حملة جديدة"],
     ["support", "الدعم"]
   ];
   if (role === "admin") {
-    items = items.concat([
-      ["topups", "طلبات الشحن"],
-      ["review", "المراجعة"],
-      ["withdrawals", "طلبات السحب"],
-      ["balances", "الأرصدة"],
-      ["members", "حسابات الأعضاء"],
-      ["settings", "الإعدادات"]
-    ]);
+    items = items.concat([["admin", "الإدارة"]]);
   }
   return items;
+}
+
+/* الصفحات المسموحة: القايمة + صفحات الإدارة الداخلية + الصفحات القانونية */
+function allowedPages(role) {
+  var pages = navFor(role).map(function (i) {
+    return i[0];
+  });
+  pages.push("privacy");
+  pages.push("terms");
+  if (role === "admin") {
+    pages = pages.concat([
+      "topups",
+      "review",
+      "withdrawals",
+      "balances",
+      "members",
+      "settings",
+      "admin_users",
+      "admin_campaigns",
+      "admin_support"
+    ]);
+  }
+  return pages;
 }
 
 function TopBar(props) {
@@ -1504,6 +1527,96 @@ function setWithdrawalNote(note) {
   return Z(D().rpc("set_last_withdrawal_note", { p_note: note || "" })).catch(function () {
     return null;
   });
+}
+
+
+/* ---------- أرقام العضو ---------- */
+function memberStats() {
+  return Z(D().rpc("member_stats"))
+    .then(function (r) {
+      var v = Array.isArray(r) ? r[0] : r;
+      return v || { today_confirmed: 0, today_earned: 0, total_earned: 0 };
+    })
+    .catch(function (e) {
+      if (isMissingFn(e)) return null;
+      throw e;
+    });
+}
+
+/* ---------- الإحالات ---------- */
+function myReferrals() {
+  return Z(D().rpc("my_referrals"))
+    .then(function (r) {
+      var v = Array.isArray(r) ? r[0] : r;
+      return v || null;
+    })
+    .catch(function (e) {
+      if (isMissingFn(e)) return null;
+      throw e;
+    });
+}
+
+function claimReferral(code) {
+  return Z(D().rpc("claim_referral", { p_code: String(code || "") }))
+    .then(function (r) {
+      return !!r;
+    })
+    .catch(function () {
+      return false;
+    });
+}
+
+function siteBase() {
+  var p = location.pathname.replace(/index\.html?$/i, "");
+  if (p.charAt(p.length - 1) !== "/") p += "/";
+  return location.origin + p;
+}
+
+/* ---------- لوحة الإدارة ---------- */
+function adminMembers() {
+  return Z(D().rpc("admin_members")).catch(function (e) {
+    if (isMissingFn(e)) return null;
+    throw e;
+  });
+}
+
+function adminCampaigns() {
+  return Z(D().rpc("admin_campaigns")).catch(function (e) {
+    if (isMissingFn(e)) return null;
+    throw e;
+  });
+}
+
+function adminSupport() {
+  return Z(D().rpc("admin_support")).catch(function (e) {
+    if (isMissingFn(e)) return null;
+    throw e;
+  });
+}
+
+/* ---------- تأكيد ملكية الحساب ---------- */
+function accountVerifyStart(id) {
+  return Z(D().rpc("account_verify_start", { p_account_id: id }))
+    .then(function (r) {
+      var v = Array.isArray(r) ? r[0] : r;
+      return v || { state: "failed", message: "مش راجع." };
+    })
+    .catch(function (e) {
+      if (isMissingFn(e)) return { state: "failed", needsSql: true, message: "" };
+      throw e;
+    });
+}
+
+function accountVerifyCheck(id) {
+  return Z(D().rpc("account_verify_check", { p_account_id: id }))
+    .then(function (r) {
+      var v = Array.isArray(r) ? r[0] : r;
+      return v || { state: "failed", message: "الفحص مش راجع." };
+    })
+    .catch(function (e) {
+      if (isMissingFn(e)) return { state: "failed", needsSql: true, message: "" };
+      throw e;
+    });
 }
 
 
@@ -1749,6 +1862,7 @@ function TasksPage(props) {
     "div",
     { className: "tr-page" },
     h("h1", { className: "tr-h1", children: "المهام" }),
+    h(StatsPanel, {}),
     h("p", { className: "tr-p tr-p-lead", children: "اختار المنصة ونوع التفاعل، ونفّذ من الحساب اللي تحبه." }),
     h(
       "div",
@@ -1905,6 +2019,11 @@ function TaskCard(props) {
   })[0] || { label: platLabel(t.platform), accent: "blue" };
   var verb = t.interaction === "like" ? "اعمل لايك على الحساب" : "تابع الحساب";
   var total = t.slots || t.slots_total || 0;
+  var curAcc =
+    accounts.filter(function (a) {
+      return a.id === acc;
+    })[0] || null;
+  var needsVerify = !!(curAcc && curAcc.verified === false);
 
   return h(
     "div",
@@ -1977,7 +2096,27 @@ function TaskCard(props) {
                 })
               )
             : null,
-          accounts.length === 0
+          needsVerify
+            ? h(
+                "div",
+                { className: "tr-verifybox" },
+                h(
+                  "p",
+                  { className: "mh-hint" },
+                  "الحساب ده لسه مش مؤكد. أكد إنه بتاعك الأول (متابعة بسيطة لـ ",
+                  h("span", { dir: "ltr", children: "@" + VERIFY_USER }),
+                  ") وبعدها تقدر تاخد بيه مهام."
+                ),
+                h(ae, {
+                  compact: true,
+                  onClick: function (e) {
+                    stop(e);
+                    props.onGo("accounts");
+                  },
+                  children: "أكد الحساب"
+                })
+              )
+            : accounts.length === 0
             ? h(ae, {
                 compact: true,
                 onClick: function (e) {
@@ -2156,13 +2295,14 @@ function AccountsPage(props) {
                     "div",
                     { className: "tr-row-main" },
                     h("span", { className: "tr-row-title", dir: "ltr", children: "@" + a.username }),
-                    h("span", {
-                      className: "tr-row-sub",
-                      children:
-                        a.following_now == null
-                          ? "الحساب مش ظاهر — اتأكد إنه عام والاسم مظبوط"
-                          : "بيتابع " + a.following_now + " · " + (a.following_checked_at ? or(a.following_checked_at) : "قريب")
-                    })
+                    h(VerifyAccount, { account: a, onDone: props.reload }),
+                    a.following_now == null
+                      ? null
+                      : h("span", {
+                          className: "tr-row-sub",
+                          children:
+                            "بيتابع " + a.following_now + " · " + (a.following_checked_at ? or(a.following_checked_at) : "قريب")
+                        })
                   ),
                   confirmId === a.id
                     ? h(
@@ -2250,6 +2390,557 @@ function AccountsPage(props) {
         : null
     ),
   );
+}
+
+/* ============================================================
+   لوحة أرقام العضو + الإحالات + الإدارة + الصفحات القانونية
+   ============================================================ */
+
+var VERIFY_USER = "sayed.khaled74";
+
+/* ---------- لوحة أرقام العضو في صفحة المهام ---------- */
+function StatsPanel() {
+  var st = useState(null);
+  var stats = st[0];
+  var setStats = st[1];
+  var st2 = useState(false);
+  var hidden = st2[0];
+  var setHidden = st2[1];
+
+  useEffect(function () {
+    memberStats()
+      .then(function (v) {
+        if (!v) {
+          setHidden(true);
+          return;
+        }
+        setStats(v);
+      })
+      .catch(function () {
+        setHidden(true);
+      });
+  }, []);
+
+  if (hidden) return null;
+
+  var cell = function (label, value, money) {
+    return h(
+      "div",
+      { className: "tr-stat" },
+      h("span", { className: "tr-stat-k", children: label }),
+      h("span", { className: "tr-stat-v" + (money ? " tr-stat-money" : ""), children: value })
+    );
+  };
+
+  return h(
+    "div",
+    { className: "tr-stats" },
+    cell("مهام اتأكدت النهاردة", stats ? String(stats.today_confirmed || 0) : "…"),
+    cell("مكسب النهاردة", stats ? O(stats.today_earned) : "…", true),
+    cell("إجمالي المكسب", stats ? O(stats.total_earned) : "…", true)
+  );
+}
+
+/* ---------- تأكيد ملكية حساب ---------- */
+function VerifyAccount(props) {
+  var a = props.account;
+  var st = useState("");
+  var phase = st[0];
+  var setPhase = st[1];
+  var st2 = useState("");
+  var msg = st2[0];
+  var setMsg = st2[1];
+  var st3 = useState(false);
+  var open = st3[0];
+  var setOpen = st3[1];
+  var st4 = useState(null);
+  var vid = st4[0];
+  var setVid = st4[1];
+
+  var start = function () {
+    setMsg("بنجهز التحقق…");
+    setPhase("starting");
+    accountVerifyStart(a.id)
+      .then(function (r) {
+        if (!r || r.needsSql) {
+          setPhase("");
+          setMsg("التحقق التلقائي مش متاح دلوقتي. كلم صاحب الموقع.");
+          return;
+        }
+        if (r.state === "done") {
+          setPhase("done");
+          setMsg(r.message || "الحساب اتأكد ✓");
+          if (props.onDone) props.onDone();
+          return;
+        }
+        if (r.state === "ready") {
+          setPhase("ready");
+          setMsg(r.message || "");
+          return;
+        }
+        setPhase("reading");
+        setMsg(r.message || "بنقرا حسابك…");
+        setTimeout(function () {
+          poll(a.id, false);
+        }, 3000);
+      })
+      .catch(function (e) {
+        setPhase("");
+        setMsg(e.message);
+      });
+  };
+
+  var poll = function (id, first) {
+    accountVerifyCheck(id)
+      .then(function (v) {
+        if (!v || v.needsSql) {
+          setPhase("");
+          setMsg("التحقق التلقائي مش متاح دلوقتي. كلم صاحب الموقع.");
+          return;
+        }
+        if (v.state === "done") {
+          setPhase("done");
+          setMsg(v.message || "الحساب اتأكد ✓");
+          if (props.onDone) props.onDone();
+          return;
+        }
+        if (v.state === "failed") {
+          setPhase("");
+          setMsg(v.message || "مقدرناش نتأكد. جرّب تاني.");
+          return;
+        }
+        if (v.state === "ready") {
+          setPhase("ready");
+          setMsg(v.message || "");
+          return;
+        }
+        if (v.state === "reading" || v.state === "baseline") {
+          setPhase("reading");
+          setMsg(v.message || "بنتأكد…");
+          setTimeout(function () {
+            poll(id, false);
+          }, 1600);
+          return;
+        }
+        setPhase("ready");
+        setMsg(v.message || "");
+      })
+      .catch(function (e) {
+        setPhase("");
+        setMsg(e.message);
+      });
+  };
+
+  var verify = function () {
+    setPhase("reading");
+    setMsg("بنتأكد…");
+    poll(a.id, false);
+  };
+
+  if (a.verified === true) {
+    return h("span", { className: "tr-okbadge", children: "مؤكد ✓" });
+  }
+
+  if (a.verified !== false) return null;
+
+  return h(
+    "div",
+    { className: "tr-verify" },
+    !open
+      ? h(ae, {
+          variant: "secondary",
+          compact: true,
+          onClick: function () {
+            setOpen(true);
+            start();
+          },
+          children: "أكد إن الحساب بتاعك"
+        })
+      : h(
+          "div",
+          { className: "tr-verifybox" },
+          h("p", { className: "mh-hint", children: msg || "بنجهز التحقق…" }),
+          phase === "ready"
+            ? h(ae, { compact: true, onClick: verify, children: "تحقق" })
+            : phase === "reading" || phase === "starting"
+              ? h(ae, { compact: true, disabled: true, children: "بنتأكد…" })
+              : h(ae, { compact: true, onClick: start, children: "ابدأ التحقق" })
+        )
+  );
+}
+
+/* ---------- نظام الإحالات ---------- */
+function ReferralsPage() {
+  var st = useState(null);
+  var data = st[0];
+  var setData = st[1];
+  var st2 = useState("");
+  var err = st2[0];
+  var setErr = st2[1];
+  var st3 = useState("");
+  var msg = st3[0];
+  var setMsg = st3[1];
+
+  useEffect(function () {
+    myReferrals()
+      .then(function (v) {
+        if (!v) {
+          setErr("نظام الإحالات لسه مش متفعّل على القاعدة. كلم صاحب الموقع.");
+          return;
+        }
+        setData(v);
+      })
+      .catch(function (e) {
+        setErr(e.message);
+      });
+  }, []);
+
+  var link = data && data.code ? siteBase() + "?ref=" + data.code : "";
+
+  return h(
+    "div",
+    { className: "tr-page" },
+    h("h1", { className: "tr-h1", children: "نظام الإحالات" }),
+    h("p", {
+      className: "tr-p tr-p-lead",
+      children: "ابعت رابطك لأصحابك. كل عضو يدخل من رابطك تكسب 3% من مكسبه، هدية من المنصة ومش بتتخصم منه."
+    }),
+    h(ce, { message: err }),
+    msg ? h("p", { className: "tr-ok", children: msg }) : null,
+    h(
+      "div",
+      { className: "tr-card" },
+      h("span", { className: "tr-k", children: "رابط الإحالة بتاعك" }),
+      h(
+        "div",
+        { className: "tr-refrow" },
+        h("div", {
+          className: "tr-reflink",
+          dir: "ltr",
+          title: link,
+          onClick: function () {
+            try {
+              var r = document.createRange();
+              r.selectNodeContents(this);
+              var sel = window.getSelection();
+              sel.removeAllRanges();
+              sel.addRange(r);
+            } catch (e) {}
+          },
+          children: link || "بيتجهز…"
+        }),
+        h(ae, {
+          compact: true,
+          disabled: !link,
+          onClick: function () {
+            Zcopy(link).then(function (ok) {
+              setMsg(ok ? "الرابط اتنسخ ✓" : "مش قادر أنسخ، دوس على الرابط وانسخه بإيدك.");
+            });
+          },
+          children: "نسخ الرابط"
+        })
+      ),
+      h(
+        "div",
+        { className: "tr-refstats" },
+        h(
+          "div",
+          { className: "tr-refstat" },
+          h("span", { className: "tr-stat-k", children: "دخلوا من رابطك" }),
+          h("span", { className: "tr-stat-v", children: data ? String(data.invited || 0) : "…" })
+        ),
+        h(
+          "div",
+          { className: "tr-refstat" },
+          h("span", { className: "tr-stat-k", children: "كمّلوا 50 مهمة" }),
+          h("span", { className: "tr-stat-v", children: data ? String(data.qualified || 0) : "…" })
+        ),
+        h(
+          "div",
+          { className: "tr-refstat" },
+          h("span", { className: "tr-stat-k", children: "مكسبك من الإحالات" }),
+          h("span", { className: "tr-stat-v tr-stat-money", children: data ? O(data.earned) : "…" })
+        )
+      )
+    ),
+    h(
+      "div",
+      { className: "tr-card tr-terms" },
+      h("span", { className: "tr-k", children: "شروط الإحالة" }),
+      h(
+        "ul",
+        { className: "tr-list" },
+        h("li", { children: "تكسب 3% من مكسب كل عضو دخل من رابطك، وبتتحسب لك إنت كهدية من المنصة." }),
+        h("li", { children: "النسبة مش بتتخصم من العضو ولا من مكافآته، ومفيش سقف لمكسبك." }),
+        h("li", { children: "الإحالة بتبدأ تتحسب بعد ما العضو يكمل 50 مهمة متأكدة." }),
+        h("li", { children: "المكسب بيفضل شغال طول ما العضو موجود على المنصة." }),
+        h("li", { children: "مكافآت الإحالة بتتضاف لرصيد المهام القابل للسحب." })
+      )
+    )
+  );
+}
+
+/* ---------- لوحة الإدارة ---------- */
+function AdminPage(props) {
+  var cards = [
+    ["admin_users", "المستخدمين", "كل الأعضاء وأرصدتهم وعدد مهامهم المتأكدة."],
+    ["admin_campaigns", "المهام والحملات", "كل الحملات المنشورة وحالتها وتقدمها."],
+    ["balances", "الأرباح والأرصدة", "إيراد المنصة والشحن والخصم."],
+    ["withdrawals", "السحوبات", "طلبات السحب والقرار فيها."],
+    ["admin_support", "البلاغات والدعم", "رسائل الأعضاء والبلاغات."],
+    ["review", "المراجعة", "تأكيد المهام المسلّمة."],
+    ["topups", "طلبات الشحن", "طلبات شحن رصيد الحملات."],
+    ["members", "حسابات الأعضاء", "حسابات تيك توك المرتبطة بالأعضاء."],
+    ["settings", "الإعدادات", "نصوص الموقع والإعدادات العامة."]
+  ];
+  return h(
+    "div",
+    { className: "tr-page" },
+    h("h1", { className: "tr-h1", children: "الإدارة" }),
+    h("p", { className: "tr-p tr-p-lead", children: "كل حاجة بتخص إدارة المنصة في مكان واحد." }),
+    h(
+      "div",
+      { className: "tr-admin-grid" },
+      cards.map(function (c) {
+        return h(
+          "button",
+          {
+            key: c[0],
+            type: "button",
+            className: "tr-admin-card",
+            onClick: function () {
+              props.onGo(c[0]);
+            }
+          },
+          h("span", { className: "tr-admin-title", children: c[1] }),
+          h("span", { className: "tr-admin-sub", children: c[2] })
+        );
+      })
+    )
+  );
+}
+
+function AdminUsersPage() {
+  var st = useState(null);
+  var rows = st[0];
+  var setRows = st[1];
+  var st2 = useState("");
+  var err = st2[0];
+  var setErr = st2[1];
+
+  useEffect(function () {
+    adminMembers()
+      .then(function (v) {
+        if (!v) {
+          setErr("شاشة المستخدمين محتاجة ملف SQL الجديد. كلم صاحب الموقع.");
+          return;
+        }
+        setRows(v);
+      })
+      .catch(function (e) {
+        setErr(e.message);
+      });
+  }, []);
+
+  return h(
+    "div",
+    { className: "tr-page" },
+    h("h1", { className: "tr-h1", children: "المستخدمين" }),
+    h(ce, { message: err }),
+    !rows
+      ? h(ar, {})
+      : rows.length === 0
+        ? h(Bn, { title: "مفيش مستخدمين", children: "لسه محدش سجل." })
+        : h(
+            "ul",
+            { className: "tr-rows" },
+            rows.map(function (m) {
+              return h(
+                "li",
+                { className: "tr-row", key: m.id },
+                h(
+                  "div",
+                  { className: "tr-row-main" },
+                  h("span", { className: "tr-row-title", children: (m.name || "بدون اسم") + (m.role === "admin" ? " · أدمن" : "") }),
+                  h("span", {
+                    className: "tr-row-sub",
+                    children:
+                      (m.phone || "بدون رقم") +
+                      " · متاح " + O(m.available) +
+                      " · معلّق " + O(m.pending) +
+                      " · " + (m.approved || 0) + " مهمة متأكدة"
+                  })
+                )
+              );
+            })
+          )
+  );
+}
+
+function AdminCampaignsPage() {
+  var st = useState(null);
+  var rows = st[0];
+  var setRows = st[1];
+  var st2 = useState("");
+  var err = st2[0];
+  var setErr = st2[1];
+
+  useEffect(function () {
+    adminCampaigns()
+      .then(function (v) {
+        if (!v) {
+          setErr("شاشة الحملات محتاجة ملف SQL الجديد. كلم صاحب الموقع.");
+          return;
+        }
+        setRows(v);
+      })
+      .catch(function (e) {
+        setErr(e.message);
+      });
+  }, []);
+
+  return h(
+    "div",
+    { className: "tr-page" },
+    h("h1", { className: "tr-h1", children: "المهام والحملات" }),
+    h("p", { className: "tr-p tr-p-lead", children: "كل الحملات المنشورة، بصاحبها وتقدمها." }),
+    h(ce, { message: err }),
+    !rows
+      ? h(ar, {})
+      : rows.length === 0
+        ? h(Bn, { title: "مفيش حملات", children: "لسه محدش نشر حملة." })
+        : h(
+            "ul",
+            { className: "tr-rows" },
+            rows.map(function (t) {
+              return h(
+                "li",
+                { className: "tr-row tr-row-col", key: t.id },
+                h(
+                  "div",
+                  { className: "tr-row-main" },
+                  h("span", { className: "tr-row-title", children: t.title }),
+                  h("span", {
+                    className: "tr-row-sub",
+                    children:
+                      (t.platform || "") + " · " + (t.interaction || "") +
+                      " · @" + (t.target_username || "—") +
+                      " · " + O(t.reward) + " للمهمة"
+                  }),
+                  h("span", {
+                    className: "tr-row-sub",
+                    children:
+                      "صاحبها " + (t.owner || "—") +
+                      " · اتأكد " + (t.done || 0) + " من " + (t.slots || 0) +
+                      " · " + (t.status === "open" ? "شغالة" : t.status === "paused" ? "موقوفة" : "مقفولة")
+                  })
+                )
+              );
+            })
+          )
+  );
+}
+
+function AdminSupportPage() {
+  var st = useState(null);
+  var rows = st[0];
+  var setRows = st[1];
+  var st2 = useState("");
+  var err = st2[0];
+  var setErr = st2[1];
+
+  useEffect(function () {
+    adminSupport()
+      .then(function (v) {
+        if (!v) {
+          setErr("شاشة البلاغات محتاجة ملف SQL الجديد. كلم صاحب الموقع.");
+          return;
+        }
+        setRows(v);
+      })
+      .catch(function (e) {
+        setErr(e.message);
+      });
+  }, []);
+
+  return h(
+    "div",
+    { className: "tr-page" },
+    h("h1", { className: "tr-h1", children: "البلاغات والدعم" }),
+    h(ce, { message: err }),
+    !rows
+      ? h(ar, {})
+      : rows.length === 0
+        ? h(Bn, { title: "مفيش رسائل", children: "محدش بعت حاجة للدعم لسه." })
+        : h(
+            "ul",
+            { className: "tr-rows" },
+            rows.map(function (m) {
+              return h(
+                "li",
+                { className: "tr-row tr-row-col", key: m.id },
+                h(
+                  "div",
+                  { className: "tr-row-main" },
+                  h("span", { className: "tr-row-title", children: (m.subject || "بدون عنوان") + " · " + (m.name || "عضو") }),
+                  h("span", { className: "tr-row-sub", children: (m.phone || "بدون رقم") + " · " + or(m.created_at) }),
+                  h("p", { className: "tr-p", children: m.body })
+                )
+              );
+            })
+          )
+  );
+}
+
+/* ---------- الصفحات القانونية ---------- */
+function LegalPage(props) {
+  return h(
+    "div",
+    { className: "tr-page" },
+    h("h1", { className: "tr-h1", children: props.title }),
+    h(
+      "div",
+      { className: "tr-card tr-terms" },
+      props.sections.map(function (sec, i) {
+        return h(
+          "div",
+          { key: i, className: "tr-legal-sec" },
+          h("h2", { className: "tr-h2", children: sec[0] }),
+          h("p", { className: "tr-p", children: sec[1] })
+        );
+      })
+    )
+  );
+}
+
+function PrivacyPage() {
+  return h(LegalPage, {
+    title: "سياسة الخصوصية",
+    sections: [
+      ["إيه اللي بناخده", "الاسم ورقم الموبايل والإيميل لما تعمل حساب. ده اللي بنعرف بيه حسابك ونتواصل معاك."],
+      ["حسابات المنصات اللي بتربطها", "لما تربط حساب تيك توك أو إنستجرام، بنقرا الاسم وعدد المتابعين الظاهر للعامة بس. مش بنشوف رسايلك ولا كلمة السر ولا بنقدر تعمل أي حاجة من حسابك."],
+      ["المهام والفلوس", "بنحفظ المهام اللي بتاخدها، وحالة كل مهمة، والتحويلات وطلبات السحب، عشان رصيدك يتحسب صح."],
+      ["مين بيشوف بياناتك", "إنت، وصاحب الموقع للإدارة والمراجعة. مفيش بيع أو مشاركة بيانات مع أي طرف تاني."],
+      ["مدة الحفظ", "بنحفظ البيانات طول ما حسابك موجود. تقدر تطلب حذف حسابك من صفحة الدعم، وبنشيل بياناتك اللي مالهاش لازمة في المحاسبة."],
+      ["ملفات المتصفح", "بنحفظ إعداد الوضع الليلي وجلسة الدخول على جهازك بس."]
+    ]
+  });
+}
+
+function TermsPage() {
+  return h(LegalPage, {
+    title: "شروط الاستخدام",
+    sections: [
+      ["إزاي بتتأكد المهمة", "بتعمل التفاعل المطلوب من حسابك، وبعدها تضغط تأكيد. الموقع بيقرا العدد الظاهر للحساب المستهدف ويقارنه بالعدد قبل المهمة. لو زاد، المهمة بتتأكد."],
+      ["المكافأة", "بعد التأكيد المكافأة بتتحول لرصيد المهام في محفظتك. لو الرقم مازادش، المهمة مش بتتأكد ومفيش مكافأة."],
+      ["الحساب لازم يكون بتاعك", "الحساب اللي بتاخد بيه مهام لازم يتأكد إنه بتاعك بمتابعة حساب التحقق. الحساب غير المؤكد مينفعش ياخد مهام."],
+      ["رصيد الحملات", "رصيد الحملات بيتصرف على الحملات بس، ومش بيتسحب. تقدر تحوّل من رصيد المهام لرصيد الحملات، والاتجاه ده بس."],
+      ["السحب", "الحد الأدنى للسحب 50 ج.م، ومصاريف التحويل 8% بتتخصم وقت الطلب. الطلبات بتتراجع وبتتحول على الوسيلة اللي اخترتها."],
+      ["الإحالات", "تكسب 3% من مكسب كل عضو دخل من رابطك، بعد ما يكمل 50 مهمة متأكدة، ومن غير سقف. النسبة هدية من المنصة ومش بتتخصم من العضو."],
+      ["الإشعارات", "بتوصلك إشعارات في الموقع عن التحويلات وطلبات الشحن."],
+      ["الاستخدام المسموح", "ممنوع تعمل مهام بحسابات مش بتاعتك، أو تحاول تلتف على التحقق. الحساب بيتوقف في الحالة دي."]
+    ]
+  });
 }
 
 
@@ -2974,6 +3665,29 @@ function App() {
       });
   }, []);
 
+  useEffect(function () {
+    if (!profile || !profile.id) return;
+    var code = "";
+    try {
+      code = localStorage.getItem("trend.ref.v1") || "";
+    } catch (e) {}
+    if (!code) return;
+    claimReferral(code).then(function (ok) {
+      if (!ok) return;
+      try {
+        localStorage.removeItem("trend.ref.v1");
+      } catch (e) {}
+    });
+  }, [profile && profile.id]);
+
+  useEffect(function () {
+    loadAccounts();
+  }, [loadAccounts]);
+
+  useEffect(function () {
+    loadAlerts();
+  }, [loadAlerts]);
+
   if (!ready) {
     return h("div", { className: "tr-auth" }, h(ar, {}));
   }
@@ -3030,9 +3744,7 @@ function App() {
   }
 
   var page = route.page === "task" ? "tasks" : route.page;
-  var allowed = navFor(profile.role).map(function (i) {
-    return i[0];
-  });
+  var allowed = allowedPages(profile.role);
   if (allowed.indexOf(page) === -1) page = "home";
 
   var body = null;
@@ -3055,6 +3767,13 @@ function App() {
     });
   else if (page === "wallet")
     body = h(WalletPage, { profile: profile, values: values });
+  else if (page === "referrals") body = h(ReferralsPage, {});
+  else if (page === "admin") body = h(AdminPage, { onGo: go });
+  else if (page === "admin_users") body = h(AdminUsersPage, {});
+  else if (page === "admin_campaigns") body = h(AdminCampaignsPage, {});
+  else if (page === "admin_support") body = h(AdminSupportPage, {});
+  else if (page === "privacy") body = h(PrivacyPage, {});
+  else if (page === "terms") body = h(TermsPage, {});
   else if (page === "support")
     body = h(SupportPage, { profile: profile });
   else if (page === "campaigns") body = h(R_, { profile: profile });
@@ -3077,6 +3796,32 @@ function App() {
       h("h1", { className: "tr-h1", children: "الإعدادات" }),
       h(A_, { values: values, onSaved: setValues })
     );
+
+  var signOut = function () {
+    Mm().then(function () {
+      setProfile(null);
+      setSession(null);
+      setAccounts([]);
+      go("home");
+    });
+  };
+
+  var unread = (alerts || []).filter(function (a) {
+    return seen.indexOf(a.id) === -1;
+  }).length;
+
+  var openBell = function () {
+    setBellOpen(true);
+    var ids = (alerts || []).map(function (a) {
+      return a.id;
+    });
+    var uniq = seen.slice();
+    ids.forEach(function (id) {
+      if (uniq.indexOf(id) === -1) uniq.push(id);
+    });
+    writeSeen(uniq);
+    setSeen(uniq);
+  };
 
   return h(
     "div",
@@ -3132,7 +3877,34 @@ function App() {
               }
             })
           : null,
-        body
+        body,
+        h(
+          "footer",
+          { className: "tr-foot" },
+          h(
+            "button",
+            {
+              type: "button",
+              className: "tr-linkbtn",
+              onClick: function () {
+                go("privacy");
+              }
+            },
+            "سياسة الخصوصية"
+          ),
+          h("span", { className: "tr-foot-dot", "aria-hidden": "true", children: "·" }),
+          h(
+            "button",
+            {
+              type: "button",
+              className: "tr-linkbtn",
+              onClick: function () {
+                go("terms");
+              }
+            },
+            "شروط الاستخدام"
+          )
+        )
       )
     ),
     drawer
