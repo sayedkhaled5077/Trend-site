@@ -50,14 +50,10 @@ ${p}`}var X=class extends Error{constructor({message:e,code:r,cause:n,name:s}){v
     );
   var vc = "mahammy.supabase.v1";
   function wc() {
-    try {
-      let t = localStorage.getItem(vc);
-      if (!t) return null;
-      let e = JSON.parse(t);
-      return !e.url || !e.anonKey ? null : e;
-    } catch {
-      return null;
-    }
+    return {
+      url: "https://tcxegebyoxpshjosbxow.supabase.co",
+      anonKey: "sb_publishable_7b88WmEYH1wFSyFRxcgADQ_qiG7ZUfW",
+    };
   }
   function Dm(t) {
     (localStorage.setItem(vc, JSON.stringify(t)), (jn = null));
@@ -506,14 +502,7 @@ ${p}`}var X=class extends Error{constructor({message:e,code:r,cause:n,name:s}){v
           "موقع مهام صغير: كل حساب ينفّذ مهام ويستلم أرباح، وينشر حملات من رصيد الحملات. الأرباح بس هي اللي بتنسحب.",
         multiline: !0,
       },
-      {
-        key: "connect_intro",
-        label: "نص شاشة ربط قاعدة البيانات",
-        hint: "بيبان لما حد يفتح \xABتغيير إعدادات الاتصال\xBB.",
-        fallback: "قبل ما تبدأ، محتاج نربط الموقع بقاعدة البيانات بتاعتك.",
-        multiline: !0,
-      },
-      { key: "tab_home", label: "اسم تاب المهام", fallback: "المهام" },
+            { key: "tab_home", label: "اسم تاب المهام", fallback: "المهام" },
       { key: "tab_campaigns", label: "اسم تاب حملاتي", fallback: "حملاتي" },
       { key: "tab_new", label: "اسم تاب مهمة جديدة", fallback: "مهمة جديدة" },
       { key: "tab_wallet", label: "اسم تاب المحفظة", fallback: "المحفظة" },
@@ -2856,9 +2845,6 @@ function ClaimPanel(props) {
 
 /* ---------- التطبيق ---------- */
 function App() {
-  var st = useState(!!wc());
-  var configured = st[0];
-  var setConfigured = st[1];
   var st2 = useState(null);
   var session = st2[0];
   var setSession = st2[1];
@@ -2965,10 +2951,6 @@ function App() {
   );
 
   useEffect(function () {
-    if (!configured) {
-      setReady(true);
-      return;
-    }
     loadProfile()
       .catch(function (e) {
         setErr(e.message);
@@ -2982,95 +2964,15 @@ function App() {
     return function () {
       if (sub && sub.subscription) sub.subscription.unsubscribe();
     };
-  }, [configured, loadProfile]);
+  }, [loadProfile]);
 
   useEffect(function () {
-    if (!configured) {
-      setValues({});
-      return;
-    }
     dg()
       .then(setValues)
       .catch(function () {
         setValues({});
       });
-  }, [configured]);
-
-  useEffect(function () {
-    loadAccounts();
-  }, [loadAccounts]);
-
-  useEffect(function () {
-    loadAlerts();
-  }, [loadAlerts]);
-
-  useEffect(
-    function () {
-      if (!profile) return;
-      myMetaAccounts()
-        .then(function (rows) {
-          setIgAccount(rows && rows.length ? rows[0] : null);
-        })
-        .catch(function () {
-          setIgAccount(null);
-        });
-    },
-    [profile && profile.id]
-  );
-
-  var unread = (alerts || []).filter(function (a) {
-    return seen.indexOf(a.id) === -1;
-  }).length;
-
-  var openBell = function () {
-    setBellOpen(!bellOpen);
-    if (!bellOpen && alerts) {
-      var ids = seen.concat(
-        alerts.map(function (a) {
-          return a.id;
-        })
-      );
-      var uniq = ids.filter(function (v, i) {
-        return ids.indexOf(v) === i;
-      });
-      writeSeen(uniq);
-      setSeen(uniq);
-    }
-  };
-
-  var signOut = function () {
-    Mm().then(function () {
-      setProfile(null);
-      setSession(null);
-      setAccounts([]);
-      go("home");
-    });
-  };
-
-  if (!configured) {
-    return h(
-      "div",
-      { className: "tr-auth" },
-      h(
-        "header",
-        { className: "tr-auth-head" },
-        h("span", { className: "tr-brandmark", "aria-hidden": "true" }),
-        h("h1", { className: "tr-brandname", children: B.name }),
-        h("p", { className: "tr-fact", children: oi(values, "tagline") })
-      ),
-      h(k_, {
-        onDone: function () {
-          setConfigured(true);
-          setReady(false);
-          loadProfile()
-            .catch(function () {})
-            .finally(function () {
-              setReady(true);
-            });
-        }
-      })
-    );
-  }
+  }, []);
 
   if (!ready) {
     return h("div", { className: "tr-auth" }, h(ar, {}));
@@ -3123,23 +3025,7 @@ function App() {
             });
         }
       }),
-      h(ce, { message: err }),
-      h(
-        "p",
-        { className: "mh-hint tr-auth-foot" },
-        h(
-          "button",
-          {
-            type: "button",
-            className: "tr-linkbtn",
-            onClick: function () {
-              $m();
-              setConfigured(false);
-            }
-          },
-          "تغيير إعدادات الاتصال"
-        )
-      )
+      h(ce, { message: err })
     );
   }
 
