@@ -425,6 +425,8 @@ ${p}`}var X=class extends Error{constructor({message:e,code:r,cause:n,name:s}){v
     await Z(D().rpc("decide_withdrawal", { p_withdrawal_id: t, p_approve: e }));
   }
   function decideWithdrawalProof(t, e, r, proof) {
+    // Fail closed: never fall back to a legacy decision RPC that cannot
+    // guarantee the audit note and transfer proof are recorded.
     return Z(
       D().rpc("admin_decide_withdrawal", {
         p_withdrawal_id: t,
@@ -432,36 +434,23 @@ ${p}`}var X=class extends Error{constructor({message:e,code:r,cause:n,name:s}){v
         p_note: r || null,
         p_proof: proof || null,
       }),
-    ).catch(function (o) {
-      if (isMissingFn(o) || /p_proof/.test(String((o && o.message) || ""))) {
-        return decideWithdrawalNote(t, e, r);
-      }
-      throw o;
-    });
+    );
   }
   function decideWithdrawalNote(t, e, r) {
-    return Z(
-      D().rpc("admin_decide_withdrawal", {
-        p_withdrawal_id: t,
-        p_approve: !!e,
-        p_note: r || null
-      })
-    ).catch(function (o) {
-      if (isMissingFn(o)) return ag(t, e);
-      throw o;
-    });
+    // The proof-capable admin RPC is required for every withdrawal decision.
+    // Missing RPC/signature errors must stop the action, not downgrade it.
+    return decideWithdrawalProof(t, e, r, null);
   }
   function reviewSubmissionNote(t, e, r) {
+    // Fail closed: legacy review_submission does not carry the review note
+    // and may not enforce the current verification workflow.
     return Z(
       D().rpc("admin_review_submission", {
         p_submission_id: t,
         p_approve: !!e,
         p_note: r || null
       })
-    ).catch(function (o) {
-      if (isMissingFn(o)) return ig(t, e);
-      throw o;
-    });
+    );
   }
   function markSubmissionManualReview(t, note) {
     return Z(
