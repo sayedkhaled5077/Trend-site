@@ -7890,6 +7890,14 @@ function TopupsPage(props) {
   }, [list]);
 
   var decide = function (id, approve, why) {
+    if (approve) {
+      var request = (list || []).find(function (x) { return String(x.id) === String(id); });
+      // Require reviewable payment evidence before crediting the member.
+      if (!request || (!String(request.pay_from || "").trim() && !proofs[id])) {
+        setRErr("مينفعش نشحن الرصيد قبل وجود إثبات تحويل قابل للمراجعة: صورة ظاهرة أو رقم التحويل.");
+        return;
+      }
+    }
     if (!approve && String(why || "").trim().length < 3) {
       setRErr("اكتب سبب الرفض — العضو هيشوفه في محفظته.");
       return;
