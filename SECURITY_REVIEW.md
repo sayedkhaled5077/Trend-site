@@ -39,3 +39,32 @@ Before merging/deploying, verify each security-sensitive RPC in the live databas
 - Aggregate TikTok follower counts do not prove that a particular user followed a particular target. `inconclusive` or `manual_review` must not be treated as verified.
 - No production database change, deployment, merge to `main`, or balance modification was performed as part of this review.
 - No automated build/test run is recorded for this branch; the repository snapshot has no `package.json` or visible test configuration.
+
+
+## Live database audit findings (read-only inspection)
+
+A focused read-only audit of the live Supabase project confirmed:
+
+- `guard_submission_approval()` blocks a transition to `approved` unless the latest verification check is exactly `verified`. The database trigger is the authoritative safeguard; frontend checks are supplementary.
+- `review_submission()` locks the pending submission row and performs the wallet/ledger updates in the same transaction. Its approval update is covered by the trigger above.
+- `tg_referral_payout()` only processes approved submissions and uses a unique `submission_id` conflict guard before crediting the referrer. This is an idempotency safeguard; keep the unique constraint in place.
+- `admin_verify_all_accounts()` loops through every pending TikTok account request and calls `admin_verify_account()`, marking each account manually verified without individual evidence checks. This is unsafe for bulk approval.
+- `admin_topup_decide()` credits campaign balance without checking `proof_path` or `pay_from` in the database. The frontend proof check is not sufficient as a security boundary.
+- `topup_attach_proof()` checks the authenticated owner and pending request, but accepts an arbitrary non-empty path. It does not verify that the object exists in the expected Storage bucket or that the path is constrained to the member/request.
+- `decide_withdrawal()` has PUBLIC execute and repeats an admin check internally. It should be restricted to the intended wrapper/owner execution path; do not remove the internal admin check.
+- Several trigger functions have PUBLIC execute grants. Review and revoke unnecessary direct execute grants while preserving trigger execution.
+- Sensitive tables have RLS enabled. Authenticated SELECT grants exist on several tables and are constrained by their RLS policies; this audit does not establish a public data-read path. Some anon grants shown are non-data privileges (TRUNCATE/REFERENCES/TRIGGER/MAINTAIN), not SELECT/INSERT/UPDATE/DELETE.
+
+### Additional frontend safeguard
+
+The bulk account-confirmation control has been disabled on this working branch. Individual manual verification remains available. This does not disable the live database RPC: `admin_verify_all_accounts()` must be safely changed or revoked in a separately approved database migration before the production system can be considered protected against direct RPC invocation.
+
+### Remaining database blockers before production
+
+1. Enforce top-up evidence in `admin_topup_decide()` using a verified payment reference or a validated Storage object path; do not trust a client-supplied arbitrary path.
+2. Restrict `topup_attach_proof()` to a canonical path such as the authenticated member/request and validate the object in the private `topup-proofs` bucket.
+3. Disable or redesign `admin_verify_all_accounts()` so it cannot mark accounts verified without per-account evidence and reviewer action.
+4. Revoke unnecessary PUBLIC/anon execute grants from administrative and trigger functions, retaining only the grants needed by authenticated admin wrappers, service jobs, and PostgreSQL trigger execution.
+5. Review schema CREATE privileges before relying on `search_path=public` in SECURITY DEFINER functions; do not mass-change search_path without reviewing every referenced object.
+
+No live database changes, deployment, merge, or balance updates were performed by this audit.
