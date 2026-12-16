@@ -2155,16 +2155,10 @@ function adminVerifyEvidence() {
     });
 }
 
-function adminVerifyAllAccounts(note) {
-  return Z(D().rpc("admin_verify_all_accounts", { p_note: note || null }))
-    .then(function (r) {
-      var v = typeof r === "string" ? r : Array.isArray(r) ? r[0] : r;
-      return typeof v === "string" && v ? v : "اتأكدوا ✓";
-    })
-    .catch(function (e) {
-      if (isMissingFn(e)) throw new Error("الموافقة الجماعية محتاجة تنفيذ ملف الـSQL الأول.");
-      throw e;
-    });
+function adminVerifyAllAccounts() {
+  return Promise.reject(
+    new Error("التأكيد الجماعي متوقف لحماية الحسابات. راجع كل حساب بدليل مستقل.")
+  );
 }
 
 function newestFirst(rows) {
@@ -5117,13 +5111,8 @@ function AdminVerifyAccountsPage() {
           "div",
           { className: "tr-cta" },
           h(ae, {
-            onClick: function () {
-              setBulkAsk(true);
-              setErr("");
-              setMsg("");
-            },
-            disabled: busyId === "all",
-            children: "الموافقة على الكل (" + pendingCount + ")"
+            disabled: true,
+            children: "التأكيد الجماعي متوقف — راجع كل حساب منفردًا"
           })
         )
       : null,
