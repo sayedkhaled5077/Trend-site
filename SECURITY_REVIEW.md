@@ -68,3 +68,26 @@ The bulk account-confirmation control has been disabled on this working branch. 
 5. Review schema CREATE privileges before relying on `search_path=public` in SECURITY DEFINER functions; do not mass-change search_path without reviewing every referenced object.
 
 No live database changes, deployment, merge, or balance updates were performed by this audit.
+## Follow-up live checks reported after the SQL hardening
+
+The project owner ran read-only checks after applying the database hardening script. The returned results showed:
+
+- admin_verify_all_accounts(text) contains the bulk-disable behavior.
+- admin_topup_decide(uuid,boolean,text) includes a storage.objects evidence check.
+- The submission approval trigger remains enabled.
+- anon cannot execute decide_withdrawal(uuid,boolean).
+- authenticated can execute topup_attach_proof(uuid,text), as required for member proof uploads.
+- Neither anon nor authenticated has CREATE on schema public.
+- app_secrets has RLS enabled, no policies, and no authenticated SELECT privilege.
+
+These are read-only verification results supplied by the project owner; they do not constitute an independent connection to Supabase from this repository workflow.
+
+### Remaining compatibility check before release
+
+The frontend supports two top-up image naming paths:
+- Before request creation: <member_id>/topup-<timestamp>-<random>.<ext>.
+- After request creation: <member_id>/<request_id>.<ext>.
+
+The database check confirmed a Storage object lookup exists, but the reported probe did not establish that the live admin_topup_decide path validator accepts both naming patterns. Verify that exact compatibility before production release. Also, a user-entered pay_from value is a review reference, not independent proof that funds arrived; an administrator must confirm receipt before approving a credit.
+
+The detailed per-member administration view remains incomplete. The current page shows member status, balances, approved-task count, and linked accounts, but it does not yet provide a protected per-member history of submissions, withdrawals, top-ups, and ledger entries. Do not add those records by broad client-side table reads; first define or verify a narrowly scoped admin-only detail RPC with explicit authorization and bounded results.
