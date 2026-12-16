@@ -9344,6 +9344,12 @@ function CampaignControls(props) {
       l();
     }, [l]);
     let u = async (h, g, note) => {
+      // UI guard only; the database RPC must enforce this rule independently.
+      // Inconclusive, missing, and manual-review checks must never be approved.
+      if (g && (!evMap[String(h)] || evMap[String(h)].verification_status !== "verified")) {
+        setRErr("لا يمكن قبول المهمة قبل ظهور نتيجة تحقق موثوقة بحالة verified. حوّلها للمراجعة اليدوية بدلًا من ذلك.");
+        return;
+      }
       if (!g && String(note || "").trim().length < 3) {
         setRErr("اكتب سبب الرفض — العضو هيشوفه في صفحة المهام.");
         return;
@@ -9458,7 +9464,7 @@ function CampaignControls(props) {
                       onClick: () => {
                         (setReason(""), setRErr(""), setAsk({ id: h.id, approve: !0 }));
                       },
-                      disabled: o === h.id,
+                      disabled: o === h.id || !evMap[String(h.id)] || evMap[String(h.id)].verification_status !== "verified",
                       children: "اقبل",
                     }),
                     (0, c.jsx)(ae, {
