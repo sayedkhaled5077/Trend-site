@@ -320,3 +320,11 @@ All of these remain branch-only changes. They have not been tested on a Supabase
 
 - Added `SECURITY_TEST_PLAN.md` with authorization, ACL, bootstrap concurrency, campaign, submission, proof, top-up, withdrawal, admin wallet, trigger, and scheduled-verification regression cases.
 - This is a checklist, not evidence that the tests have passed. The project still needs a reconstructed disposable PostgreSQL 17/Supabase baseline before any migrations can be meaningfully applied or exercised.
+
+
+### Additional concurrency and default-ACL findings (2026-12-18)
+
+- Confirmed the live `add_tiktok_account(text)` checks the five-account limit with a count-then-insert sequence but had no per-member serialization. Concurrent requests could pass the count check together. Added branch-only migration `202612180022_serialize_tiktok_account_additions.sql`, which takes a transaction-scoped advisory lock derived from the authenticated member UUID before counting/inserting, preserves the username validation and initial following refresh, and retains authenticated-only RPC execution.
+- Confirmed the existing unique index on `(member_id, lower(username))` already prevents duplicate usernames; the advisory lock addresses the separate five-account cap race.
+- Default ACL caveat: the live database has public-table default ACLs for both `postgres` and `supabase_admin`. The connected `postgres` role is not a member of `supabase_admin`, so it cannot alter that role's default privileges. Migration 20 can revoke excess privileges from existing public tables (all 25 are owned by postgres) and prevent recurrence for postgres-created tables, but it cannot change the separate `supabase_admin` default ACL. This residual is documented rather than attempting an unauthorized role change.
+- The live referral payout trigger has a unique constraint on `referral_payouts(submission_id)` and uses `ON CONFLICT DO NOTHING` before wallet/ledger writes, providing idempotency for duplicate approval events. This still requires concurrency regression testing on a disposable database.
