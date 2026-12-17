@@ -190,6 +190,7 @@ SET search_path TO 'public', 'storage', 'pg_temp'
 AS $function$
 DECLARE
   v_uid uuid := auth.uid();
+  v_submission public.submissions%ROWTYPE;
   v_check public.submission_verification_checks%ROWTYPE;
   v_path text;
 BEGIN
@@ -203,6 +204,20 @@ BEGIN
     RAISE EXCEPTION 'اكتب سبب رفض الدليل';
   END IF;
 
+  -- Lock the submission first, matching attach_submission_evidence lock order.
+  SELECT s.* INTO v_submission
+    FROM public.submissions s
+    JOIN public.tasks t ON t.id = s.task_id
+   WHERE s.id = p_submission_id
+     AND s.status = 'pending'
+     AND t.platform = 'tiktok'
+     AND t.interaction = 'follow'
+   FOR UPDATE OF s;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'التسليم مش مهمة متابعة TikTok معلقة';
+  END IF;
+
   SELECT c.* INTO v_check
     FROM public.submission_verification_checks c
    WHERE c.submission_id = p_submission_id
@@ -212,17 +227,6 @@ BEGIN
 
   IF NOT FOUND OR v_check.check_method IS DISTINCT FROM 'manual_evidence' THEN
     RAISE EXCEPTION 'مفيش صورة إثبات صالحة للمراجعة';
-  END IF;
-  IF NOT EXISTS (
-    SELECT 1
-      FROM public.submissions s
-      JOIN public.tasks t ON t.id = s.task_id
-     WHERE s.id = p_submission_id
-       AND s.status = 'pending'
-       AND t.platform = 'tiktok'
-       AND t.interaction = 'follow'
-  ) THEN
-    RAISE EXCEPTION 'التسليم مش مهمة متابعة TikTok معلقة';
   END IF;
   v_path := v_check.evidence ->> 'storage_path';
   IF v_path IS NULL OR NOT EXISTS (
