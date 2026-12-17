@@ -110,3 +110,12 @@ Status: test plan only. No tests in this document have been executed against pro
 - Each successful adjustment changes exactly one wallet bucket and inserts exactly one `admin_adjust` ledger row with the same rounded amount and correct sign.
 - Invalid bucket, missing wallet, missing note, zero-after-rounding amount, insufficient debit balance, or forced ledger insert failure must leave both wallet and ledger unchanged.
 - Run concurrent credit/debit operations against the same wallet and confirm row locking prevents lost updates or negative balances.
+
+
+### TikTok like-campaign URL validation
+
+- Verify the corrected regex accepts `https://www.tiktok.com/@creator/video/123456789` and `https://vm.tiktok.com/AbCdEf/`.
+- Verify it rejects lookalike domains such as `https://tiktokXcom.evil.test/...` and `https://not-tiktok.com/...`.
+- Confirm an anonymous caller cannot invoke `publish_like_task`; an authenticated advertiser with sufficient campaign balance can create a TikTok like task.
+- Confirm an Instagram like request still returns the existing "not available" message and no wallet/ledger/task changes occur.
+- Confirm failure in `refresh_post_likes` rolls back the task, escrow movement, and ledger entry.
