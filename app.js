@@ -4908,10 +4908,6 @@ function AdminVerifyAccountsPage() {
   var st8 = useState({});
   var rejections = st8[0];
   var setRejections = st8[1];
-  var st9 = useState(false);
-  var bulkAsk = st9[0];
-  var setBulkAsk = st9[1];
-
   var load = function () {
     adminVerifyRejections()
       .then(function (rs) {
@@ -5081,24 +5077,6 @@ function AdminVerifyAccountsPage() {
     return !!r.verify_requested_at;
   }).length;
 
-  var approveAll = function () {
-    setBusyId("all");
-    setErr("");
-    setMsg("");
-    adminVerifyAllAccounts("اتأكد يدويًا من لوحة الإدارة")
-      .then(function (m) {
-        setMsg(m);
-        setBulkAsk(false);
-        load();
-      })
-      .catch(function (e) {
-        setErr(e.message);
-      })
-      .finally(function () {
-        setBusyId("");
-      });
-  };
-
   return h(
     "div",
     { className: "tr-page" },
@@ -5118,38 +5096,6 @@ function AdminVerifyAccountsPage() {
             disabled: true,
             children: "التأكيد الجماعي متوقف — راجع كل حساب منفردًا"
           })
-        )
-      : null,
-    bulkAsk
-      ? h(
-          "div",
-          { className: "tr-ask" },
-          h("p", {
-            className: "tr-ask-q",
-            children: "توافق على كل طلبات تأكيد الحسابات المستنية (" + pendingCount + ")؟"
-          }),
-          h("p", {
-            className: "mh-hint",
-            children: "كل حساب مستني هيتأكد يدويًا ويتسجل إنك اللي أكدته. الشاشة دي مابتلمسش أي فلوس."
-          }),
-          h(
-            "div",
-            { className: "tr-row-end" },
-            h(ae, {
-              variant: "secondary",
-              compact: true,
-              onClick: function () {
-                setBulkAsk(false);
-              },
-              children: "إلغاء"
-            }),
-            h(ae, {
-              compact: true,
-              disabled: busyId === "all",
-              onClick: approveAll,
-              children: busyId === "all" ? "…" : "أيوه، وافق على الكل"
-            })
-          )
         )
       : null,
     rows && rows.length === 0
