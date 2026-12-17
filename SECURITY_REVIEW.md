@@ -198,3 +198,15 @@ The owner supplied the live definitions and EXECUTE ACLs for both functions.
 - `topup_attach_proof` uses `SET search_path TO 'public'`, but the supplied body schema-qualifies application tables and the `auth.uid()` call. A future cleanup could standardize it to `public, pg_temp`; this audit did not identify an exploitable unqualified application-object reference in the supplied body.
 
 These are read-only observations from SQL output supplied by the project owner. They do not change the live database.
+
+
+### Submission review balance and wallet hardening draft (2026-12-17)
+
+The owner supplied the live `review_submission(uuid, boolean)` definition and the constraints on `wallets`, `tasks`, and `submissions`.
+
+- The live schema enforces nonnegative wallet buckets (`available`, `pending`, `escrow`, and `campaign_available`), positive task/submission rewards, and foreign keys from submissions to members/tasks. These constraints prevent persisted negative balances and orphaned submission references, but they do not guarantee that both required wallet rows exist or that the pending/escrow amounts are sufficient.
+- The live review function already locks the pending submission and performs wallet/ledger/status changes transactionally. It did not explicitly reject a NULL decision, check that the task row was found, lock both wallets, or verify that each wallet update affected exactly one row.
+- A branch-only migration draft was added at `supabase/migrations/20261217_harden_review_submission.sql`. It rejects null auth/input, confirms the task exists, locks the task and both wallet rows (in stable user-ID order), requires both wallets to exist, checks sufficient pending/escrow amounts, and verifies each wallet UPDATE changed exactly one row. Ledger entries and submission status remain in the same transaction. It does not disable or bypass the existing approval-verification trigger; the approved status update must still pass that trigger.
+- The migration revokes PUBLIC/anon execution and grants the helper to authenticated users; the admin wrapper continues to call it under its SECURITY DEFINER owner after its own admin check.
+
+This is a review-branch SQL draft only. It has not been applied to Supabase or tested against a non-production database. Before release, confirm the live approval trigger is active on status updates and run approve/reject, missing-wallet, insufficient-balance, repeated-review, and NULL-decision tests in staging. No live balances or submission statuses were changed.
