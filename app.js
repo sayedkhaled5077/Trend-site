@@ -425,8 +425,12 @@ ${p}`}var X=class extends Error{constructor({message:e,code:r,cause:n,name:s}){v
     await Z(D().rpc("decide_withdrawal", { p_withdrawal_id: t, p_approve: e }));
   }
   function decideWithdrawalProof(t, e, r, proof) {
-    // Fail closed: never fall back to a legacy decision RPC that cannot
-    // guarantee the audit note and transfer proof are recorded.
+    // A paid withdrawal must carry an uploaded proof image. The database
+    // must independently validate the Storage object before marking it paid.
+    if (e && !String(proof || "").trim()) {
+      return Promise.reject(new Error("لازم ترفع صورة إثبات التحويل قبل تأكيد دفع طلب السحب."));
+    }
+    // Fail closed: never fall back to a legacy decision RPC.
     return Z(
       D().rpc("admin_decide_withdrawal", {
         p_withdrawal_id: t,
@@ -7882,8 +7886,8 @@ function TopupsPage(props) {
     if (approve) {
       var request = (list || []).find(function (x) { return String(x.id) === String(id); });
       // Require reviewable payment evidence before crediting the member.
-      if (!request || (!String(request.pay_from || "").trim() && !proofs[id])) {
-        setRErr("مينفعش نشحن الرصيد قبل وجود إثبات تحويل قابل للمراجعة: صورة ظاهرة أو رقم التحويل.");
+      if (!request || !proofs[id]) {
+        setRErr("مينفعش نشحن الرصيد قبل رفع صورة إثبات التحويل وظهورها للمراجعة.");
         return;
       }
     }
