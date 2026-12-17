@@ -45,3 +45,8 @@ Harden top-up and withdrawal decisions at the database layer without changing ex
 ### Confirmed live withdrawal wrapper finding
 
 The live `admin_decide_withdrawal(p_withdrawal_id, p_approve, p_note, p_proof)` checks admin authorization and a minimum rejection note, but calls `decide_withdrawal` before writing `proof_path`. It does not validate the proof path or confirm an object exists in `pay-proofs`. This means a paid state can be committed with a blank, unrelated, or nonexistent proof path. Repair must validate a non-empty path under `<withdrawal_id>/`, allow only `.jpg`, `.png`, or `.webp`, and confirm exact object existence in `storage.objects` for bucket `pay-proofs` before calling the locked decision function. For rejection, preserve the note requirement and clear proof_path without requiring an image.
+
+
+### Withdrawal proof SQL draft added (not applied)
+
+A review-only migration draft is now present at `supabase/migrations/20261217_harden_withdrawal_proof.sql` on the audit branch. It requires an authenticated admin, a non-empty proof for approval, a path scoped to the exact withdrawal UUID with JPG/PNG/WEBP extension, and an exact matching object in Storage bucket `pay-proofs` before calling `decide_withdrawal`. Rejection still requires a note and clears proof_path. The migration also explicitly preserves the authenticated-only RPC grant. **This file has not been run against live Supabase; no database, wallet, transaction, or production state has been changed.** It still needs SQL review and live schema/permission validation before any application.
