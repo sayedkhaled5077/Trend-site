@@ -45,13 +45,24 @@ begin
     if p_approve is true then
         v_proof := nullif(btrim(coalesce(v_row.proof_path, '')), '');
 
-        -- Only the canonical request-specific path is accepted.
+        -- Accept canonical request paths and the existing unique draft-upload path.
         if v_proof is null
            or v_proof !~ (
                '^' || v_row.member_id::text || '/' ||
-               p_id::text || '\.(jpg|png|webp)$'
+               '(' || p_id::text || '|topup-[A-Za-z0-9-]+)' ||
+               '\\.(jpg|png|webp)$'
            ) then
-            raise exception 'لا يمكن شحن الرصيد بدون صورة إثبات تخص طلب الشحن ده';
+            raise exception 'لا يمكن شحن الرصيد بدون صورة إثبات تخص العضو وطلب الشحن';
+        end if;
+
+        -- Never allow the same stored proof to back multiple top-up requests.
+        if exists (
+            select 1
+              from public.topup_requests t
+             where t.proof_path = v_proof
+               and t.id <> p_id
+        ) then
+            raise exception 'صورة الإثبات دي مستخدمة في طلب شحن تاني';
         end if;
 
         if not exists (
