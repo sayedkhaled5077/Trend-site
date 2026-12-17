@@ -210,7 +210,7 @@ ${p}`}var X=class extends Error{constructor({message:e,code:r,cause:n,name:s}){v
     );
   }
   async function Km(t) {
-    var base = "id,task_id,answer,units,reward,status,created_at,tasks(title)";
+    var base = "id,task_id,answer,units,reward,status,created_at,tiktok_account_id,tasks(title)";
     try {
       return await Z(
         D()
@@ -3333,7 +3333,7 @@ function TaskCard(props) {
   var setBusy = st4[1];
   var st5 = useState(accounts.length ? accounts[0].id : null);
   var accLocal = st5[0];
-  var acc = props.selectedAccount || accLocal;
+  var acc = (props.mine && props.mine.tiktok_account_id) || props.selectedAccount || accLocal;
   var setAcc = st5[1];
   var st6 = useState(null);
   var evidenceFile = st6[0];
