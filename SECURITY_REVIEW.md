@@ -227,3 +227,14 @@ The migration is a draft on this branch only. It has NOT been applied to Supabas
 ### Manual TikTok evidence rejection UI update (2026-12-17)
 
 The admin pending-submission panel now exposes a separate evidence-review rejection action alongside acceptance. The reviewer must enter a reason of at least three characters; the frontend passes that reason to `admin_review_submission_evidence(p_submission_id, false, p_note)`, and the database function independently enforces the same minimum. Rejecting an image leaves the submission pending and does not approve/reject the task or move wallet funds. The admin can request a replacement image and review again. The updated `app.js` passed a JavaScript syntax compilation check. This is a branch-only change; it has not been deployed.
+
+
+### Follow-up security and ledger consistency review (2026-12-17)
+
+A second live-database review found that the SECURITY DEFINER function `public.ig_snapshot(uuid,text)` was executable by anon and accepted an arbitrary member UUID without checking that the caller owned that member record. The app does not call this RPC. A new branch-only migration, `20261217_harden_exposed_rpc_privileges.sql`, scopes the function to the authenticated owner or an admin and restricts its RPC execution to authenticated users. The same migration narrows other user-scoped RPCs to authenticated callers, adds missing authentication guards to legacy submission and phone-code functions, and removes API-role execution from trigger/event-trigger handlers. The public `quote_price` function is intentionally left public because it returns only a pricing quote.
+
+The review also found two wallet-consistency edge cases in the draft repairs: campaign cancellation could clamp a member's pending balance to zero when the wallet row or reserved amount was missing, and withdrawal precheck could record a deduction while clamping an insufficient available balance. The branch drafts now fail the whole transaction in those cases, so neither a deduction nor a partial cancellation can be committed without the corresponding wallet movement. The top-up approval draft now rejects a NULL decision explicitly.
+
+A grant compatibility correction was made to `20261217_harden_withdrawal_request_auth.sql`: it revokes PUBLIC/anon access but explicitly preserves `service_role` execution, matching the intended backend compatibility noted in the earlier review.
+
+All of these remain branch-only changes. They have not been tested on a Supabase development branch or applied to production. The three SECURITY DEFINER views flagged by Supabase remain under review; they currently have authenticated-only SELECT grants and intentionally expose the task-board projection, while `my_campaign_posts` filters by `auth.uid()`. Do not change them to security-invoker until the effect of the profiles RLS policy on advertiser names and the frontend task board has been tested.
