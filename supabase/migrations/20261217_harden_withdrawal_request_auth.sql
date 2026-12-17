@@ -41,6 +41,10 @@ begin
     if v_amount < v_min then
         raise exception 'أقل مبلغ للسحب % ج.م', v_min;
     end if;
+    -- Match the three methods exposed by the current wallet UI.
+    if p_method is null or p_method not in ('vodafone', 'instapay', 'bank') then
+        raise exception 'طريقة السحب غير مدعومة';
+    end if;
     if coalesce(trim(p_account), '') = '' then
         raise exception 'اكتب رقم المحفظة أو الحساب';
     end if;
