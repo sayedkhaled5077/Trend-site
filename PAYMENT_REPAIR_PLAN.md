@@ -40,3 +40,8 @@ Harden top-up and withdrawal decisions at the database layer without changing ex
 - Test withdrawal approval with valid proof, missing proof, wrong-withdrawal proof, and repeated decision; test rejection/refund separately.
 - Confirm transaction rows and wallet deltas are atomic and each request can settle only once.
 - Keep PR draft/unmerged and do not deploy production until all gates pass.
+
+
+### Confirmed live withdrawal wrapper finding
+
+The live `admin_decide_withdrawal(p_withdrawal_id, p_approve, p_note, p_proof)` checks admin authorization and a minimum rejection note, but calls `decide_withdrawal` before writing `proof_path`. It does not validate the proof path or confirm an object exists in `pay-proofs`. This means a paid state can be committed with a blank, unrelated, or nonexistent proof path. Repair must validate a non-empty path under `<withdrawal_id>/`, allow only `.jpg`, `.png`, or `.webp`, and confirm exact object existence in `storage.objects` for bucket `pay-proofs` before calling the locked decision function. For rejection, preserve the note requirement and clear proof_path without requiring an image.
