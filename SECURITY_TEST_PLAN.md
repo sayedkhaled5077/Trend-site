@@ -101,3 +101,12 @@ Status: test plan only. No tests in this document have been executed against pro
 - After migration 12, `task_board` and `task_board2` return only tasks with `status='open'`; paused and closed tasks are absent. Verify the current app still loads the open task board.
 - `my_campaign_posts` returns only rows whose `advertiser_id` equals the authenticated caller; a second member cannot retrieve the first member's post URLs or like metrics.
 - Review whether the three views can be replaced by narrowly scoped SECURITY INVOKER views or guarded authenticated RPCs without breaking the task board. Do not blindly set `security_invoker=true`: the current app reads the views directly and the underlying task/submission/profile grants and RLS policies do not currently support that execution model.
+
+
+### Admin balance adjustment compatibility and atomicity
+
+- From the current admin UI, add and subtract from both dropdown choices: `campaign` and `available`.
+- Verify `available` maps to `wallets.available`; legacy `earnings` is accepted as an alias; `campaign` maps only to `wallets.campaign_available`.
+- Each successful adjustment changes exactly one wallet bucket and inserts exactly one `admin_adjust` ledger row with the same rounded amount and correct sign.
+- Invalid bucket, missing wallet, missing note, zero-after-rounding amount, insufficient debit balance, or forced ledger insert failure must leave both wallet and ledger unchanged.
+- Run concurrent credit/debit operations against the same wallet and confirm row locking prevents lost updates or negative balances.
