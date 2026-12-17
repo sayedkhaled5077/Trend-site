@@ -58,3 +58,29 @@ These database observations were based on SQL results supplied by the project ow
 - Aggregate TikTok following counts do not prove that a particular user followed a particular target. The setup SQL now changes `account_verify_check()` to fail closed for unverified accounts and never set `verified=true` from a count increase; it preserves an already verified account so individually approved/manual records are not automatically revoked. This is a setup-script change only and does not alter the live database until separately applied. The setup SQL also disables the legacy `settle_task()` payout path by making it return 0. Before release, verify the live `guard_submission_approval()` trigger fires on UPDATE OF status (not only INSERT), and verify no cron, trigger, or external caller can settle tasks through another legacy route. The setup SQL no longer bulk-marks legacy accounts as verified, but none of these script changes retroactively undo earlier live verification or payout records.
 - A user-entered payment reference is not proof of settlement. Confirm funds independently before approving a top-up.
 - No production balance changes or live deployment were performed by this review.
+
+
+## Payment-flow audit — owner-supplied live SQL results (2026-12-17)
+
+The following are observations from SQL output supplied by the project owner. They are not changes to the live database.
+
+### Confirmed findings
+
+- The live `admin_topup_decide(p_id, p_approve, p_note)` function locks the pending top-up request and checks that it is still pending before processing. This protects that individual request from concurrent repeat decisions.
+- That function accepts a non-empty `pay_from` text value as an alternative when a valid object in `topup-proofs` is absent. A reference string alone is not proof of settlement; the database should require an existing, owner/request-bound proof object before crediting campaign balance.
+- The top-up ledger insert currently omits `ref_id`, so the transaction row is not explicitly linked to the originating top-up request.
+- The live `topup_attach_proof(p_id, p_path)` checks the authenticated owner, pending status, canonical `<uid>/<request_uuid>.<ext>` path, and existence of the object in `topup-proofs`. The frontend's current top-up upload path matches that canonical format.
+- The live `decide_withdrawal(p_withdrawal_id, p_approve)` locks the withdrawal and requires pending status. It updates the status and ledger in the same transaction. Its ledger insert references enum labels `withdrawal_paid` and `withdrawal_refund`.
+- The supplied query of distinct values actually present in `transactions` returned `admin_adjust, approve, campaign_refund, credit_pending, reject_release, task_refund, task_release, task_reserve, topup`. This is a list of values currently used in rows; it does **not** establish the complete set of labels declared by the enum type. The enum's actual type name and complete labels must be queried from `pg_type/pg_enum` before any enum migration is drafted.
+- The live top-up and withdrawal table indexes shown so far are primary keys and ordinary lookup indexes. No unique ledger idempotency index was shown. This alone does not prove duplicate payouts are possible because the RPCs also lock request rows and check pending status, but a request-linked ledger uniqueness rule may be appropriate after historical duplicates and all transaction kinds are audited.
+- The storage policies supplied show member-scoped reads/uploads for `topup-proofs`, and admin-only writes plus withdrawal-owner/admin reads for `pay-proofs`. The withdrawal read policy expects the first path segment to equal the withdrawal UUID. The frontend currently uploads withdrawal proofs as `<withdrawal_uuid>/<timestamp>.<ext>`.
+
+### Payment repair blockers before writing a production migration
+
+1. Query the complete enum type name and all declared labels. Do not assume it is `transaction_kind` or `tx_kind`; the setup script references `public.tx_kind`, while the live catalog result has not yet shown the actual type name.
+2. Fetch the exact live definition and return type of `admin_decide_withdrawal(uuid, boolean, text, text)` (or its actual signature). The wrapper must validate that `p_proof` belongs to the requested withdrawal and exists in `pay-proofs` before calling the state-changing decision function.
+3. Before adding a unique constraint/index on `transactions.ref_id`, audit all existing rows grouped by `kind, ref_id`, identify which kinds legitimately share references, and decide whether a partial unique index for only `topup`, `withdrawal_paid`, and `withdrawal_refund` is compatible with existing history.
+4. When revising `admin_topup_decide`, require the actual object at the canonical path for the same member and request, and write the request UUID to `transactions.ref_id`. Preserve the existing row lock and pending-status check.
+5. Keep enum alteration separate from statements that use newly added labels, because PostgreSQL may require the new enum value to commit before it can be used.
+
+No payment migration has been applied or included as executable SQL yet. This is intentional: the missing catalog facts and exact wrapper definition must be verified first. No wallet balances, historical transactions, production deployment, or PR merge were changed.
