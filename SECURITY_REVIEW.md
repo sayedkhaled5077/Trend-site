@@ -94,3 +94,8 @@ The owner subsequently queried the enum labels through the `transactions.kind` c
 ### Confirmed live withdrawal proof-wrapper gap (2026-12-17)
 
 The owner supplied the complete live definition of `admin_decide_withdrawal(uuid, boolean, text, text)`. It checks admin status and requires a rejection note, then calls `decide_withdrawal` before updating `withdrawals.proof_path`. It does not validate that `p_proof` is non-empty, belongs under the requested withdrawal's UUID folder, uses an allowed image extension, or exists in Storage bucket `pay-proofs`. Consequently, the wrapper can mark a withdrawal paid and write an arbitrary/nonexistent proof path. Both operations occur in one database transaction, but that atomicity does not supply the missing evidence validation. The database wrapper must validate the proof object before calling `decide_withdrawal`; rejection should continue to require a note and should not require a payout proof.
+
+
+### Withdrawal proof SQL draft added (not applied)
+
+A review-only migration draft is now present at `supabase/migrations/20261217_harden_withdrawal_proof.sql` on the audit branch. It requires an authenticated admin, a non-empty proof for approval, a path scoped to the exact withdrawal UUID with JPG/PNG/WEBP extension, and an exact matching object in Storage bucket `pay-proofs` before calling `decide_withdrawal`. Rejection still requires a note and clears proof_path. The migration also explicitly preserves the authenticated-only RPC grant. **This file has not been run against live Supabase; no database, wallet, transaction, or production state has been changed.** It still needs SQL review and live schema/permission validation before any application.
