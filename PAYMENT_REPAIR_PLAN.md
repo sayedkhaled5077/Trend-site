@@ -50,3 +50,8 @@ The live `admin_decide_withdrawal(p_withdrawal_id, p_approve, p_note, p_proof)` 
 ### Withdrawal proof SQL draft added (not applied)
 
 A review-only migration draft is now present at `supabase/migrations/20261217_harden_withdrawal_proof.sql` on the audit branch. It requires an authenticated admin, a non-empty proof for approval, a path scoped to the exact withdrawal UUID with JPG/PNG/WEBP extension, and an exact matching object in Storage bucket `pay-proofs` before calling `decide_withdrawal`. Rejection still requires a note and clears proof_path. The migration also explicitly preserves the authenticated-only RPC grant. **This file has not been run against live Supabase; no database, wallet, transaction, or production state has been changed.** It still needs SQL review and live schema/permission validation before any application.
+
+
+### Historical duplicate audit update (2026-12-17)
+
+The owner ran the grouped duplicate check on `transactions` for non-null `ref_id`, grouped by `kind, ref_id`, and reported **no rows returned**. This is evidence that the queried non-null reference groups currently have no duplicates. It does not cover rows with `ref_id IS NULL`, nor does it prove that all transaction kinds use the intended reference semantics. Keep the proposed unique index deferred until the null-reference audit and per-kind semantics are reviewed.
