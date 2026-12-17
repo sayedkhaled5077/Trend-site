@@ -128,5 +128,5 @@ Status: test plan only. No tests in this document have been executed against pro
 - Verify resuming an owned paused campaign fails with the suspension message.
 - Verify transferring any amount from earnings/available to campaign balance fails and both wallet buckets and ledger remain unchanged.
 - Verify pause and cancel remain available to the owner; cancellation returns only the correctly refundable escrow and does not bypass pending-submission handling.
-- Repeat with status=banned: creation remains allowed per the owner's explicit rule, but resume and transfer are blocked.
+- For status=banned, do not infer creation behavior from the suspended-member rule; confirm the intended permanent-ban policy with the owner before changing or asserting it. Resume and transfer are currently blocked in the branch.
 - Repeat with an expired timed suspension: resume and transfer follow the active-member behavior, matching `member_state`.
