@@ -154,3 +154,8 @@ The live publish_task definition did not explicitly reject null auth before its 
 The live transfer_to_campaign catches and ignores all errors from inserting the transfer_to_campaign transaction after changing wallet balances. The branch draft removes that exception-swallowing block so a ledger failure aborts and rolls back the wallet update atomically. These changes are branch-only drafts; none has been applied to live Supabase.
 
 withdrawal_precheck already rejects null auth and inserts a deduction only when one does not exist. A concurrency review remains open: verify whether deductions.submission_id has a UNIQUE constraint/index before deciding whether simultaneous prechecks can create duplicate deductions.
+
+
+### Withdrawal precheck concurrency verification (2026-12-17)
+
+The owner confirmed the live partial unique index deductions_submission_once on public.deductions(submission_id) WHERE submission_id IS NOT NULL. A separate branch-only migration, supabase/migrations/20261217_harden_withdrawal_precheck.sql, row-locks eligible submissions in stable ID order, inserts each deduction with ON CONFLICT (submission_id) WHERE submission_id IS NOT NULL DO NOTHING, and debits the wallet only when INSERT ... RETURNING confirms that this transaction created the deduction row. This uses the live partial unique index as the final concurrency guard, so a concurrent losing call cannot debit again. The migration also preserves authenticated-only execution and explicitly rejects null auth. It remains unapplied; test with concurrent sessions in non-production before release.
