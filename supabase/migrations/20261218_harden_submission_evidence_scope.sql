@@ -44,8 +44,8 @@ BEGIN
     RAISE EXCEPTION 'اكتب سبب رفض الدليل';
   END IF;
 
-  SELECT s.*, t.target_username
-    INTO v_submission, v_target
+  SELECT s.*
+    INTO v_submission
     FROM public.submissions s
     JOIN public.tasks t ON t.id = s.task_id
    WHERE s.id = p_submission_id
@@ -57,6 +57,11 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'التسليم مش مهمة متابعة TikTok معلقة';
   END IF;
+
+  SELECT t.target_username
+    INTO v_target
+    FROM public.tasks t
+   WHERE t.id = v_submission.task_id;
 
   SELECT c.* INTO v_check
     FROM public.submission_verification_checks c
