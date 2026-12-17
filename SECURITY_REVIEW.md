@@ -357,3 +357,10 @@ All of these remain branch-only changes. They have not been tested on a Supabase
 - The live `publish_like_task` URL checks used `\\.` inside standard-conforming SQL string literals, which caused valid TikTok domains to fail the regex. Read-only SQL tests returned false for both a valid `www.tiktok.com` video URL and a valid `vm.tiktok.com` short URL.
 - Updated branch migration 1 to replace escaped dots with the regex character class `[.]`, add an explicit authenticated-user guard, preserve the existing TikTok-only behavior, and retain the current RPC signature/grants.
 - Read-only SQL checks against the corrected domain regex returned true for both valid domains and false for fake/lookalike domains. This tested the regex expression, not the full function or transaction flow.
+
+
+### Remaining workflow/policy checks (2026-12-18)
+
+- Repository-wide text inspection of the current app, HTML, SQL guide, worker config, and payment repair notes found no call to `withdrawal_precheck_ig`. The app calls only `withdrawal_precheck`. Migration 15 therefore hardens a dormant/legacy RPC, not an active frontend flow; keep it only if Instagram withdrawal prechecks are still a supported backend entry point.
+- The active TikTok precheck is called from the withdrawal UI and is covered by migration 8.
+- The inactive-member trigger currently blocks new `submissions` and `withdrawals`, but there is no corresponding trigger on `tasks`. The live `publish_task` and `transfer_to_campaign` routines do not check `member_state`, and `resume_task` likewise has no status check. A suspended advertiser may therefore still transfer funds, publish, or resume campaigns if their wallet permits it. Whether suspension should block all advertiser actions is a product-policy decision; do not silently change this behavior until the owner confirms the intended rule. Pausing/cancelling campaigns may need to remain available to release funds safely.
