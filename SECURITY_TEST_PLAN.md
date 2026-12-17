@@ -77,3 +77,17 @@ Status: test plan only. No tests in this document have been executed against pro
 - Confirm migration ordering and deployment baseline; do not use `db push` while migration history is unresolved.
 - Take a verified database backup and arrange a rollback window before any production change.
 - Apply production changes only after the owner explicitly approves the exact migration set and deployment method.
+
+
+### Account-limit concurrency
+
+- Start with a synthetic member linked to four TikTok accounts.
+- Launch two authenticated `add_tiktok_account` calls concurrently with different valid usernames.
+- Exactly one request may succeed; the member must end with five linked accounts, not six.
+- Repeat with five existing accounts: both requests must fail without adding rows.
+- Verify duplicate usernames still fail through the existing unique index and the first-following snapshot is created for each successful new account.
+
+### Default ACL ownership caveat
+
+- Verify excess privileges are removed from existing postgres-owned public base/partitioned tables and future postgres-created tables.
+- Separately inspect the `supabase_admin` default ACL. The connected `postgres` role cannot alter it because it is not a member of `supabase_admin`; do not mark this acceptance item complete until an authorized owner reviews that role's defaults.
