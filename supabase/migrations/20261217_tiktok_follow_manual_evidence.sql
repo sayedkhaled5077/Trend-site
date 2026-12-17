@@ -53,6 +53,14 @@ BEGIN
   IF p_task_id IS NULL OR p_account_id IS NULL OR p_storage_path IS NULL THEN
     RAISE EXCEPTION 'بيانات إثبات المهمة غير مكتملة';
   END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.tasks t
+     WHERE t.id = p_task_id
+       AND t.platform = 'tiktok'
+       AND t.interaction = 'follow'
+  ) THEN
+    RAISE EXCEPTION 'إرفاق الصورة متاح لمهام متابعة TikTok فقط';
+  END IF;
   IF split_part(p_storage_path, '/', 1) <> v_uid::text
      OR split_part(p_storage_path, '/', 2) <> p_task_id::text
      OR p_storage_path LIKE '%..%' THEN
@@ -196,8 +204,19 @@ BEGIN
    LIMIT 1
    FOR UPDATE;
 
-  IF NOT FOUND OR v_check.check_method <> 'manual_evidence' THEN
+  IF NOT FOUND OR v_check.check_method IS DISTINCT FROM 'manual_evidence' THEN
     RAISE EXCEPTION 'مفيش صورة إثبات صالحة للمراجعة';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1
+      FROM public.submissions s
+      JOIN public.tasks t ON t.id = s.task_id
+     WHERE s.id = p_submission_id
+       AND s.status = 'pending'
+       AND t.platform = 'tiktok'
+       AND t.interaction = 'follow'
+  ) THEN
+    RAISE EXCEPTION 'التسليم مش مهمة متابعة TikTok معلقة';
   END IF;
   v_path := v_check.evidence ->> 'storage_path';
   IF v_path IS NULL OR NOT EXISTS (
