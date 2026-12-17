@@ -82,3 +82,8 @@ The live `request_topup` function allows reference-text-only requests and does n
 ### Campaign cancellation auth/refund draft (2026-12-17)
 
 Source review identified a null-auth ownership-check weakness in cancel_task(uuid): comparing the advertiser UUID with a null auth.uid() does not evaluate to true. A branch-only draft, supabase/migrations/20261217_harden_cancel_task_auth.sql, now rejects unauthenticated callers, performs a null-safe owner check, and rolls back cancellation if a positive refund cannot be credited to an existing wallet row. It does not change historical balances or run on live Supabase. Confirm the deployed function and grants, then test owner, non-owner, anonymous, no-refund, and positive-refund cases in a non-production project before release.
+
+
+### Legacy RPC helper cleanup (2026-12-17)
+
+Removed unused app.js helper functions that directly invoked legacy review_submission and decide_withdrawal RPCs. The active UI paths continue to use the newer proof/note-capable wrappers. No database grants or production state were changed.
