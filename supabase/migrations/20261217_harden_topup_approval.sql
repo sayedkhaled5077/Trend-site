@@ -18,6 +18,7 @@ declare
     v_uid uuid := auth.uid();
     v_row public.topup_requests%rowtype;
     v_proof text;
+    v_proof_object_locked boolean := false;
 begin
     if v_uid is null or not exists (
         select 1
@@ -55,7 +56,21 @@ begin
             raise exception 'لا يمكن شحن الرصيد بدون صورة إثبات تخص العضو وطلب الشحن';
         end if;
 
+        -- Lock the Storage object row first. This serializes approvals that try
+        -- to reuse the same proof path, closing the check-then-credit race.
+        select true
+          into v_proof_object_locked
+          from storage.objects o
+         where o.bucket_id = 'topup-proofs'
+           and o.name = v_proof
+         for update;
+
+        if not coalesce(v_proof_object_locked, false) then
+            raise exception 'صورة إثبات الشحن مش موجودة في مخزن الملفات';
+        end if;
+
         -- Never allow the same stored proof to back multiple top-up requests.
+        -- The object-row lock above serializes this check for the same path.
         if exists (
             select 1
               from public.topup_requests t
@@ -63,15 +78,6 @@ begin
                and t.id <> p_id
         ) then
             raise exception 'صورة الإثبات دي مستخدمة في طلب شحن تاني';
-        end if;
-
-        if not exists (
-            select 1
-              from storage.objects o
-             where o.bucket_id = 'topup-proofs'
-               and o.name = v_proof
-        ) then
-            raise exception 'صورة إثبات الشحن مش موجودة في مخزن الملفات';
         end if;
 
         update public.wallets
