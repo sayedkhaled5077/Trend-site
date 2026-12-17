@@ -1,0 +1,79 @@
+# Security and Financial-Flow Test Plan
+
+Status: test plan only. No tests in this document have been executed against production.
+
+## Preconditions
+
+1. Reconstruct a disposable test database from the exact production schema baseline and the reviewed branch migrations. The live project currently has no usable `supabase_migrations.schema_migrations` history, so do not run `supabase db push` or paste the numbered files into production until the baseline/deployment path is reconciled.
+2. Use PostgreSQL 17 / Supabase local or a separate disposable project. Use synthetic users, synthetic wallets, and synthetic payment proofs only.
+3. Never use production member IDs, payment proofs, access tokens, or wallet records as test fixtures.
+4. Capture the schema version and migration checksums before and after each test run.
+
+## Required regression tests
+
+### Authorization and API grants
+
+- Anonymous requests cannot execute any sensitive SECURITY DEFINER RPC; `quote_price` is the only intentionally public pricing RPC.
+- Authenticated non-admin cannot execute admin actions successfully, including wallet credit/debit, member suspension, account verification, top-up approval, withdrawal decision, support moderation, and evidence review.
+- Authenticated admin can use the intended admin RPCs.
+- `process_internal_verification` is executable only by `service_role`; it cannot mark a check verified, approve a submission, or alter a wallet.
+- Legacy `submit_task(uuid,integer,text)` returns permission denied for anon, authenticated, and service_role. The current `submit_task_pending` flow remains available to authenticated members.
+- API roles have no `TRUNCATE`, `MAINTAIN`, `REFERENCES`, or `TRIGGER` privilege on public tables. New tables created by postgres in public do not receive those privileges by default.
+- API roles cannot CREATE objects in schema public.
+
+### First-admin bootstrap
+
+- Two different authenticated users submit the valid first-admin code concurrently: at most one becomes admin.
+- Wrong code, blank code, missing code row, and missing profile all fail without changing roles.
+- When an admin already exists, another user cannot claim admin.
+- Verify the stored admin code remains a 64-character lowercase SHA-256 hex digest; never log or expose the code.
+
+### Campaign and task lifecycle
+
+- Owner can publish, pause, resume, and cancel only their own campaign.
+- Non-owner and anonymous calls fail.
+- Publishing debits campaign_available, moves the correct pool to escrow, creates one task, and writes one matching ledger entry; forced ledger failure rolls back the wallet and task changes.
+- Cancellation rejects pending submissions, releases only the escrow actually held, and rolls back all changes if a member or advertiser wallet is missing.
+- Closed/paused tasks do not appear in task_board/task_board2.
+- Two members race for the final task slot: no more than the available units can be reserved.
+
+### Submission review and proof
+
+- Submission approval requires the latest verification check to be `verified`.
+- Evidence upload is limited to the member/task folder and an existing pending TikTok-follow submission.
+- A proof object cannot be reused for a different submission.
+- Missing, mismatched, or deleted proof blocks approval.
+- Admin approval/rejection updates submission, wallets, and both ledger entries atomically.
+- Race review_submission against cancel_task and verify no deadlock, duplicate settlement, or negative wallet balance.
+
+### Top-ups and withdrawals
+
+- A top-up approval requires an existing, member-scoped proof object; proof reuse is rejected; request decision and wallet credit/ledger insert happen once.
+- A rejected top-up does not change the wallet or ledger.
+- Withdrawal request rejects invalid methods, invalid amounts, insufficient available balance, and inactive members.
+- A withdrawal creates one hold and one matching ledger entry.
+- A withdrawal cannot be decided twice; rejection refunds once; approval requires a valid payout proof and does not refund the hold.
+- Concurrent duplicate withdrawal-precheck calls create at most one deduction per submission and never overdraw available balance.
+
+### Admin wallet adjustments
+
+- Concurrent admin_credit calls serialize on the target wallet row.
+- Each successful credit produces exactly one matching wallet increase and one `admin_adjust` ledger row.
+- Missing wallet, invalid bucket, zero-after-rounding amount, invalid amount, and missing note all fail without a ledger-only write.
+- admin_debit cannot reduce either balance below zero.
+
+### Scheduled verification and triggers
+
+- The active `trend-auto-verify` endpoint rejects missing/wrong secret, non-POST requests, invalid JSON, oversized bodies, and limits outside 1..200.
+- The internal verification RPC only moves pending checks to inconclusive/manual_review based on internal rules; it never approves a submission or credits funds.
+- Referral payout trigger is idempotent under concurrent approval events and creates at most one payout per submission.
+- Inactive-member triggers block new submissions and withdrawals for suspended/banned members.
+
+## Final acceptance gates
+
+- All tests above pass on the disposable database.
+- Re-run Supabase security/performance advisors and compare against the reviewed baseline.
+- Review the final SQL diff and generated schema diff.
+- Confirm migration ordering and deployment baseline; do not use `db push` while migration history is unresolved.
+- Take a verified database backup and arrange a rollback window before any production change.
+- Apply production changes only after the owner explicitly approves the exact migration set and deployment method.
