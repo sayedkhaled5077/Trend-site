@@ -40,6 +40,7 @@ DECLARE
   v_check public.submission_verification_checks%ROWTYPE;
   v_path text;
   v_target text;
+  v_object_id uuid;
 BEGIN
   IF v_uid IS NULL OR NOT public.is_admin() THEN
     RAISE EXCEPTION 'مش من حقك';
@@ -106,6 +107,15 @@ BEGIN
     RAISE EXCEPTION 'ملف الإثبات غير موجود أو مساره غير مطابق للتسليم';
   END IF;
 
+  SELECT o.id INTO v_object_id
+    FROM storage.objects o
+   WHERE o.bucket_id = 'submission-proofs'
+     AND o.name = v_path
+   FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'ملف الإثبات مش موجود أو اتحذف أثناء المراجعة';
+  END IF;
+
   UPDATE public.submission_verification_checks
      SET verification_status = CASE WHEN p_approve THEN 'verified' ELSE 'manual_review' END,
          failure_reason = CASE WHEN p_approve THEN NULL ELSE btrim(p_note) END,
@@ -137,6 +147,7 @@ DECLARE
   v_submission public.submissions%ROWTYPE;
   v_check_id uuid;
   v_target text;
+  v_object_id uuid;
 BEGIN
   IF v_uid IS NULL THEN
     RAISE EXCEPTION 'يجب تسجيل الدخول';
@@ -169,6 +180,15 @@ BEGIN
      WHERE bucket_id = 'submission-proofs' AND name = p_storage_path
   ) THEN
     RAISE EXCEPTION 'صورة الإثبات غير موجودة';
+  END IF;
+
+  SELECT o.id INTO v_object_id
+    FROM storage.objects o
+   WHERE o.bucket_id = 'submission-proofs'
+     AND o.name = p_storage_path
+   FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'صورة الإثبات مش موجودة أو اتحذفت أثناء الإرفاق';
   END IF;
 
   SELECT s.* INTO v_submission
