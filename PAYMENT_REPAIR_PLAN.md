@@ -106,3 +106,13 @@ The live index deductions_submission_once is UNIQUE on submission_id for non-nul
 The owner supplied the live `is_admin()` and `decide_withdrawal(uuid, boolean)` definitions and grants. The helper already checks admin status, locks the withdrawal, rejects repeat decisions, and performs status, wallet, and ledger changes in one transaction. Its direct EXECUTE grant is postgres-only. A missing wallet row on rejection was not detected, however, so the function could mark a request rejected without returning the reserved amount. The approval ledger row uses amount zero intentionally because the amount was reserved when the withdrawal request was created.
 
 The branch-only draft `supabase/migrations/20261217_harden_decide_withdrawal_atomic.sql` qualifies object references, sets a safer explicit search path, rejects NULL decisions and invalid amounts, checks that the refund wallet UPDATE affected a row, and raises to roll back the entire rejection if the wallet is missing. It preserves postgres-only direct execution of `decide_withdrawal` and authenticated/postgres execution of `is_admin()`. Not applied to live Supabase.
+
+
+### Top-up proof attachment and bulk verification checks (2026-12-17)
+
+The owner supplied the live definitions and grants:
+
+- `topup_attach_proof(uuid,text)` is callable by authenticated users and postgres only. It enforces authenticated ownership, pending status with a row lock, the exact member/request proof path, and exact object existence in `topup-proofs`. No body repair is currently indicated.
+- `admin_verify_all_accounts(text)` checks `public.is_admin()` and always raises the bulk-verification-disabled exception. Its EXECUTE ACL is postgres-only. No body or grant repair is currently indicated.
+
+This confirms the earlier open review notes about these two functions. It is a read-only verification, not a live database change.
