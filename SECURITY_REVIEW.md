@@ -306,3 +306,11 @@ All of these remain branch-only changes. They have not been tested on a Supabase
 - PostgreSQL 17 also exposes the `MAINTAIN` table privilege (ACL code `m`). The default ACL inspection showed it was granted alongside `TRUNCATE`, `REFERENCES`, and `TRIGGER`. Migration 20 therefore revokes all four non-row-level privileges from `anon` and `authenticated` on existing public tables and in future postgres-created public tables. It leaves normal DML grants and service_role permissions intact.
 - Rechecked public schema privileges: API roles have USAGE but not CREATE, so they cannot create objects in `public`.
 - The three live owner-executed views still need the branch migration 12 before their task visibility is corrected in production. The live definitions currently include tasks based on baseline presence rather than `status = 'open'`; this is a confirmed production finding, not yet deployed.
+
+
+### Legacy task submission RPC retired (2026-12-18)
+
+- Live `public.submit_task(uuid, integer, text)` was still executable by authenticated users and its body inserted submissions without setting `tiktok_account_id`. The `tg_require_verified_account` trigger explicitly skips rows with a NULL account id, so this legacy RPC could bypass the verified-account requirement enforced by the current `submit_task_pending` flow.
+- Searched the current PR's `app.js`: the only submission RPC call is `submit_task_pending`; there are no calls to legacy `submit_task`.
+- Added branch-only migration `202612180021_retire_legacy_submit_task.sql` revoking EXECUTE from PUBLIC, anon, authenticated, and service_role. The function body and historical submissions are preserved; current frontend flow remains unchanged.
+- Production remains unchanged until migrations are safely reconciled and deployed.
