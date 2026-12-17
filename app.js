@@ -2144,13 +2144,49 @@ function submitTaskPending(taskId, accountId) {
     });
 }
 
+function uploadSubmissionEvidence(taskId, accountId, file) {
+  if (!file) return Promise.reject(new Error("ارفع صورة توضح المتابعة قبل إرسال المهمة."));
+  if (!/^image\\/(jpeg|png|webp)$/.test(String(file.type || "")))
+    return Promise.reject(new Error("الصورة لازم تكون JPG أو PNG أو WEBP."));
+  if (file.size > 5 * 1024 * 1024)
+    return Promise.reject(new Error("الصورة أكبر من 5 ميجا."));
+  return D().auth.getUser().then(function (auth) {
+    var user = auth && auth.data && auth.data.user;
+    if (!user) throw new Error("سجّل الدخول تاني قبل رفع الإثبات.");
+    var ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+    var path = user.id + "/" + taskId + "/" + Date.now() + "-" +
+      Math.random().toString(36).slice(2, 8) + "." + ext;
+    return D().storage.from("submission-proofs").upload(path, file, {
+      upsert: false,
+      contentType: file.type
+    }).then(function (up) {
+      if (up && up.error) throw up.error;
+      return Z(D().rpc("attach_submission_evidence", {
+        p_task_id: taskId,
+        p_account_id: accountId,
+        p_storage_path: path
+      }));
+    });
+  }).catch(function (e) {
+    throw new Error((e && e.message) || "رفع صورة الإثبات فشل. جرّب تاني.");
+  });
+}
+
 function adminVerifyEvidence() {
-  return Z(D().rpc("admin_verify_evidence"))
+  return Z(D().rpc("admin_submission_evidence"))
     .then(function (r) { return r || []; })
     .catch(function (e) {
       if (isMissingFn(e)) return [];
       throw e;
     });
+}
+
+function adminReviewSubmissionEvidence(id, approve, note) {
+  return Z(D().rpc("admin_review_submission_evidence", {
+    p_submission_id: id,
+    p_approve: !!approve,
+    p_note: note || null
+  }));
 }
 
 function adminVerifyAllAccounts() {
@@ -2911,7 +2947,28 @@ function waitVerifyTask(id, onTick, readFn) {
   });
 }
 
-function runTaskConfirm(task, accountId, onMsg, onErr, after) {
+function runTaskConfirm(task, accountId, onMsg, onErr, after, evidenceFile) {
+  if (task.platform === "tiktok" && task.interaction === "follow") {
+    if (!evidenceFile) {
+      onErr("ارفع لقطة شاشة من حسابك توضح إنك بتتابع الحساب المطلوب.");
+      return Promise.resolve(null);
+    }
+    onMsg("بنرفع صورة الإثبات وبنسجل التسليم للمراجعة…");
+    return submitTaskPending(task.id, accountId).then(function (r) {
+      if (!r || r.needsFn) {
+        throw new Error("تحديث قاعدة البيانات مطلوب لتفعيل رفع إثبات المتابعة. لم يتم إرسال التسليم.");
+      }
+      return uploadSubmissionEvidence(task.id, accountId, evidenceFile).then(function () {
+        onMsg("تم رفع الإثبات ✓ التسليم بانتظار مراجعة الإدارة، ومفيش مكافأة اتصرفت لسه.");
+        if (after) after();
+      });
+    }).catch(function (e) {
+      onMsg("");
+      onErr((e && e.message) || "تعذر تسجيل إثبات المتابعة.");
+      return null;
+    });
+  }
+
   var pay = function () {
     return Gm(task.id, accountId || null).then(function (r) {
       onMsg(
@@ -3277,6 +3334,9 @@ function TaskCard(props) {
   var accLocal = st5[0];
   var acc = props.selectedAccount || accLocal;
   var setAcc = st5[1];
+  var st6 = useState(null);
+  var evidenceFile = st6[0];
+  var setEvidenceFile = st6[1];
 
   var stop = function (e) {
     if (e && e.stopPropagation) e.stopPropagation();
@@ -3294,7 +3354,7 @@ function TaskCard(props) {
     setBusy(true);
     setMsg("");
     setErr("");
-    runTaskConfirm(t, acc, setMsg, setErr, props.onDone)
+    runTaskConfirm(t, acc, setMsg, setErr, props.onDone, evidenceFile)
       .catch(function (er) {
         setErr(er.message);
       })
@@ -3454,11 +3514,34 @@ function TaskCard(props) {
               ? h(
                   "div",
                   { className: "tr-cta tr-cta-two" },
+                  t.platform === "tiktok" && t.interaction === "follow"
+                    ? h("label", {
+                        className: "mh-hint",
+                        style: { display: "block", width: "100%", marginBottom: "8px" },
+                        children: [
+                          "صورة إثبات المتابعة (مطلوبة) — افتح قائمة Following بحيث يظهر الحساب المستهدف واسم حسابك.",
+                          h("input", {
+                            type: "file",
+                            accept: "image/jpeg,image/png,image/webp",
+                            disabled: busy,
+                            style: { display: "block", marginTop: "8px", maxWidth: "100%" },
+                            onChange: function (ev) {
+                              var file = ev.target.files && ev.target.files[0];
+                              setEvidenceFile(file || null);
+                            }
+                          }),
+                          evidenceFile ? h("span", {
+                            style: { display: "block", marginTop: "5px" },
+                            children: "تم اختيار: " + evidenceFile.name
+                          }) : null
+                        ]
+                      })
+                    : null,
                   h(ae, {
                     compact: true,
                     onClick: confirm,
-                    disabled: busy,
-                    children: busy ? "بنتأكد…" : "تأكيد " + ii(t.interaction)
+                    disabled: busy || (t.platform === "tiktok" && t.interaction === "follow" && !evidenceFile),
+                    children: busy ? "بنرفع الإثبات…" : "تأكيد " + ii(t.interaction)
                   }),
                   h(ae, {
                     variant: "secondary",
@@ -9371,6 +9454,42 @@ function CampaignControls(props) {
                   className: "mh-hint",
                   children: verifyEvidenceLine(evMap[String(h.id)]),
                 }),
+                evMap[String(h.id)] && evMap[String(h.id)].evidence && evMap[String(h.id)].evidence.storage_path
+                  ? (0, c.jsxs)("div", {
+                      className: "mh-panel",
+                      children: [
+                        (0, c.jsx)("p", {
+                          className: "mh-hint",
+                          children: "إثبات المتابعة المرفوع من العضو:"
+                        }),
+                        (0, c.jsx)(ProofImage, {
+                          path: evMap[String(h.id)].evidence.storage_path
+                        }),
+                        evMap[String(h.id)].verification_status !== "verified"
+                          ? (0, c.jsx)(ae, {
+                              compact: true,
+                              disabled: o === h.id,
+                              onClick: async () => {
+                                a(h.id);
+                                n("");
+                                try {
+                                  await adminReviewSubmissionEvidence(h.id, true, "تمت مراجعة صورة إثبات المتابعة وقبولها.");
+                                  await l();
+                                } catch (err) {
+                                  n(err.message);
+                                } finally {
+                                  a("");
+                                }
+                              },
+                              children: o === h.id ? "جاري اعتماد الدليل…" : "اعتماد الدليل"
+                            })
+                          : (0, c.jsx)("p", {
+                              className: "mh-hint",
+                              children: "تم اعتماد الدليل ✓ ويمكن الآن قبول التسليم."
+                            })
+                      ]
+                    })
+                  : null,
                 ask && ask.id === h.id
                   ? (0, c.jsx)(ConfirmAsk, {
                       q: ask.approve
