@@ -2965,6 +2965,7 @@ function runTaskConfirm(task, accountId, onMsg, onErr, after, evidenceFile) {
     }).catch(function (e) {
       onMsg("");
       onErr((e && e.message) || "تعذر تسجيل إثبات المتابعة.");
+      if (after) after();
       return null;
     });
   }
@@ -3363,6 +3364,28 @@ function TaskCard(props) {
       });
   };
 
+  var retryEvidence = function () {
+    if (!evidenceFile) {
+      setErr("اختار صورة الإثبات الأول.");
+      return;
+    }
+    setBusy(true);
+    setErr("");
+    setMsg("بنرفع صورة الإثبات…");
+    uploadSubmissionEvidence(t.id, acc, evidenceFile)
+      .then(function () {
+        setMsg("تم رفع الإثبات ✓ بانتظار مراجعة الإدارة.");
+        if (props.onDone) props.onDone();
+      })
+      .catch(function (e) {
+        setMsg("");
+        setErr(e.message);
+      })
+      .finally(function () {
+        setBusy(false);
+      });
+  };
+
   var canAct = !props.mine && !!(postUrl || t.target_username);
   var plat = PLATFORMS.filter(function (x) {
     return x.id === t.platform;
@@ -3570,6 +3593,34 @@ function TaskCard(props) {
           err ? h("p", { className: "mh-hint tr-cardmsg", children: err }) : null,
           msg ? h("p", { className: "tr-ok tr-cardmsg", children: msg }) : null
         )
+      : null,
+    props.mine && props.mine.status === "pending" && t.platform === "tiktok" && t.interaction === "follow"
+      ? h("div", {
+          className: "tr-cardact",
+          children: [
+            h("p", {
+              className: "mh-hint",
+              children: "التسليم مسجل. لو صورة الإثبات ما اترفعتش أو حصل خطأ، تقدر ترفعها من هنا:"
+            }),
+            h("input", {
+              type: "file",
+              accept: "image/jpeg,image/png,image/webp",
+              disabled: busy,
+              onChange: function (ev) {
+                var file = ev.target.files && ev.target.files[0];
+                setEvidenceFile(file || null);
+              }
+            }),
+            h(ae, {
+              compact: true,
+              disabled: busy || !evidenceFile,
+              onClick: retryEvidence,
+              children: busy ? "بنرفع…" : "رفع / تحديث الإثبات"
+            }),
+            err ? h("p", { className: "mh-hint tr-cardmsg", children: err }) : null,
+            msg ? h("p", { className: "tr-ok tr-cardmsg", children: msg }) : null
+          ]
+        })
       : null
   );
 }
