@@ -31,7 +31,7 @@ set search_path = public, pg_temp
 as $function$
 declare
     v_w public.withdrawals%rowtype;
-    v_wallet_found boolean := false;
+    v_wallet_rows integer := 0;
 begin
     if auth.uid() is null or not public.is_admin() then
         raise exception 'تأكيد السحب لصاحب الموقع بس';
@@ -82,8 +82,8 @@ begin
                updated_at = now()
          where user_id = v_w.member_id;
 
-        get diagnostics v_wallet_found = row_count;
-        if not v_wallet_found then
+        get diagnostics v_wallet_rows = row_count;
+        if v_wallet_rows = 0 then
             raise exception 'محفظة صاحب طلب السحب غير موجودة؛ تم إلغاء الرفض لحماية المبلغ';
         end if;
 
