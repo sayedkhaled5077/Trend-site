@@ -176,6 +176,36 @@ begin
 end;
 $function$;
 
+-- A changed phone number must never inherit verification from the previous number.
+CREATE OR REPLACE FUNCTION public.update_my_profile(p_name text, p_phone text)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $function$
+DECLARE
+    v_uid uuid := auth.uid();
+    v_phone text := nullif(btrim(p_phone), '');
+BEGIN
+    IF v_uid IS NULL THEN
+        RAISE EXCEPTION 'لازم تسجل الدخول الأول';
+    END IF;
+
+    UPDATE public.profiles
+       SET name = coalesce(nullif(btrim(p_name), ''), name),
+           phone = v_phone,
+           phone_verified = CASE
+               WHEN phone IS DISTINCT FROM v_phone THEN false
+               ELSE phone_verified
+           END
+     WHERE id = v_uid;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'الملف الشخصي مش موجود';
+    END IF;
+END;
+$function$;
+
 -- Client RPCs: authenticated users only (each function still enforces its own row/admin scope).
 revoke all on function public.add_tiktok_account(text) from public, anon;
 grant execute on function public.add_tiktok_account(text) to authenticated;
