@@ -79,7 +79,7 @@ end;
 $function$;
 
 revoke all on function public.request_withdrawal(numeric, text, text)
-    from public, anon, service_role;
+    from public, anon;
 grant execute on function public.request_withdrawal(numeric, text, text)
     to authenticated;
 
