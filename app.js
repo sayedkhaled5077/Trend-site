@@ -9393,6 +9393,7 @@ function CampaignControls(props) {
       [reason, setReason] = E.default.useState(""),
       [rErr, setRErr] = E.default.useState(""),
       [evMap, setEvMap] = E.default.useState({}),
+      [evNotes, setEvNotes] = E.default.useState({}),
       l = E.default.useCallback(async () => {
         try {
           (e(await sg()), n(""));
@@ -9442,6 +9443,24 @@ function CampaignControls(props) {
           id,
           "تم تحويل التسليم للمراجعة اليدوية؛ لم يتم قبول الطلب أو رفضه أو صرف المكافأة."
         );
+        await l();
+      } catch (err) {
+        n(err.message);
+      } finally {
+        a("");
+      }
+    };
+    let rejectEvidence = async (id) => {
+      let note = String(evNotes[String(id)] || "").trim();
+      if (note.length < 3) {
+        n("اكتب سبب رفض صورة الإثبات (3 أحرف على الأقل).");
+        return;
+      }
+      a(id);
+      n("");
+      try {
+        await adminReviewSubmissionEvidence(id, false, note);
+        setEvNotes((prev) => ({ ...prev, [String(id)]: "" }));
         await l();
       } catch (err) {
         n(err.message);
@@ -9518,22 +9537,48 @@ function CampaignControls(props) {
                           bucket: "submission-proofs"
                         }),
                         evMap[String(h.id)].verification_status !== "verified"
-                          ? (0, c.jsx)(ae, {
-                              compact: true,
-                              disabled: o === h.id,
-                              onClick: async () => {
-                                a(h.id);
-                                n("");
-                                try {
-                                  await adminReviewSubmissionEvidence(h.id, true, "تمت مراجعة صورة إثبات المتابعة وقبولها.");
-                                  await l();
-                                } catch (err) {
-                                  n(err.message);
-                                } finally {
-                                  a("");
-                                }
-                              },
-                              children: o === h.id ? "جاري اعتماد الدليل…" : "اعتماد الدليل"
+                          ? (0, c.jsxs)(c.Fragment, {
+                              children: [
+                                (0, c.jsx)("textarea", {
+                                  className: "mh-input",
+                                  rows: 2,
+                                  value: evNotes[String(h.id)] || "",
+                                  placeholder: "سبب رفض صورة الإثبات (مطلوب عند الرفض)",
+                                  onChange: (event) => setEvNotes((prev) => ({
+                                    ...prev,
+                                    [String(h.id)]: event.target.value
+                                  }))
+                                }),
+                                (0, c.jsxs)("div", {
+                                  className: "mh-actions",
+                                  children: [
+                                    (0, c.jsx)(ae, {
+                                      compact: true,
+                                      disabled: o === h.id,
+                                      onClick: async () => {
+                                        a(h.id);
+                                        n("");
+                                        try {
+                                          await adminReviewSubmissionEvidence(h.id, true, "تمت مراجعة صورة إثبات المتابعة وقبولها.");
+                                          await l();
+                                        } catch (err) {
+                                          n(err.message);
+                                        } finally {
+                                          a("");
+                                        }
+                                      },
+                                      children: o === h.id ? "جاري اعتماد الدليل…" : "اعتماد الدليل"
+                                    }),
+                                    (0, c.jsx)(ae, {
+                                      compact: true,
+                                      variant: "secondary",
+                                      disabled: o === h.id || String(evNotes[String(h.id)] || "").trim().length < 3,
+                                      onClick: () => rejectEvidence(h.id),
+                                      children: o === h.id ? "جاري تسجيل المراجعة…" : "رفض الدليل مع السبب"
+                                    })
+                                  ]
+                                })
+                              ]
                             })
                           : (0, c.jsx)("p", {
                               className: "mh-hint",
