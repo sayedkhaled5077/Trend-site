@@ -77,3 +77,8 @@ A code review identified a check-then-use race in the first payment migration dr
 ### Top-up request creation finding and draft (2026-12-17)
 
 The live `request_topup` function allows reference-text-only requests and does not confirm that a supplied proof path exists in `topup-proofs`. It checks the raw amount before rounding, so a positive amount below half a cent can become zero after rounding. The current frontend uploads a draft object named `<member_id>/topup-<timestamp>-<random>.<ext>` before invoking the RPC. A review-only migration now validates that exact format, requires the matching Storage object, validates the rounded amount, and preserves authenticated-only grants. Draft path: `supabase/migrations/20261217_harden_topup_request.sql`. NOT applied to live Supabase.
+
+
+### Campaign cancellation auth/refund draft (2026-12-17)
+
+Source review identified a null-auth ownership-check weakness in cancel_task(uuid): comparing the advertiser UUID with a null auth.uid() does not evaluate to true. A branch-only draft, supabase/migrations/20261217_harden_cancel_task_auth.sql, now rejects unauthenticated callers, performs a null-safe owner check, and rolls back cancellation if a positive refund cannot be credited to an existing wallet row. It does not change historical balances or run on live Supabase. Confirm the deployed function and grants, then test owner, non-owner, anonymous, no-refund, and positive-refund cases in a non-production project before release.
