@@ -187,3 +187,14 @@ The owner supplied the live definitions and ACLs for `is_admin()` and `decide_wi
 A branch-only migration draft was added at `supabase/migrations/20261217_harden_decide_withdrawal_atomic.sql`. It preserves the narrow direct EXECUTE contract for `decide_withdrawal` (postgres only), preserves authenticated/postgres access to `is_admin()`, rejects a NULL decision and invalid withdrawal amount, and aborts a rejection/refund if the wallet row is missing. The zero-value paid ledger marker is retained intentionally. This draft has not been applied or tested against live Supabase.
 
 Next test gate: on a non-production database, test approval, rejection/refund, missing wallet rollback, repeated decisions, null decision, and proof-wrapper behavior together. Confirm the app's actual wallet constraints and that the SQL migration applies cleanly before any production approval.
+
+
+### Top-up proof attachment and bulk account verification review (2026-12-17)
+
+The owner supplied the live definitions and EXECUTE ACLs for both functions.
+
+- `topup_attach_proof(uuid,text)` is SECURITY DEFINER and executable by `authenticated` and `postgres` only; no PUBLIC or anon grant was shown. It rejects a null auth UID, selects only a pending top-up request owned by the caller and locks that row, requires the canonical `<uid>/<request_uuid>.(jpg|png|webp)` path, verifies the exact object exists in `topup-proofs`, and updates only that caller's still-pending request. This closes the earlier documentation concern that the function accepted an arbitrary path without checking Storage. No function-body repair is indicated by the supplied definition.
+- `admin_verify_all_accounts(text)` is SECURITY DEFINER, checks `public.is_admin()`, then unconditionally raises an exception stating bulk verification is disabled. Its direct EXECUTE ACL is postgres-only. The live definition and grant therefore enforce both the admin check and disabled behavior; no additional branch migration is indicated.
+- `topup_attach_proof` uses `SET search_path TO 'public'`, but the supplied body schema-qualifies application tables and the `auth.uid()` call. A future cleanup could standardize it to `public, pg_temp`; this audit did not identify an exploitable unqualified application-object reference in the supplied body.
+
+These are read-only observations from SQL output supplied by the project owner. They do not change the live database.
