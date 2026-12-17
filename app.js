@@ -1895,8 +1895,8 @@ function TopBar(props) {
   );
 }
 
-function proofUrl(path) {
-  return Z(D().storage.from("pay-proofs").createSignedUrl(path, 3600))
+function proofUrl(path, bucket) {
+  return Z(D().storage.from(bucket || "pay-proofs").createSignedUrl(path, 3600))
     .then(function (r) {
       return (r && (r.signedUrl || (r.data && r.data.signedUrl))) || null;
     })
@@ -1959,7 +1959,7 @@ function ProofImage(props) {
       var alive = true;
       setBad(false);
       setUrl(null);
-      proofUrl(props.path).then(function (u) {
+      proofUrl(props.path, props.bucket).then(function (u) {
         if (!alive) return;
         if (u) setUrl(u);
         else setBad(true);
@@ -1968,7 +1968,7 @@ function ProofImage(props) {
         alive = false;
       };
     },
-    [props.path]
+    [props.path, props.bucket]
   );
   if (bad) return null;
   if (!url)
@@ -2146,7 +2146,7 @@ function submitTaskPending(taskId, accountId) {
 
 function uploadSubmissionEvidence(taskId, accountId, file) {
   if (!file) return Promise.reject(new Error("ارفع صورة توضح المتابعة قبل إرسال المهمة."));
-  if (!/^image\\/(jpeg|png|webp)$/.test(String(file.type || "")))
+  if (!/^image\/(jpeg|png|webp)$/.test(String(file.type || "")))
     return Promise.reject(new Error("الصورة لازم تكون JPG أو PNG أو WEBP."));
   if (file.size > 5 * 1024 * 1024)
     return Promise.reject(new Error("الصورة أكبر من 5 ميجا."));
@@ -9463,7 +9463,8 @@ function CampaignControls(props) {
                           children: "إثبات المتابعة المرفوع من العضو:"
                         }),
                         (0, c.jsx)(ProofImage, {
-                          path: evMap[String(h.id)].evidence.storage_path
+                          path: evMap[String(h.id)].evidence.storage_path,
+                          bucket: "submission-proofs"
                         }),
                         evMap[String(h.id)].verification_status !== "verified"
                           ? (0, c.jsx)(ae, {
