@@ -342,3 +342,11 @@ All of these remain branch-only changes. They have not been tested on a Supabase
 
 - The 22-function anon advisor count includes trigger/event-trigger handlers (which are not ordinary callable RPCs) and client RPCs that already reject a NULL `auth.uid()`. The key confirmed direct data leak is `ig_snapshot`; migration 4 also revokes anon access from the other client RPCs and internal trigger handlers while retaining public `quote_price`.
 - The live `request_phone_code` implementation does not send SMS (it contains a TODO and only stores a hash). Migration 4 adds an authenticated-user check, but the phone-verification flow still needs a configured SMS provider and rate limiting before it should be considered a usable verification feature.
+
+
+### Admin balance UI bucket mismatch corrected in branch (2026-12-18)
+
+- The live admin balance UI sends `p_bucket='campaign'` for campaign funds and `p_bucket='available'` for member earnings. The live `admin_credit` and `admin_debit` routines accepted only `campaign` or `earnings`, so the earnings selection failed despite the UI offering it.
+- Updated branch migration 19 to accept the UI's `available` value and retain `earnings` as a backward-compatible alias.
+- The same migration now hardens both credit and debit: validate after rounding, lock the target wallet, check the row update, and write the matching ledger entry in the same transaction. Debit checks the rounded amount before subtracting.
+- This is a branch-only correction. It has not been executed against production; the disposable regression plan covers both bucket values and both directions.
