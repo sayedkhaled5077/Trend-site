@@ -368,8 +368,8 @@ All of these remain branch-only changes. They have not been tested on a Supabase
 
 ### Confirmed suspended-member campaign policy implemented in branch (2026-12-18)
 
-- Owner decision: suspended/banned members may create new campaigns, but may not resume paused campaigns or transfer earnings into campaign funds.
-- Updated migration 1 accordingly: `publish_task` and its `publish_like_task` wrapper remain available to authenticated suspended members (subject to normal balance/validation checks); `resume_task` and `transfer_to_campaign` now reject an active suspension or ban.
+- Owner decision: an actively suspended member may create new campaigns, but may not resume paused campaigns or transfer earnings into campaign funds.
+- Updated migration 1 accordingly: `publish_task` and its `publish_like_task` wrapper remain available to authenticated suspended members (subject to normal balance/validation checks); `resume_task` and `transfer_to_campaign` reject an active suspension. Permanent-ban behavior for campaign creation was not decided here; the existing separate ban rules remain unchanged.
 - `pause_task` and `cancel_task` remain available to the campaign owner so an already-running campaign can be stopped or cancelled and escrow safely released.
-- A timed suspension whose `status_until` is in the past is treated as active, matching the existing `member_state` logic. A ban is always blocking for resume/transfer.
+- A timed suspension whose `status_until` is in the past is treated as active, matching the existing `member_state` logic. The new checks also block permanent bans from resume/transfer, without changing campaign-creation behavior for bans.
 - These checks are branch-only and have not been deployed or runtime-tested.
