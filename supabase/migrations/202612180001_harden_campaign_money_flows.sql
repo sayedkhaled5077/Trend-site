@@ -342,3 +342,128 @@ REVOKE EXECUTE ON FUNCTION public.publish_like_task(text,text,integer,text,text,
 FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.publish_like_task(text,text,integer,text,text,text[],text)
 TO authenticated;
+
+
+-- Suspension policy:
+-- Suspended/banned members may still create new campaigns, but cannot resume
+-- paused campaigns or transfer earnings into campaign funds. They may still
+-- pause/cancel existing campaigns so escrow can be safely released.
+CREATE OR REPLACE FUNCTION public.resume_task(p_task_id uuid)
+RETURNS text
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+    v_uid uuid := auth.uid();
+    v_t public.tasks%rowtype;
+    v_member_status text;
+    v_status_until timestamptz;
+BEGIN
+    IF v_uid IS NULL THEN
+        RAISE EXCEPTION 'لازم تدخل بحسابك الأول';
+    END IF;
+
+    SELECT p.status, p.status_until
+      INTO v_member_status, v_status_until
+      FROM public.profiles p
+     WHERE p.id = v_uid;
+
+    IF v_member_status = 'banned'
+       OR (v_member_status = 'suspended'
+           AND (v_status_until IS NULL OR v_status_until > now())) THEN
+        RAISE EXCEPTION 'حسابك موقوف، مش مسموح باستئناف الحملات';
+    END IF;
+
+    SELECT * INTO v_t
+      FROM public.tasks
+     WHERE id = p_task_id
+     FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'الحملة مش موجودة';
+    END IF;
+    IF v_t.advertiser_id IS DISTINCT FROM v_uid THEN
+        RAISE EXCEPTION 'الحملة دي مش بتاعتك';
+    END IF;
+    IF v_t.status = 'open' THEN
+        RETURN 'open';
+    END IF;
+    IF v_t.status <> 'paused' THEN
+        RAISE EXCEPTION 'الحملة مش موقوفة عشان ترجع';
+    END IF;
+
+    UPDATE public.tasks SET status = 'open' WHERE id = p_task_id;
+    RETURN 'open';
+END;
+$function$;
+
+REVOKE EXECUTE ON FUNCTION public.resume_task(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.resume_task(uuid) TO authenticated;
+
+
+CREATE OR REPLACE FUNCTION public.transfer_to_campaign(p_amount numeric)
+RETURNS numeric
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+    v_uid uuid := auth.uid();
+    v_amount numeric := round(coalesce(p_amount, 0), 2);
+    v_available numeric;
+    v_member_status text;
+    v_status_until timestamptz;
+BEGIN
+    IF v_uid IS NULL THEN
+        RAISE EXCEPTION 'لازم تدخل بحسابك الأول';
+    END IF;
+
+    SELECT p.status, p.status_until
+      INTO v_member_status, v_status_until
+      FROM public.profiles p
+     WHERE p.id = v_uid;
+
+    IF v_member_status = 'banned'
+       OR (v_member_status = 'suspended'
+           AND (v_status_until IS NULL OR v_status_until > now())) THEN
+        RAISE EXCEPTION 'حسابك موقوف، مش مسموح بتحويل الرصيد للحملات';
+    END IF;
+
+    IF v_amount <= 0 THEN
+        RAISE EXCEPTION 'المبلغ لازم يكون أكبر من صفر';
+    END IF;
+
+    SELECT w.available
+      INTO v_available
+      FROM public.wallets w
+     WHERE w.user_id = v_uid
+     FOR UPDATE;
+
+    IF v_available IS NULL THEN
+        RAISE EXCEPTION 'مفيش محفظة للحساب ده';
+    END IF;
+    IF v_available < v_amount THEN
+        RAISE EXCEPTION 'رصيد المهمات مش كفاية';
+    END IF;
+
+    UPDATE public.wallets
+       SET available = available - v_amount,
+           campaign_available = coalesce(campaign_available, 0) + v_amount,
+           updated_at = now()
+     WHERE user_id = v_uid;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'تعذر تحديث المحفظة';
+    END IF;
+
+    INSERT INTO public.transactions (user_id, kind, amount, note)
+    VALUES (v_uid, 'transfer_to_campaign', v_amount,
+            'تحويل من رصيد المهمات لرصيد الحملات');
+
+    RETURN v_amount;
+END;
+$function$;
+
+REVOKE EXECUTE ON FUNCTION public.transfer_to_campaign(numeric) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.transfer_to_campaign(numeric) TO authenticated;
