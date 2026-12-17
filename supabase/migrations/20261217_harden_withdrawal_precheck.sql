@@ -66,9 +66,13 @@ BEGIN
         -- Never debit the wallet unless this call inserted the unique row.
         IF v_deduction_id IS NOT NULL THEN
             UPDATE public.wallets
-               SET available = greatest(coalesce(available, 0) - v_row.reward, 0),
+               SET available = available - v_row.reward,
                    updated_at = now()
-             WHERE user_id = v_uid;
+             WHERE user_id = v_uid
+               AND available >= v_row.reward;
+            IF NOT FOUND THEN
+                RAISE EXCEPTION 'رصيد المحفظة غير كافٍ لتسجيل خصم إلغاء المتابعة؛ لم يتم اعتماد أي خصم';
+            END IF;
 
             v_total := v_total + v_row.reward;
         END IF;
