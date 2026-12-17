@@ -255,15 +255,9 @@ alter table public.tiktok_accounts add column if not exists verified boolean not
 alter table public.tiktok_accounts add column if not exists verified_at timestamptz;
 alter table public.tiktok_accounts add column if not exists verify_baseline integer;
 
--- الحسابات القديمة تتسجل مؤكدة مرة واحدة بس
-do $$
-begin
-    if not exists (select 1 from public.site_settings where key = 'accounts_verify_backfill') then
-        update public.tiktok_accounts set verified = true, verified_at = now() where verified = false;
-        insert into public.site_settings (key, value) values ('accounts_verify_backfill', now()::text)
-          on conflict (key) do update set value = excluded.value;
-    end if;
-end $$;
+-- أمان: لا تعتمد الحسابات القديمة تلقائيًا؛ وجود الحساب في الجدول
+-- أو عدم وجوده في قائمة الرفض ليس دليل ملكية. تظل verified=false
+-- حتى يكتمل تحقق موثوق أو مراجعة إدارية فردية موثقة.
 
 create or replace function public.verify_target_username()
 returns text
