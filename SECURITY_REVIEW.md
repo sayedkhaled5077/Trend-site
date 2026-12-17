@@ -272,3 +272,12 @@ All of these remain branch-only changes. They have not been tested on a Supabase
 - Cross-checked the submission evidence upload path in `app.js`: it uses `<user_uuid>/<task_uuid>/<timestamp-random>.<ext>`, matching the hardened bucket policy and attachment RPC path checks in migration 14.
 
 - Latest live Supabase Security Issues scan (read-only, after branch changes) is still reporting 3 critical `SECURITY DEFINER` views (`my_campaign_posts`, `task_board`, `task_board2`), 22 anon-executable SECURITY DEFINER functions, 90 authenticated-executable SECURITY DEFINER functions, 5 mutable-search-path functions, and leaked-password protection disabled. These findings are expected to remain on production until the reviewed branch migrations are applied; the scan does not validate branch-only SQL. Do not mark production secured based on GitHub commits alone. Advisor details: https://supabase.com/docs/guides/database/database-linter?lint=0010_security_definer_view and https://supabase.com/docs/guides/database/database-linter?lint=0028_anon_security_definer_function_executable.
+
+
+### First-admin bootstrap concurrency hardening (2026-12-18)
+
+- A live read-only privilege inventory found that `claim_admin(text)` was executable through the PUBLIC grant (and therefore appeared executable by anon/service_role), although its body already rejects a NULL `auth.uid()` and requires the one-time setup code.
+- The live `profiles` indexes do not include a uniqueness rule for `role = 'admin'`. The existing check-then-update flow could therefore race if two authenticated users submit the correct bootstrap code at nearly the same time before either transaction commits.
+- Added branch-only migration `202612180018_serialize_admin_bootstrap.sql`. It takes a transaction-scoped advisory lock before checking whether another admin exists, validates the setup code, verifies the caller profile update, and restricts direct execution to authenticated callers (explicitly revoking PUBLIC, anon, and service_role).
+- The migration has not been applied to production or tested against a non-production database. Before applying it, verify the existing `app_secrets.admin_code` hash format and test two concurrent first-admin claims, wrong code, missing code, already-existing admin, and missing profile rollback.
+- This does not rotate or reveal the admin setup code and does not change any existing admin role or wallet.
