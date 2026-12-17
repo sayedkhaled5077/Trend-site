@@ -94,3 +94,8 @@ Removed unused app.js helper functions that directly invoked legacy review_submi
 Based on the live definitions supplied by the owner, branch-only drafts now harden cancel_task, pause_task, resume_task, and publish_task against null-auth calls; pause/resume lock the task row while checking and changing state. The cancel_task replacement preserves the deployed pending-submission rejection, pending-wallet decrement, and escrow-capped refund behavior, and fails closed if a positive refund cannot be credited. The transfer_to_campaign replacement removes a broad exception handler that could hide a failed ledger insert after balances changed; the ledger insert now participates in the same transaction and any failure rolls the balance update back. Not applied to live Supabase. Before release, test owner/non-owner/anonymous cases, cancellation with pending submissions, escrow below calculated refund, and forced ledger-insert failure in non-production.
 
 Open concurrency check: inspect the unique indexes/constraints on deductions.submission_id to determine whether withdrawal_precheck is protected from concurrent duplicate deductions.
+
+
+### Withdrawal precheck concurrency hardening (2026-12-17)
+
+The live index deductions_submission_once is UNIQUE on submission_id for non-null values. The branch now includes a separate withdrawal_precheck migration that locks eligible submissions, inserts deductions using the matching partial-index ON CONFLICT target, and updates the wallet only when a new deduction row was actually inserted. This avoids a second wallet debit when concurrent precheck calls race. Not applied to live Supabase; concurrent-session testing remains required.
