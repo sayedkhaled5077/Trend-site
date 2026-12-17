@@ -84,3 +84,8 @@ The following are observations from SQL output supplied by the project owner. Th
 5. Keep enum alteration separate from statements that use newly added labels, because PostgreSQL may require the new enum value to commit before it can be used.
 
 No payment migration has been applied or included as executable SQL yet. This is intentional: the missing catalog facts and exact wrapper definition must be verified first. No wallet balances, historical transactions, production deployment, or PR merge were changed.
+
+
+### Correction — complete live enum catalog received (2026-12-17)
+
+The owner subsequently queried the enum labels through the `transactions.kind` column's actual type. The type is `public.tx_kind`, and the complete labels returned include both `withdrawal_paid` and `withdrawal_refund`. Therefore the earlier concern that the live withdrawal decision function references missing enum labels is withdrawn. No enum alteration is required for these two labels. The prior distinct-values query against transaction rows was not a complete enum catalog and must not be used to infer missing labels.
