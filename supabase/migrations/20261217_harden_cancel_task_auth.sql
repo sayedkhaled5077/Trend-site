@@ -80,9 +80,13 @@ BEGIN
 
         IF coalesce(v_sub.reward, 0) > 0 THEN
             UPDATE public.wallets
-               SET pending = greatest(coalesce(pending, 0) - v_sub.reward, 0),
+               SET pending = pending - v_sub.reward,
                    updated_at = now()
-             WHERE user_id = v_sub.member_id;
+             WHERE user_id = v_sub.member_id
+               AND pending >= v_sub.reward;
+            IF NOT FOUND THEN
+                RAISE EXCEPTION 'رصيد العضو المعلق غير كافٍ أو محفظته غير موجودة؛ تم إلغاء العملية بالكامل';
+            END IF;
         END IF;
     END LOOP;
 
