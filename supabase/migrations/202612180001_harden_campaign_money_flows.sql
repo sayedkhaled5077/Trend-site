@@ -253,3 +253,92 @@ $function$;
 
 REVOKE EXECUTE ON FUNCTION public.transfer_to_campaign(numeric) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.transfer_to_campaign(numeric) TO authenticated;
+
+
+-- Keep the like-campaign wrapper aligned with the hardened publish_task RPC.
+-- The old regex used escaped dots in a standard-conforming SQL string and
+-- rejected valid TikTok URLs. Character class [.] matches a literal dot.
+CREATE OR REPLACE FUNCTION public.publish_like_task(
+    p_title text,
+    p_platform text,
+    p_quantity integer,
+    p_post_url text,
+    p_brief text DEFAULT ''::text,
+    p_steps text[] DEFAULT '{}'::text[],
+    p_proof text DEFAULT ''::text
+)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+    v_uid uuid := auth.uid();
+    v_url text := btrim(coalesce(p_post_url, ''));
+    v_handle text;
+    v_task uuid;
+BEGIN
+    IF v_uid IS NULL THEN
+        RAISE EXCEPTION 'لازم تدخل بحسابك الأول';
+    END IF;
+
+    IF p_platform NOT IN ('tiktok', 'instagram') THEN
+        RAISE EXCEPTION 'حملات اللايك متاحة لتيك توك بس دلوقت';
+    END IF;
+    IF p_platform = 'instagram' THEN
+        RAISE EXCEPTION 'حملات لايك إنستجرام مش متاحة دلوقتي — تيك توك بس';
+    END IF;
+    IF v_url = '' THEN
+        RAISE EXCEPTION 'حط لينك البوست المطلوب عليه اللايك';
+    END IF;
+    IF length(v_url) > 500 THEN
+        RAISE EXCEPTION 'اللينك طويل أوي';
+    END IF;
+
+    IF v_url !~* '^https?://([a-z0-9-]+[.])?tiktok[.]com/' THEN
+        RAISE EXCEPTION 'ده مش لينك تيك توك. حط لينك البوست من تيك توك';
+    END IF;
+    IF v_url !~* '(/video/[0-9]{6,}|^https?://vm[.]tiktok[.]com/|/t/[A-Za-z0-9]+)' THEN
+        RAISE EXCEPTION 'اللينك لازم يكون لينك فيديو فيه /video/ مش لينك بروفايل';
+    END IF;
+
+    v_handle := substring(v_url from '/@([A-Za-z0-9._]+)');
+    IF coalesce(v_handle, '') = '' THEN
+        v_handle := 'post';
+    END IF;
+
+    v_task := public.publish_task(
+        p_title,
+        p_platform,
+        'like',
+        p_quantity,
+        coalesce(p_brief, ''),
+        coalesce(p_steps, '{}'),
+        coalesce(p_proof, ''),
+        v_handle
+    );
+
+    UPDATE public.tasks
+       SET post_url = v_url,
+           target_username = NULL,
+           follower_baseline = NULL,
+           followers_now = NULL,
+           likes_baseline = NULL,
+           likes_now = NULL,
+           likes_attempted_at = NULL
+     WHERE id = v_task;
+
+    DELETE FROM public.follower_reads
+     WHERE task_id = v_task
+       AND processed_at IS NULL;
+
+    PERFORM public.refresh_post_likes(v_task);
+
+    RETURN v_task;
+END;
+$function$;
+
+REVOKE EXECUTE ON FUNCTION public.publish_like_task(text,text,integer,text,text,text[],text)
+FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.publish_like_task(text,text,integer,text,text,text[],text)
+TO authenticated;
