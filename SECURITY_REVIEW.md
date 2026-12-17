@@ -172,3 +172,18 @@ The owner supplied the live definitions and grants for `admin_credit`, `admin_de
 - All these RPCs are SECURITY DEFINER and executable by authenticated users, so their internal authorization checks remain essential. The owner-supplied definitions show checks in the four admin wrappers; they do not by themselves establish the safety of nested helpers.
 
 Next verification: inspect the exact live definitions of `public.is_admin()` and `public.decide_withdrawal(uuid, boolean)`, including their EXECUTE grants. Confirm the helper independently enforces admin authorization and performs its status, wallet, and ledger changes atomically. No live SQL, balance, merge, or production deployment was performed by this review.
+
+
+### Withdrawal decision helper review (2026-12-17)
+
+The owner supplied the live definitions and ACLs for `is_admin()` and `decide_withdrawal(uuid, boolean)`.
+
+- `is_admin()` checks the caller's `auth.uid()` against `profiles.id` and requires `role = 'admin'`. Its live EXECUTE ACL is limited to `postgres` and `authenticated`.
+- `decide_withdrawal()` independently calls `is_admin()`, locks the withdrawal row, and rejects missing or already-decided requests. It is SECURITY DEFINER but its live ACL grants EXECUTE only to `postgres`, so direct authenticated/anon invocation is not allowed; the admin wrapper invokes it under its SECURITY DEFINER owner.
+- Approval writes a `withdrawal_paid` ledger marker with amount zero. This is consistent with the observed request flow where the amount is reserved at request time; the marker records settlement and must not debit the wallet a second time.
+- Rejection credits the wallet and writes the refund ledger row in the same database transaction. However, the supplied live function did not verify that the wallet UPDATE matched a row; a missing wallet could therefore allow the request to become rejected without restoring the reserved amount.
+- Both functions used `SET search_path TO 'public'` and unqualified object references. The branch draft explicitly qualifies objects and sets `search_path = public, pg_temp`.
+
+A branch-only migration draft was added at `supabase/migrations/20261217_harden_decide_withdrawal_atomic.sql`. It preserves the narrow direct EXECUTE contract for `decide_withdrawal` (postgres only), preserves authenticated/postgres access to `is_admin()`, rejects a NULL decision and invalid withdrawal amount, and aborts a rejection/refund if the wallet row is missing. The zero-value paid ledger marker is retained intentionally. This draft has not been applied or tested against live Supabase.
+
+Next test gate: on a non-production database, test approval, rejection/refund, missing wallet rollback, repeated decisions, null decision, and proof-wrapper behavior together. Confirm the app's actual wallet constraints and that the SQL migration applies cleanly before any production approval.
