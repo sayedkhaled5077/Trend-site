@@ -126,3 +126,10 @@ A code review identified a check-then-use race in the first payment migration dr
 ### Withdrawal request RPC authentication (2026-12-17)
 
 Live inspection confirmed `request_withdrawal(numeric,text,text)` was executable by `anon`, `authenticated`, and `service_role`, and had no explicit null-`auth.uid()` guard. A branch-only migration draft now rejects null auth immediately, qualifies table references, revokes `PUBLIC` and `anon`, and grants `authenticated`. Existing `service_role` execution is deliberately preserved for backend compatibility pending caller inventory. The website invokes this RPC from its authenticated member withdrawal flow. This migration has NOT been applied to live Supabase.
+
+
+### Top-up request creation hardening draft (2026-12-17)
+
+The owner supplied the live `request_topup(numeric,text,text,text)` definition and grants. The live function is authenticated-only, rejects a null auth UID, but permits a transfer-reference string without a proof object and only checks that a supplied proof path starts with the member UUID; it does not verify the exact object in `storage.objects`. It also validates the unrounded amount, allowing a positive sub-cent value to round to zero at insert time.
+
+A review-only migration draft was added at `supabase/migrations/20261217_harden_topup_request.sql`. It requires a real object in `topup-proofs`, validates the current frontend draft path format `<member_id>/topup-<timestamp>-<random>.<jpg|png|webp>`, validates the rounded amount, and preserves authenticated-only execution. This matches the existing `app.js` draft upload flow. The migration has NOT been applied to live Supabase; no requests, balances, or production data were changed. Before application, test Storage naming and RLS on a non-production environment and verify the UI's draft upload can create and submit a request.
