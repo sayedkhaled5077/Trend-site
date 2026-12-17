@@ -91,3 +91,13 @@ Status: test plan only. No tests in this document have been executed against pro
 
 - Verify excess privileges are removed from existing postgres-owned public base/partitioned tables and future postgres-created tables.
 - Separately inspect the `supabase_admin` default ACL. The connected `postgres` role cannot alter it because it is not a member of `supabase_admin`; do not mark this acceptance item complete until an authorized owner reviews that role's defaults.
+
+
+### Confirmed live exposure regressions
+
+- Anonymous `ig_snapshot(member_uuid, ig_user_id)` must fail with permission denied after migration 4; it must not return another member's username, current/baseline counts, delta, or checked timestamp.
+- An authenticated member may read only their own Instagram snapshot; another member may not read it; an admin may read it only if the intended support/admin workflow requires that access.
+- Anonymous users cannot execute the account, phone, withdrawal, submission, campaign, or admin RPCs. `quote_price` is the sole intentionally public SECURITY DEFINER RPC.
+- After migration 12, `task_board` and `task_board2` return only tasks with `status='open'`; paused and closed tasks are absent. Verify the current app still loads the open task board.
+- `my_campaign_posts` returns only rows whose `advertiser_id` equals the authenticated caller; a second member cannot retrieve the first member's post URLs or like metrics.
+- Review whether the three views can be replaced by narrowly scoped SECURITY INVOKER views or guarded authenticated RPCs without breaking the task board. Do not blindly set `security_invoker=true`: the current app reads the views directly and the underlying task/submission/profile grants and RLS policies do not currently support that execution model.
