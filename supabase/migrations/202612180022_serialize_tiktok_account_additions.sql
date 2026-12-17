@@ -27,7 +27,7 @@ BEGIN
     IF v_user = '' THEN
         RAISE EXCEPTION 'اسم الحساب فاضي';
     END IF;
-    IF v_user ~ '\\s' THEN
+    IF v_user ~ '[[:space:]]' THEN
         RAISE EXCEPTION 'اسم الحساب من غير مسافات';
     END IF;
     IF position('/' in v_user) > 0 THEN
