@@ -6311,12 +6311,8 @@ function WalletPage(props) {
       setTopErr("اكتب المبلغ اللي محتاجه.");
       return;
     }
-    if (!proofPath && pay.length < 5) {
-      setTopErr(
-        pay.length > 0
-          ? "اكتب الرقم اللي حوّلت منه كامل، أو ارفع صورة التحويل."
-          : "مفيش إثبات دفع: ارفع صورة التحويل أو اكتب الرقم اللي حوّلت منه."
-      );
+    if (!proofPath) {
+      setTopErr("صورة إثبات التحويل مطلوبة. كتابة رقم التحويل وحده مش كفاية.");
       return;
     }
     setBusy(true);
@@ -6626,7 +6622,7 @@ function WalletPage(props) {
               })
             : null
         ),
-        h("span", { className: "tr-paylabel", children: "أو اكتب الرقم اللي حوّلت منه" }),
+        h("span", { className: "tr-paylabel", children: "رقم التحويل (معلومة إضافية)" }),
         h("textarea", {
           className: "mh-input",
           rows: 2,
@@ -6640,7 +6636,7 @@ function WalletPage(props) {
         }),
         h("p", {
           className: "mh-hint",
-          children: "صورة التحويل أو رقم المحوّل — واحد منهم على الأقل، وإلا الطلب مش هيتبعت."
+          children: "لازم ترفع صورة إثبات التحويل؛ رقم المحوّل وحده مش كفاية لاعتماد الشحن."
         })
       ),
       h(ce, { message: topErr }),
