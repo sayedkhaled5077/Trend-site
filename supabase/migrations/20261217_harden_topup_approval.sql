@@ -50,7 +50,7 @@ begin
            or v_proof !~ (
                '^' || v_row.member_id::text || '/' ||
                '(' || p_id::text || '|topup-[A-Za-z0-9-]+)' ||
-               '\\.(jpg|png|webp)$'
+               '\.(jpg|png|webp)$'
            ) then
             raise exception 'لا يمكن شحن الرصيد بدون صورة إثبات تخص العضو وطلب الشحن';
         end if;
