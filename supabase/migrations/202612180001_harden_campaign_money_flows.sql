@@ -345,9 +345,10 @@ TO authenticated;
 
 
 -- Suspension policy:
--- Suspended/banned members may still create new campaigns, but cannot resume
+-- Actively suspended members may still create new campaigns, but cannot resume
 -- paused campaigns or transfer earnings into campaign funds. They may still
--- pause/cancel existing campaigns so escrow can be safely released.
+-- pause/cancel existing campaigns so escrow can be safely released. Permanent
+-- ban behavior for campaign creation is intentionally left unchanged.
 CREATE OR REPLACE FUNCTION public.resume_task(p_task_id uuid)
 RETURNS text
 LANGUAGE plpgsql
