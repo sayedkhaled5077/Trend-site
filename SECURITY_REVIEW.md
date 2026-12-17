@@ -350,3 +350,10 @@ All of these remain branch-only changes. They have not been tested on a Supabase
 - Updated branch migration 19 to accept the UI's `available` value and retain `earnings` as a backward-compatible alias.
 - The same migration now hardens both credit and debit: validate after rounding, lock the target wallet, check the row update, and write the matching ledger entry in the same transaction. Debit checks the rounded amount before subtracting.
 - This is a branch-only correction. It has not been executed against production; the disposable regression plan covers both bucket values and both directions.
+
+
+### TikTok like URL validator corrected (2026-12-18)
+
+- The live `publish_like_task` URL checks used `\\.` inside standard-conforming SQL string literals, which caused valid TikTok domains to fail the regex. Read-only SQL tests returned false for both a valid `www.tiktok.com` video URL and a valid `vm.tiktok.com` short URL.
+- Updated branch migration 1 to replace escaped dots with the regex character class `[.]`, add an explicit authenticated-user guard, preserve the existing TikTok-only behavior, and retain the current RPC signature/grants.
+- Read-only SQL checks against the corrected domain regex returned true for both valid domains and false for fake/lookalike domains. This tested the regex expression, not the full function or transaction flow.
