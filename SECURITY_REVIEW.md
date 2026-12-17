@@ -247,3 +247,12 @@ All of these remain branch-only changes. They have not been tested on a Supabase
 - The advisor reports eight RLS-enabled tables without policies: `admin_section_views`, `app_secrets`, `follower_reads`, `member_reads`, `post_like_reads`, `referral_payouts`, `submission_verification_checks`, and `verify_rejections`. Do not add broad policies just to silence the warning; inspect each table's intended access and keep inaccessible/internal tables closed unless a verified application path requires access.
 - Five functions have mutable search paths: `site_settings_touch`, `_parse_followers`, `_parse_following`, `tg_sub_approved_at`, and `_parse_post_likes`. These need separate body/trigger review before changing their configuration.
 - This review was read-only against production. No live grants, policies, wallet rows, or transactions were changed.
+
+
+## Migration packaging and additional hardening (2026-12-18)
+
+- All 14 SQL migrations in this PR now have unique, ordered numeric versions (`202612180001` through `202612180014`). The earlier duplicate `20261217` / `20261218` prefixes were replaced so a migration runner will not encounter duplicate version identifiers.
+- The withdrawal RPC now accepts only the three methods exposed by the current UI: `vodafone`, `instapay`, and `bank`. Unknown or null methods are rejected before any wallet mutation.
+- The five advisor-flagged functions have fixed search paths set to `pg_catalog`. The trigger functions use schema-qualified `auth.uid()` where needed; the parser routines use built-ins only.
+- The phone-code RPCs remain an incomplete feature: the live function stores a hash but does not send an SMS, and the current frontend does not call either phone-code RPC. Do not describe phone verification as operational until an SMS provider, rate limits, and an end-to-end test are configured. No SMS provider was configured as part of this PR.
+- The live project does not currently expose `supabase_migrations.schema_migrations` (read-only check returned no relation). Therefore the repository migration runner's applied-history state is not established. Do not run `supabase db push` or manually paste these files into production until the project's migration baseline and deployment method are reconciled.
