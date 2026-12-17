@@ -99,3 +99,10 @@ Open concurrency check: inspect the unique indexes/constraints on deductions.sub
 ### Withdrawal precheck concurrency hardening (2026-12-17)
 
 The live index deductions_submission_once is UNIQUE on submission_id for non-null values. The branch now includes a separate withdrawal_precheck migration that locks eligible submissions, inserts deductions using the matching partial-index ON CONFLICT target, and updates the wallet only when a new deduction row was actually inserted. This avoids a second wallet debit when concurrent precheck calls race. Not applied to live Supabase; concurrent-session testing remains required.
+
+ 
+### Internal withdrawal helper hardening draft (2026-12-17)
+
+The owner supplied the live `is_admin()` and `decide_withdrawal(uuid, boolean)` definitions and grants. The helper already checks admin status, locks the withdrawal, rejects repeat decisions, and performs status, wallet, and ledger changes in one transaction. Its direct EXECUTE grant is postgres-only. A missing wallet row on rejection was not detected, however, so the function could mark a request rejected without returning the reserved amount. The approval ledger row uses amount zero intentionally because the amount was reserved when the withdrawal request was created.
+
+The branch-only draft `supabase/migrations/20261217_harden_decide_withdrawal_atomic.sql` qualifies object references, sets a safer explicit search path, rejects NULL decisions and invalid amounts, checks that the refund wallet UPDATE affected a row, and raises to roll back the entire rejection if the wallet is missing. It preserves postgres-only direct execution of `decide_withdrawal` and authenticated/postgres execution of `is_admin()`. Not applied to live Supabase.
