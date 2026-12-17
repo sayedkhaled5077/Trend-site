@@ -222,3 +222,8 @@ A branch-only migration, `supabase/migrations/20261217_tiktok_follow_manual_evid
 - This screenshot is supporting evidence of the displayed account state, not cryptographic proof of when the follow action occurred. Human review remains necessary.
 
 The migration is a draft on this branch only. It has NOT been applied to Supabase, and the frontend change has NOT been deployed. Before production use, test against a non-production database, confirm the `submit_task_pending` RPC populates `submissions.tiktok_account_id` as expected, confirm the Storage policies/bucket, and test the full upload/review/approval path. Do not mark submissions verified manually or bypass the approval trigger.
+
+
+### Manual TikTok evidence rejection UI update (2026-12-17)
+
+The admin pending-submission panel now exposes a separate evidence-review rejection action alongside acceptance. The reviewer must enter a reason of at least three characters; the frontend passes that reason to `admin_review_submission_evidence(p_submission_id, false, p_note)`, and the database function independently enforces the same minimum. Rejecting an image leaves the submission pending and does not approve/reject the task or move wallet funds. The admin can request a replacement image and review again. The updated `app.js` passed a JavaScript syntax compilation check. This is a branch-only change; it has not been deployed.
