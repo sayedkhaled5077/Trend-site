@@ -195,6 +195,8 @@ revoke all on function public.platform_revenue() from public, anon;
 grant execute on function public.platform_revenue() to authenticated;
 revoke all on function public.remove_tiktok_account(uuid) from public, anon;
 grant execute on function public.remove_tiktok_account(uuid) to authenticated;
+revoke all on function public.request_withdrawal(numeric, text, text) from public, anon;
+grant execute on function public.request_withdrawal(numeric, text, text) to authenticated;
 revoke all on function public.request_phone_code(text) from public, anon;
 grant execute on function public.request_phone_code(text) to authenticated;
 revoke all on function public.submit_task(uuid, integer, text) from public, anon;
