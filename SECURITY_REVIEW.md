@@ -18,7 +18,7 @@ A focused read-only audit and subsequent owner-run checks confirmed:
 
 - `guard_submission_approval()` blocks a transition to `approved` unless the latest verification check is exactly `verified`. The database trigger is the authoritative safeguard.
 - `review_submission()` locks the pending submission row and performs wallet/ledger updates in the same transaction. Its approval update is covered by the trigger above.
-- The legacy `settle_task()` SQL function independently calculates eligible approvals from aggregate campaign follower growth and an increase in a member account's total following count, then attempts to approve pending submissions and release wallet funds. The approval trigger should reject rows without a latest `verified` check, but this legacy path must be retired or rewritten to use the same per-submission verification workflow; do not rely on follower-count deltas as proof.
+- The legacy `settle_task()` definition in the setup SQL independently approved pending submissions and released wallet funds using aggregate campaign follower growth and an increase in a member account's total following count. The setup SQL has now been changed to make this legacy function return 0 without approving or paying anything. This only affects databases where the updated SQL is actually applied; the live production function and all callers still require read-only verification and a separately approved migration.
 - `tg_referral_payout()` only processes approved submissions and uses a unique `submission_id` conflict guard before crediting the referrer. Keep the unique constraint in place.
 - `admin_verify_all_accounts()` originally bulk-verified pending TikTok account requests without individual evidence checks. The owner later confirmed the live function contains the bulk-disable behavior. Verify its grants as well; frontend removal alone is not sufficient.
 - `admin_topup_decide()` now checks that a proof object exists in the `topup-proofs` Storage bucket. A subsequent live definition inspection confirmed the path validator accepts both frontend formats: `<member_id>/<request_id>.<ext>` and `<member_id>/topup-<timestamp>-<random>.<ext>`, with `jpg/png/webp` extensions.
@@ -39,6 +39,12 @@ These database observations were based on SQL results supplied by the project ow
 4. Review all remaining SECURITY DEFINER RPCs, their fixed search paths, authorization checks, row locks, idempotency, and grants.
 5. The detailed per-member administration view remains incomplete. The current page shows member status, balances, approved-task count, and linked accounts, but not a protected per-member history of submissions, withdrawals, top-ups, and ledger entries. Do not add broad client-side reads of sensitive tables; define and verify a narrowly scoped admin-only detail RPC with bounded results first.
 
+## Latest branch hardening
+
+- Commit `106389450dcaac601fd4efe60f9c3e25e8d09aae` updates the setup SQL so `account_verify_check()` cannot set `verified=true` from aggregate following-count changes. Unverified accounts receive a manual-review message instead.
+- The same commit disables the legacy `settle_task()` implementation in the setup SQL; it now returns `0` and performs no approval, wallet, or ledger mutations.
+- These are repository/setup-script changes only. They have not been applied to the live Supabase database. Do not treat the live system as protected by these changes until the exact SQL is reviewed and separately authorized for application.
+
 ## Build and release status
 
 - The repository snapshot has no `package.json` or visible automated test configuration.
@@ -49,6 +55,6 @@ These database observations were based on SQL results supplied by the project ow
 ## Important limits
 
 - Frontend guards are defense-in-depth only. They can be bypassed by direct RPC calls unless the database enforces the same rules.
-- Aggregate TikTok follower counts do not prove that a particular user followed a particular target. The legacy `account_verify_check()` flow still marks an account verified when its total following count increases; that is not target-specific proof and must be replaced with a reliable individual signal or documented manual verification before relying on it for payouts. The legacy `settle_task()` flow also uses aggregate campaign/member count deltas to select pending submissions for automatic approval and wallet settlement; keep the database approval trigger as a hard gate and retire this path before release. The setup SQL no longer bulk-marks legacy accounts as verified, but this change does not retroactively undo any earlier live backfill.
+- Aggregate TikTok following counts do not prove that a particular user followed a particular target. The setup SQL now changes `account_verify_check()` to fail closed for unverified accounts and never set `verified=true` from a count increase; it preserves an already verified account so individually approved/manual records are not automatically revoked. This is a setup-script change only and does not alter the live database until separately applied. The setup SQL also disables the legacy `settle_task()` payout path by making it return 0. Before release, verify the live `guard_submission_approval()` trigger fires on UPDATE OF status (not only INSERT), and verify no cron, trigger, or external caller can settle tasks through another legacy route. The setup SQL no longer bulk-marks legacy accounts as verified, but none of these script changes retroactively undo earlier live verification or payout records.
 - A user-entered payment reference is not proof of settlement. Confirm funds independently before approving a top-up.
 - No production balance changes or live deployment were performed by this review.
