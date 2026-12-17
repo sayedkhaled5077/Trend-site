@@ -138,3 +138,8 @@ A review-only migration draft was added at `supabase/migrations/20261217_harden_
 ### Campaign cancellation authentication and refund safety review (2026-12-17)
 
 A source review of the repository's cancel_task(uuid) definition found that its ownership check used advertiser_id <> auth.uid() without first rejecting a null UID. In PL/pgSQL, a comparison with NULL is not true, so an unauthenticated call could pass that ownership branch. The branch now includes a review-only migration at supabase/migrations/20261217_harden_cancel_task_auth.sql: it rejects null authentication, uses a null-safe ownership comparison, and aborts the transaction if a positive refund cannot be credited because the advertiser wallet row is missing. It preserves the existing reserved-pool refund calculation and authenticated-only grant. This finding is based on the repository SQL source; the current live function definition and grants still need confirmation before applying. NOT applied to live Supabase.
+
+
+### Legacy decision helper cleanup (2026-12-17)
+
+The branch app.js contained two unused helper functions that called the legacy review_submission and decide_withdrawal RPCs directly. Both functions had no call sites in the bundled source, but they were removed to reduce the chance of future code reintroducing a path around the proof/note-capable review wrappers. The active paths continue to use admin_review_submission and admin_decide_withdrawal. This is a branch-only frontend cleanup; it does not change live database grants or apply SQL.
