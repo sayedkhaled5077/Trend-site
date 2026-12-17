@@ -72,3 +72,8 @@ The historical audit found 2 `topup` rows with null `ref_id`; leave them unchang
 ### Proof-object concurrency hardening review (2026-12-17)
 
 A code review identified a check-then-use race in the first payment migration drafts: a Storage proof object could potentially be deleted after existence validation but before the transaction completed; top-up proof reuse checks could also race when two different pending requests were approved concurrently against the same object. The branch drafts were updated to select the exact matching `storage.objects` row `FOR UPDATE` before proceeding. For top-ups, this serializes approvals that reference the same object before checking whether another request already uses its path. For withdrawals, it holds the exact proof object row through the payout decision transaction. These changes are branch-only and have not been applied or tested against live Supabase; verify that the deployed Storage schema/permissions and runtime behavior support this row lock before release.
+
+
+### Top-up request creation finding and draft (2026-12-17)
+
+The live `request_topup` function allows reference-text-only requests and does not confirm that a supplied proof path exists in `topup-proofs`. It checks the raw amount before rounding, so a positive amount below half a cent can become zero after rounding. The current frontend uploads a draft object named `<member_id>/topup-<timestamp>-<random>.<ext>` before invoking the RPC. A review-only migration now validates that exact format, requires the matching Storage object, validates the rounded amount, and preserves authenticated-only grants. Draft path: `supabase/migrations/20261217_harden_topup_request.sql`. NOT applied to live Supabase.
