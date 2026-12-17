@@ -41,7 +41,7 @@ These database observations were based on SQL results supplied by the project ow
 ## Build and release status
 
 - The repository snapshot has no `package.json` or visible automated test configuration.
-- Cloudflare's Workers Builds check for commit `03003996c530c5f44da3f3da19be49a70eb9f5fe` completed with conclusion `failure`. The GitHub check summary did not expose the underlying build log, so the root cause remains unknown and must be read in the Cloudflare build details before attempting a fix.
+- Cloudflare's Workers Builds check for commit `03003996c530c5f44da3f3da19be49a70eb9f5fe` failed earlier. After adding the Wrangler `previews` configuration and `.assetsignore`, the Workers Builds check for the current branch head `d7a157c147ca1f276e422cfb895277d95482915d` completed successfully as a Cloudflare preview build. This confirms the preview build completed, not that the site or its payment/database flows passed end-to-end tests.
 - The pull request remains draft and unmerged. No production deployment or merge to `main` was performed as part of this review.
 - Do not treat a green frontend check as proof of database security, nor a successful SQL definition check as proof that an end-to-end payment flow is safe.
 
