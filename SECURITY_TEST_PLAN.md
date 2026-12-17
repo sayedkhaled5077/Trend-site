@@ -119,3 +119,14 @@ Status: test plan only. No tests in this document have been executed against pro
 - Confirm an anonymous caller cannot invoke `publish_like_task`; an authenticated advertiser with sufficient campaign balance can create a TikTok like task.
 - Confirm an Instagram like request still returns the existing "not available" message and no wallet/ledger/task changes occur.
 - Confirm failure in `refresh_post_likes` rolls back the task, escrow movement, and ledger entry.
+
+
+### Suspended/banned advertiser campaign policy
+
+- With an active suspension (status=suspended and status_until NULL/future), verify creating a new follow campaign succeeds when normal validation and campaign balance checks pass.
+- Verify creating a new TikTok like campaign also remains available under the same conditions.
+- Verify resuming an owned paused campaign fails with the suspension message.
+- Verify transferring any amount from earnings/available to campaign balance fails and both wallet buckets and ledger remain unchanged.
+- Verify pause and cancel remain available to the owner; cancellation returns only the correctly refundable escrow and does not bypass pending-submission handling.
+- Repeat with status=banned: creation remains allowed per the owner's explicit rule, but resume and transfer are blocked.
+- Repeat with an expired timed suspension: resume and transfer follow the active-member behavior, matching `member_state`.
