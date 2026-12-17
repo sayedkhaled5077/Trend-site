@@ -364,3 +364,12 @@ All of these remain branch-only changes. They have not been tested on a Supabase
 - Repository-wide text inspection of the current app, HTML, SQL guide, worker config, and payment repair notes found no call to `withdrawal_precheck_ig`. The app calls only `withdrawal_precheck`. Migration 15 therefore hardens a dormant/legacy RPC, not an active frontend flow; keep it only if Instagram withdrawal prechecks are still a supported backend entry point.
 - The active TikTok precheck is called from the withdrawal UI and is covered by migration 8.
 - The inactive-member trigger currently blocks new `submissions` and `withdrawals`, but there is no corresponding trigger on `tasks`. The live `publish_task` and `transfer_to_campaign` routines do not check `member_state`, and `resume_task` likewise has no status check. A suspended advertiser may therefore still transfer funds, publish, or resume campaigns if their wallet permits it. Whether suspension should block all advertiser actions is a product-policy decision; do not silently change this behavior until the owner confirms the intended rule. Pausing/cancelling campaigns may need to remain available to release funds safely.
+
+
+### Confirmed suspended-member campaign policy implemented in branch (2026-12-18)
+
+- Owner decision: suspended/banned members may create new campaigns, but may not resume paused campaigns or transfer earnings into campaign funds.
+- Updated migration 1 accordingly: `publish_task` and its `publish_like_task` wrapper remain available to authenticated suspended members (subject to normal balance/validation checks); `resume_task` and `transfer_to_campaign` now reject an active suspension or ban.
+- `pause_task` and `cancel_task` remain available to the campaign owner so an already-running campaign can be stopped or cancelled and escrow safely released.
+- A timed suspension whose `status_until` is in the past is treated as active, matching the existing `member_state` logic. A ban is always blocking for resume/transfer.
+- These checks are branch-only and have not been deployed or runtime-tested.
