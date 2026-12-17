@@ -415,14 +415,8 @@ ${p}`}var X=class extends Error{constructor({message:e,code:r,cause:n,name:s}){v
   async function sg() {
     return Z(D().rpc("admin_submissions")).then(newestFirst);
   }
-  async function ig(t, e) {
-    await Z(D().rpc("review_submission", { p_submission_id: t, p_approve: e }));
-  }
   async function og() {
     return Z(D().rpc("admin_withdrawals")).then(newestFirst);
-  }
-  async function ag(t, e) {
-    await Z(D().rpc("decide_withdrawal", { p_withdrawal_id: t, p_approve: e }));
   }
   function decideWithdrawalProof(t, e, r, proof) {
     // A paid withdrawal must carry an uploaded proof image. The database
