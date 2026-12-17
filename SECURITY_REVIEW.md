@@ -121,3 +121,8 @@ The historical audit found 2 `topup` rows with null `ref_id`; leave them unchang
 ### Proof-object concurrency hardening review (2026-12-17)
 
 A code review identified a check-then-use race in the first payment migration drafts: a Storage proof object could potentially be deleted after existence validation but before the transaction completed; top-up proof reuse checks could also race when two different pending requests were approved concurrently against the same object. The branch drafts were updated to select the exact matching `storage.objects` row `FOR UPDATE` before proceeding. For top-ups, this serializes approvals that reference the same object before checking whether another request already uses its path. For withdrawals, it holds the exact proof object row through the payout decision transaction. These changes are branch-only and have not been applied or tested against live Supabase; verify that the deployed Storage schema/permissions and runtime behavior support this row lock before release.
+
+
+### Withdrawal request RPC authentication (2026-12-17)
+
+Live inspection confirmed `request_withdrawal(numeric,text,text)` was executable by `anon`, `authenticated`, and `service_role`, and had no explicit null-`auth.uid()` guard. A branch-only migration draft now rejects null auth immediately, qualifies table references, revokes `PUBLIC` and `anon`, and grants `authenticated`. Existing `service_role` execution is deliberately preserved for backend compatibility pending caller inventory. The website invokes this RPC from its authenticated member withdrawal flow. This migration has NOT been applied to live Supabase.
