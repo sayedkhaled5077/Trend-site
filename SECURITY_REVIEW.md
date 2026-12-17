@@ -89,3 +89,8 @@ No payment migration has been applied or included as executable SQL yet. This is
 ### Correction — complete live enum catalog received (2026-12-17)
 
 The owner subsequently queried the enum labels through the `transactions.kind` column's actual type. The type is `public.tx_kind`, and the complete labels returned include both `withdrawal_paid` and `withdrawal_refund`. Therefore the earlier concern that the live withdrawal decision function references missing enum labels is withdrawn. No enum alteration is required for these two labels. The prior distinct-values query against transaction rows was not a complete enum catalog and must not be used to infer missing labels.
+
+
+### Confirmed live withdrawal proof-wrapper gap (2026-12-17)
+
+The owner supplied the complete live definition of `admin_decide_withdrawal(uuid, boolean, text, text)`. It checks admin status and requires a rejection note, then calls `decide_withdrawal` before updating `withdrawals.proof_path`. It does not validate that `p_proof` is non-empty, belongs under the requested withdrawal's UUID folder, uses an allowed image extension, or exists in Storage bucket `pay-proofs`. Consequently, the wrapper can mark a withdrawal paid and write an arbitrary/nonexistent proof path. Both operations occur in one database transaction, but that atomicity does not supply the missing evidence validation. The database wrapper must validate the proof object before calling `decide_withdrawal`; rejection should continue to require a note and should not require a payout proof.
