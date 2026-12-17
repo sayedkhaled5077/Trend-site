@@ -314,3 +314,9 @@ All of these remain branch-only changes. They have not been tested on a Supabase
 - Searched the current PR's `app.js`: the only submission RPC call is `submit_task_pending`; there are no calls to legacy `submit_task`.
 - Added branch-only migration `202612180021_retire_legacy_submit_task.sql` revoking EXECUTE from PUBLIC, anon, authenticated, and service_role. The function body and historical submissions are preserved; current frontend flow remains unchanged.
 - Production remains unchanged until migrations are safely reconciled and deployed.
+
+
+### Disposable test plan
+
+- Added `SECURITY_TEST_PLAN.md` with authorization, ACL, bootstrap concurrency, campaign, submission, proof, top-up, withdrawal, admin wallet, trigger, and scheduled-verification regression cases.
+- This is a checklist, not evidence that the tests have passed. The project still needs a reconstructed disposable PostgreSQL 17/Supabase baseline before any migrations can be meaningfully applied or exercised.
