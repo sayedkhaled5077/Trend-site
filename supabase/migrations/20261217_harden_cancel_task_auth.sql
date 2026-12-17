@@ -1,5 +1,5 @@
--- Harden campaign cancellation against unauthenticated execution.
--- Branch-only review draft: do not apply to production without a separate approval.
+-- Harden campaign cancellation while preserving the live pending-submission
+-- rejection and escrow-capped refund behavior. Branch-only review draft.
 
 CREATE OR REPLACE FUNCTION public.cancel_task(p_task_id uuid)
 RETURNS numeric
@@ -14,6 +14,8 @@ DECLARE
     v_left integer;
     v_paid numeric := 0;
     v_refund numeric := 0;
+    v_escrow numeric := 0;
+    v_sub record;
 BEGIN
     IF v_uid IS NULL THEN
         RAISE EXCEPTION 'لازم تدخل بحسابك الأول';
@@ -62,16 +64,49 @@ BEGIN
            cancelled_at = now()
      WHERE id = p_task_id;
 
+    -- Preserve live behavior: reject pending submissions before releasing escrow.
+    FOR v_sub IN
+        SELECT s.id, s.member_id, s.reward
+          FROM public.submissions s
+         WHERE s.task_id = p_task_id
+           AND s.status = 'pending'
+         FOR UPDATE
+    LOOP
+        UPDATE public.submissions
+           SET status = 'rejected',
+               reviewed_at = now(),
+               reviewed_by = v_uid
+         WHERE id = v_sub.id;
+
+        IF coalesce(v_sub.reward, 0) > 0 THEN
+            UPDATE public.wallets
+               SET pending = greatest(coalesce(pending, 0) - v_sub.reward, 0),
+                   updated_at = now()
+             WHERE user_id = v_sub.member_id;
+        END IF;
+    END LOOP;
+
+    -- Lock the advertiser wallet and cap any refund to the escrow actually held.
+    IF v_refund > 0 THEN
+        SELECT coalesce(w.escrow, 0)
+          INTO v_escrow
+          FROM public.wallets w
+         WHERE w.user_id = v_uid
+         FOR UPDATE;
+
+        IF NOT FOUND THEN
+            RAISE EXCEPTION 'محفظة صاحب الحملة غير موجودة؛ تم إلغاء العملية بالكامل';
+        END IF;
+
+        v_refund := least(v_refund, v_escrow);
+    END IF;
+
     IF v_refund > 0 THEN
         UPDATE public.wallets
            SET campaign_available = coalesce(campaign_available, 0) + v_refund,
                escrow = greatest(coalesce(escrow, 0) - v_refund, 0),
                updated_at = now()
          WHERE user_id = v_uid;
-
-        IF NOT FOUND THEN
-            RAISE EXCEPTION 'محفظة صاحب الحملة غير موجودة؛ لم يتم الإلغاء';
-        END IF;
 
         INSERT INTO public.transactions (user_id, kind, amount, ref_id, note)
         VALUES (
