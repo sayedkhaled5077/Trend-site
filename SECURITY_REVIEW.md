@@ -143,3 +143,14 @@ A source review of the repository's cancel_task(uuid) definition found that its 
 ### Legacy decision helper cleanup (2026-12-17)
 
 The branch app.js contained two unused helper functions that called the legacy review_submission and decide_withdrawal RPCs directly. Both functions had no call sites in the bundled source, but they were removed to reduce the chance of future code reintroducing a path around the proof/note-capable review wrappers. The active paths continue to use admin_review_submission and admin_decide_withdrawal. This is a branch-only frontend cleanup; it does not change live database grants or apply SQL.
+
+
+### Campaign money RPC review (2026-12-17)
+
+The owner supplied live definitions and EXECUTE grants for cancel_task, pause_task, resume_task, publish_task, transfer_to_campaign, and withdrawal_precheck. The live cancel/pause/resume owner checks compare advertiser_id <> auth.uid() without an explicit null-auth rejection; the three owner RPCs were hardened in branch drafts with an early auth.uid() guard, null-safe ownership checks, and task row locks for state transitions. The cancel_task draft was corrected to preserve the live behavior that rejects pending submissions, reduces their pending wallet amounts, caps the advertiser refund to actual escrow, and writes a campaign_refund ledger row. If a positive refund is expected but the advertiser wallet row is missing, the draft now aborts the entire cancellation transaction instead of silently closing without refund.
+
+The live publish_task definition did not explicitly reject null auth before its wallet work. Its branch draft adds the guard, qualifies public references, and retains the existing price calculation and task_reserve ledger behavior. publish_like_task delegates to publish_task before any balance mutation, so the callee guard protects the money-changing path.
+
+The live transfer_to_campaign catches and ignores all errors from inserting the transfer_to_campaign transaction after changing wallet balances. The branch draft removes that exception-swallowing block so a ledger failure aborts and rolls back the wallet update atomically. These changes are branch-only drafts; none has been applied to live Supabase.
+
+withdrawal_precheck already rejects null auth and inserts a deduction only when one does not exist. A concurrency review remains open: verify whether deductions.submission_id has a UNIQUE constraint/index before deciding whether simultaneous prechecks can create duplicate deductions.
