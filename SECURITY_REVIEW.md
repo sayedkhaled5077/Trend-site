@@ -281,3 +281,13 @@ All of these remain branch-only changes. They have not been tested on a Supabase
 - Added branch-only migration `202612180018_serialize_admin_bootstrap.sql`. It takes a transaction-scoped advisory lock before checking whether another admin exists, validates the setup code, verifies the caller profile update, and restricts direct execution to authenticated callers (explicitly revoking PUBLIC, anon, and service_role).
 - The migration has not been applied to production or tested against a non-production database. Before applying it, verify the existing `app_secrets.admin_code` hash format and test two concurrent first-admin claims, wrong code, missing code, already-existing admin, and missing profile rollback.
 - This does not rotate or reveal the admin setup code and does not change any existing admin role or wallet.
+
+
+### Admin RPC review and wallet-credit atomicity (2026-12-18)
+
+- Re-queried live function ACLs: the reviewed `admin_*` RPCs are not executable by `anon`; authenticated execution is guarded in the function bodies by `is_admin()` or an equivalent direct profile-role check. `admin_verify_all_accounts` remains disabled (always raises) and has no client-role EXECUTE grant.
+- Reviewed sensitive live admin routines: `admin_credit`, `admin_debit`, `admin_verify_account`, `admin_unverify_account`, `admin_set_member_status`, `admin_message_member`, `admin_broadcast_notification`, support moderation/reply, verification rejection, top-up decision and withdrawal decision. Role checks are present. `admin_debit` locks its wallet row; the original `admin_credit` only checked existence before updating, so a concurrent wallet removal could theoretically leave a ledger row without the corresponding balance update.
+- Added branch-only migration `202612180019_harden_admin_credit_atomicity.sql`: locks the target wallet row, rounds once and rejects a zero-after-rounding amount, checks the wallet update succeeded, then writes the matching `admin_adjust` ledger row in the same transaction. It retains the existing admin authorization, amount ceiling, bucket choices and note requirement.
+- Live `claim_admin` uses a 64-character lowercase SHA-256 hex value in `app_secrets.admin_code`; this metadata was checked without reading or disclosing the secret. Migration 18's hash comparison is compatible with that format.
+- Live `account_verify_check` is already owner-scoped and explicitly returns manual-review guidance; live `settle_task` returns 0 and has no direct trigger references. Neither function was modified in this pass.
+- No production DDL or data was changed. Migrations 18 and 19 are branch-only and still require non-production concurrency/rollback tests before deployment.
