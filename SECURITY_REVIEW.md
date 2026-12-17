@@ -9,7 +9,7 @@ This review records frontend safeguards and selected live database checks. It is
 1. Withdrawal decisions require `admin_decide_withdrawal` with the proof/note-capable signature. The frontend no longer falls back to legacy decision RPCs that cannot carry those fields.
 2. Submission decisions require `admin_review_submission`; the frontend no longer falls back to legacy `review_submission`.
 3. Submission approval is disabled unless the corresponding evidence row has `verification_status = 'verified'`. The handler repeats the check before sending the RPC.
-4. Top-up approval is blocked in the UI unless a payment reference is present or a proof image has loaded and can be reviewed.
+4. Top-up approval is blocked in the UI unless an uploaded proof image has loaded and can be reviewed; a user-entered payment reference alone is not accepted by the UI.
 5. The bulk account-confirmation control is disabled in the frontend branch; individual manual review remains available.
 
 ## Live database audit findings (read-only inspection)
@@ -34,7 +34,7 @@ These database observations were based on SQL results supplied by the project ow
 
 1. Recheck `topup_attach_proof()` so it accepts only a canonical path owned by the authenticated member/request and validates the object in the private `topup-proofs` bucket.
 2. Verify the final grants for administrative and trigger functions, especially `admin_verify_all_accounts()`, `decide_withdrawal()`, and trigger entry points. Revoke unnecessary PUBLIC/anon execution while preserving intended app/service/trigger behavior.
-3. Verify withdrawal payout proof requirements and ensure every paid decision records the intended proof and reviewer audit trail.
+3. Enforce withdrawal payout proof requirements inside `admin_decide_withdrawal()` itself: validate that `p_proof` belongs to the pending withdrawal and references an existing object in the private `pay-proofs` bucket before marking it paid. The frontend now requires an uploaded proof image, but this is not sufficient against direct RPC calls.
 4. Review all remaining SECURITY DEFINER RPCs, their fixed search paths, authorization checks, row locks, idempotency, and grants.
 5. The detailed per-member administration view remains incomplete. The current page shows member status, balances, approved-task count, and linked accounts, but not a protected per-member history of submissions, withdrawals, top-ups, and ledger entries. Do not add broad client-side reads of sensitive tables; define and verify a narrowly scoped admin-only detail RPC with bounded results first.
 
