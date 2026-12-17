@@ -55,3 +55,8 @@ A review-only migration draft is now present at `supabase/migrations/20261217_ha
 ### Historical duplicate audit update (2026-12-17)
 
 The owner ran the grouped duplicate check on `transactions` for non-null `ref_id`, grouped by `kind, ref_id`, and reported **no rows returned**. This is evidence that the queried non-null reference groups currently have no duplicates. It does not cover rows with `ref_id IS NULL`, nor does it prove that all transaction kinds use the intended reference semantics. Keep the proposed unique index deferred until the null-reference audit and per-kind semantics are reviewed.
+
+
+### Null transaction-reference audit update (2026-12-17)
+
+The owner reported these existing `transactions` rows with `ref_id IS NULL`: `admin_adjust = 6`, `campaign_refund = 5`, and `topup = 2`; no other kinds appeared in the grouped result. Do not create a blanket NOT NULL constraint or unique index over all transactions. The six `admin_adjust` rows may legitimately lack a linked request reference, but must be confirmed against the admin-adjustment semantics. The five `campaign_refund` and two `topup` rows need historical review before any backfill; preserve all rows and balances, and do not infer their references. Future top-up approvals should write the originating top-up request UUID into `ref_id`; historical rows remain unchanged unless individually reconciled from reliable source records.
