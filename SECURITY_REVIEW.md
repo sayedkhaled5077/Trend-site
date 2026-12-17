@@ -18,6 +18,7 @@ A focused read-only audit and subsequent owner-run checks confirmed:
 
 - `guard_submission_approval()` blocks a transition to `approved` unless the latest verification check is exactly `verified`. The database trigger is the authoritative safeguard.
 - `review_submission()` locks the pending submission row and performs wallet/ledger updates in the same transaction. Its approval update is covered by the trigger above.
+- The legacy `settle_task()` SQL function independently calculates eligible approvals from aggregate campaign follower growth and an increase in a member account's total following count, then attempts to approve pending submissions and release wallet funds. The approval trigger should reject rows without a latest `verified` check, but this legacy path must be retired or rewritten to use the same per-submission verification workflow; do not rely on follower-count deltas as proof.
 - `tg_referral_payout()` only processes approved submissions and uses a unique `submission_id` conflict guard before crediting the referrer. Keep the unique constraint in place.
 - `admin_verify_all_accounts()` originally bulk-verified pending TikTok account requests without individual evidence checks. The owner later confirmed the live function contains the bulk-disable behavior. Verify its grants as well; frontend removal alone is not sufficient.
 - `admin_topup_decide()` now checks that a proof object exists in the `topup-proofs` Storage bucket. A subsequent live definition inspection confirmed the path validator accepts both frontend formats: `<member_id>/<request_id>.<ext>` and `<member_id>/topup-<timestamp>-<random>.<ext>`, with `jpg/png/webp` extensions.
@@ -41,13 +42,13 @@ These database observations were based on SQL results supplied by the project ow
 ## Build and release status
 
 - The repository snapshot has no `package.json` or visible automated test configuration.
-- Cloudflare's Workers Builds check for commit `03003996c530c5f44da3f3da19be49a70eb9f5fe` failed earlier. After adding the Wrangler `previews` configuration and `.assetsignore`, the Workers Builds check for the current branch head `d7a157c147ca1f276e422cfb895277d95482915d` completed successfully as a Cloudflare preview build. This confirms the preview build completed, not that the site or its payment/database flows passed end-to-end tests.
+- Cloudflare's Workers Builds check for the current branch head `4acec7a165aa1d5ff3d5b1697c484601dabf39b8` completed successfully on 2026-12-17, and Cloudflare posted a preview deployment at `https://e62e4408-lingering-tree-1704.trendsite1.workers.dev`. This confirms the preview build/deployment completed, not that the site or its payment/database flows passed end-to-end tests.
 - The pull request remains draft and unmerged. No production deployment or merge to `main` was performed as part of this review.
 - Do not treat a green frontend check as proof of database security, nor a successful SQL definition check as proof that an end-to-end payment flow is safe.
 
 ## Important limits
 
 - Frontend guards are defense-in-depth only. They can be bypassed by direct RPC calls unless the database enforces the same rules.
-- Aggregate TikTok follower counts do not prove that a particular user followed a particular target. The legacy `account_verify_check()` flow still marks an account verified when its total following count increases; that is not target-specific proof and must be replaced with a reliable individual signal or documented manual verification before relying on it for payouts. The setup SQL no longer bulk-marks legacy accounts as verified, but this change does not retroactively undo any earlier live backfill.
+- Aggregate TikTok follower counts do not prove that a particular user followed a particular target. The legacy `account_verify_check()` flow still marks an account verified when its total following count increases; that is not target-specific proof and must be replaced with a reliable individual signal or documented manual verification before relying on it for payouts. The legacy `settle_task()` flow also uses aggregate campaign/member count deltas to select pending submissions for automatic approval and wallet settlement; keep the database approval trigger as a hard gate and retire this path before release. The setup SQL no longer bulk-marks legacy accounts as verified, but this change does not retroactively undo any earlier live backfill.
 - A user-entered payment reference is not proof of settlement. Confirm funds independently before approving a top-up.
 - No production balance changes or live deployment were performed by this review.
