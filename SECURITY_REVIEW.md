@@ -210,3 +210,15 @@ The owner supplied the live `review_submission(uuid, boolean)` definition and th
 - The migration revokes PUBLIC/anon execution and grants the helper to authenticated users; the admin wrapper continues to call it under its SECURITY DEFINER owner after its own admin check.
 
 This is a review-branch SQL draft only. It has not been applied to Supabase or tested against a non-production database. Before release, confirm the live approval trigger is active on status updates and run approve/reject, missing-wallet, insufficient-balance, repeated-review, and NULL-decision tests in staging. No live balances or submission statuses were changed.
+
+## TikTok follow screenshot evidence workflow (draft migration)
+
+A branch-only migration, `supabase/migrations/20261217_tiktok_follow_manual_evidence.sql`, and matching frontend changes add a manual evidence path for TikTok follow submissions:
+
+- Members must attach a JPG/PNG/WEBP screenshot (maximum 5 MiB) before submitting a TikTok follow task.
+- The screenshot is uploaded to the private `submission-proofs` bucket under the authenticated member/task folder. Storage insert is owner-scoped; reads are restricted to the owner or an admin.
+- `attach_submission_evidence()` associates the uploaded object with the member's latest pending submission for the selected task/account and marks its latest verification check `manual_review` / `manual_evidence`.
+- Admins can view the private screenshot and call `admin_review_submission_evidence()` to record an explicit review. Only an admin acceptance sets the verification row to `verified`; the existing database approval guard remains authoritative.
+- This screenshot is supporting evidence of the displayed account state, not cryptographic proof of when the follow action occurred. Human review remains necessary.
+
+The migration is a draft on this branch only. It has NOT been applied to Supabase, and the frontend change has NOT been deployed. Before production use, test against a non-production database, confirm the `submit_task_pending` RPC populates `submissions.tiktok_account_id` as expected, confirm the Storage policies/bucket, and test the full upload/review/approval path. Do not mark submissions verified manually or bypass the approval trigger.
