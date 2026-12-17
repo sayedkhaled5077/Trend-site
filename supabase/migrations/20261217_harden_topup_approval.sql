@@ -42,6 +42,9 @@ begin
     if v_row.status <> 'pending' then
         raise exception 'الطلب ده اتقرر خلاص';
     end if;
+    if p_approve is null then
+        raise exception 'قرار الشحن غير صالح';
+    end if;
 
     if p_approve is true then
         v_proof := nullif(btrim(coalesce(v_row.proof_path, '')), '');
