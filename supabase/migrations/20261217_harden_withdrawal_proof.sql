@@ -17,6 +17,7 @@ set search_path = public, pg_temp
 as $function$
 declare
     v_proof text := nullif(btrim(coalesce(p_proof, '')), '');
+    v_proof_object_locked boolean := false;
 begin
     if auth.uid() is null or not public.is_admin() then
         raise exception 'تأكيد السحب لصاحب الموقع بس';
@@ -40,14 +41,16 @@ begin
             raise exception 'مسار إثبات التحويل غير صالح أو لا يخص طلب السحب ده';
         end if;
 
-        -- Check the exact object in the private pay-proofs bucket before
-        -- invoking the function that marks the withdrawal paid.
-        if not exists (
-            select 1
-              from storage.objects o
-             where o.bucket_id = 'pay-proofs'
-               and o.name = v_proof
-        ) then
+        -- Lock the exact Storage object row so it cannot be deleted while
+        -- this transaction validates and records the payout proof.
+        select true
+          into v_proof_object_locked
+          from storage.objects o
+         where o.bucket_id = 'pay-proofs'
+           and o.name = v_proof
+         for update;
+
+        if not coalesce(v_proof_object_locked, false) then
             raise exception 'ملف إثبات التحويل مش موجود في مخزن الإثباتات';
         end if;
     end if;
