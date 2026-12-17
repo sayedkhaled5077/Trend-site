@@ -18,12 +18,9 @@ WITH CHECK (
   AND EXISTS (
     SELECT 1
       FROM public.submissions s
-      JOIN public.tasks t ON t.id = s.task_id
      WHERE s.member_id = auth.uid()
        AND s.task_id::text = (storage.foldername(name))[2]
        AND s.status = 'pending'
-       AND t.platform = 'tiktok'
-       AND t.interaction = 'follow'
   )
 );
 
