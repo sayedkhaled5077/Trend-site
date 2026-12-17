@@ -1,0 +1,7 @@
+# Repository documentation and internal review files
+*.md
+*.txt
+*.zip
+
+# Wrangler deployment configuration
+wrangler.jsonc
