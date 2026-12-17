@@ -1,9 +1,15 @@
 -- Manual evidence workflow for TikTok follow submissions.
 -- Draft migration only: do not apply to production until reviewed and tested.
 
-INSERT INTO storage.buckets (id, name, public)
-VALUES ('submission-proofs', 'submission-proofs', false)
-ON CONFLICT (id) DO UPDATE SET public = false;
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES (
+  'submission-proofs', 'submission-proofs', false, 5242880,
+  ARRAY['image/jpeg', 'image/png', 'image/webp']::text[]
+)
+ON CONFLICT (id) DO UPDATE
+SET public = false,
+    file_size_limit = 5242880,
+    allowed_mime_types = ARRAY['image/jpeg', 'image/png', 'image/webp']::text[];
 
 DROP POLICY IF EXISTS "submission_proofs_member_insert" ON storage.objects;
 CREATE POLICY "submission_proofs_member_insert"
