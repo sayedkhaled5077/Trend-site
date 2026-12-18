@@ -36,7 +36,43 @@ begin
         -- The proof must be directly inside this withdrawal's folder.
         -- Restrict extensions and disallow nested/arbitrary paths.
         if v_proof !~* (
-            '^' || p_withdrawal_id::text || '/[^/]+\.(jpg|png|webp)$'
+            '^' || p_withdrawal_id::text || '/[^/]+[.](jpg|png|webp)
+        ) then
+            raise exception 'مسار إثبات التحويل غير صالح أو لا يخص طلب السحب ده';
+        end if;
+
+        -- Lock the exact Storage object row so it cannot be deleted while
+        -- this transaction validates and records the payout proof.
+        select true
+          into v_proof_object_locked
+          from storage.objects o
+         where o.bucket_id = 'pay-proofs'
+           and o.name = v_proof
+         for update;
+
+        if not coalesce(v_proof_object_locked, false) then
+            raise exception 'ملف إثبات التحويل مش موجود في مخزن الإثباتات';
+        end if;
+    end if;
+
+    -- This function locks the withdrawal and rejects already-decided requests.
+    perform public.decide_withdrawal(p_withdrawal_id, p_approve);
+
+    update public.withdrawals
+       set owner_note = nullif(btrim(coalesce(p_note, '')), ''),
+           proof_path = case when p_approve is true then v_proof else null end
+     where id = p_withdrawal_id;
+end;
+$function$;
+
+-- Preserve the live RPC contract: authenticated admins invoke the wrapper.
+revoke all on function public.admin_decide_withdrawal(uuid, boolean, text, text)
+    from public, anon, service_role;
+grant execute on function public.admin_decide_withdrawal(uuid, boolean, text, text)
+    to authenticated;
+
+commit;
+
         ) then
             raise exception 'مسار إثبات التحويل غير صالح أو لا يخص طلب السحب ده';
         end if;
