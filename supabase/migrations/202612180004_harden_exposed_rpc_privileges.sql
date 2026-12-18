@@ -104,7 +104,7 @@ begin
 end;
 $function$;
 
--- Legacy submission RPC remains available to signed-in members only.
+-- Legacy submission RPC is retained for historical compatibility but remains revoked by migration 021.
 create or replace function public.submit_task(p_task_id uuid, p_units integer, p_answer text)
 returns uuid
 language plpgsql
