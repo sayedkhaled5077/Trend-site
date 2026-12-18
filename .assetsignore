@@ -2,6 +2,9 @@
 *.md
 *.txt
 *.zip
+*.sql
+supabase/
+.github/
 
 # Wrangler deployment configuration
 wrangler.jsonc
