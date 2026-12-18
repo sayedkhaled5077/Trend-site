@@ -400,5 +400,5 @@ This section records direct checks performed against the connected live Supabase
 
 - The audit branch is synced with the latest `main` commit (0 commits behind); the PR remains draft and unmerged.
 - The isolated preview workflow runs on audit-branch pushes and checks `node --check app.js`, required static assets, and the deployment target before checking Cloudflare credentials.
-- The first workflow attempt stopped at credential preflight because the repository Actions secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` were empty. No preview deployment occurred. The next workflow attempt moves static checks before the credential check so the code check can complete independently.
+- The first workflow attempt stopped at credential preflight because the repository Actions secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` were empty. A subsequent run passed the static asset checks and `node --check app.js`, then failed at the same credential preflight because the secrets remain empty. The deploy step was skipped; no preview deployment occurred.
 - No production Worker deployment, PR merge, campaign reopen, or live payout was performed.
