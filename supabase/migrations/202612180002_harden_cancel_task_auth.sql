@@ -10,9 +10,10 @@ AS $function$
 DECLARE
     v_uid uuid := auth.uid();
     v_t public.tasks%rowtype;
-    v_taken integer;
-    v_left integer;
+    v_approved_units integer := 0;
+    v_left integer := 0;
     v_paid numeric := 0;
+    v_rejected numeric := 0;
     v_refund numeric := 0;
     v_escrow numeric := 0;
     v_sub record;
@@ -30,33 +31,36 @@ BEGIN
     IF NOT FOUND THEN
         RAISE EXCEPTION 'الحملة مش موجودة';
     END IF;
-
     IF v_t.advertiser_id IS DISTINCT FROM v_uid THEN
         RAISE EXCEPTION 'الحملة دي مش بتاعتك';
     END IF;
-
     IF v_t.cancelled_at IS NOT NULL THEN
         RAISE EXCEPTION 'الحملة دي ملغية خلاص';
     END IF;
-
     IF v_t.status NOT IN ('open', 'paused') THEN
         RAISE EXCEPTION 'الحملة دي مقفولة';
     END IF;
 
-    SELECT count(*), coalesce(sum(s.reward), 0)
-      INTO v_taken, v_paid
+    -- Approved rewards were paid out; rejected rewards were already returned.
+    -- Neither may be refunded a second time during campaign cancellation.
+    SELECT coalesce(sum(s.units) FILTER (WHERE s.status = 'approved'), 0)::integer,
+           coalesce(sum(s.reward) FILTER (WHERE s.status = 'approved'), 0)::numeric,
+           coalesce(sum(s.reward) FILTER (WHERE s.status = 'rejected'), 0)::numeric
+      INTO v_approved_units, v_paid, v_rejected
       FROM public.submissions s
-     WHERE s.task_id = p_task_id
-       AND s.status = 'approved';
+     WHERE s.task_id = p_task_id;
 
-    v_left := greatest(coalesce(v_t.slots, 0) - v_taken, 0);
+    v_left := greatest(coalesce(v_t.slots, 0) - v_approved_units, 0);
 
     IF v_left > 0 THEN
-        v_refund := round(
-            coalesce(v_t.pool_total, coalesce(v_t.reward, 0) * coalesce(v_t.slots, 0)) - v_paid,
-            2
+        v_refund := greatest(
+            round(
+                coalesce(v_t.pool_total, coalesce(v_t.reward, 0) * coalesce(v_t.slots, 0))
+                - v_paid - v_rejected,
+                2
+            ),
+            0
         );
-        v_refund := greatest(v_refund, 0);
     END IF;
 
     UPDATE public.tasks
@@ -64,7 +68,7 @@ BEGIN
            cancelled_at = now()
      WHERE id = p_task_id;
 
-    -- Preserve live behavior: reject pending submissions before releasing escrow.
+    -- Reject pending submissions and release each member's pending bucket.
     FOR v_sub IN
         SELECT s.id, s.member_id, s.reward
           FROM public.submissions s
@@ -87,10 +91,14 @@ BEGIN
             IF NOT FOUND THEN
                 RAISE EXCEPTION 'رصيد العضو المعلق غير كافٍ أو محفظته غير موجودة؛ تم إلغاء العملية بالكامل';
             END IF;
+
+            INSERT INTO public.transactions (user_id, kind, amount, ref_id, note)
+            VALUES (v_sub.member_id, 'reject_release', -v_sub.reward, v_sub.id,
+                    'الحملة اتلغت — تم إلغاء المكافأة المعلقة');
         END IF;
     END LOOP;
 
-    -- Lock the advertiser wallet and cap any refund to the escrow actually held.
+    -- Lock the advertiser wallet and cap refund to escrow actually held.
     IF v_refund > 0 THEN
         SELECT coalesce(w.escrow, 0)
           INTO v_escrow
@@ -118,7 +126,7 @@ BEGIN
             'campaign_refund',
             v_refund,
             p_task_id,
-            format('مرتجع حملة ملغية — %s وحدة فاضلة بسعر وقت النشر', v_left)
+            format('مرتجع حملة ملغية — %s وحدة متبقية بعد التسويات', v_left)
         );
     END IF;
 
