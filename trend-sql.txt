@@ -255,15 +255,9 @@ alter table public.tiktok_accounts add column if not exists verified boolean not
 alter table public.tiktok_accounts add column if not exists verified_at timestamptz;
 alter table public.tiktok_accounts add column if not exists verify_baseline integer;
 
--- الحسابات القديمة تتسجل مؤكدة مرة واحدة بس
-do $$
-begin
-    if not exists (select 1 from public.site_settings where key = 'accounts_verify_backfill') then
-        update public.tiktok_accounts set verified = true, verified_at = now() where verified = false;
-        insert into public.site_settings (key, value) values ('accounts_verify_backfill', now()::text)
-          on conflict (key) do update set value = excluded.value;
-    end if;
-end $$;
+-- أمان: لا تعتمد الحسابات القديمة تلقائيًا؛ وجود الحساب في الجدول
+-- أو عدم وجوده في قائمة الرفض ليس دليل ملكية. تظل verified=false
+-- حتى يكتمل تحقق موثوق أو مراجعة إدارية فردية موثقة.
 
 create or replace function public.verify_target_username()
 returns text
@@ -305,7 +299,7 @@ begin
     end if;
     update public.tiktok_accounts set verify_baseline = v_acc.following_now where id = p_account_id;
     return query select 'ready'::text,
-        format('اعمل متابعة لـ @%s من الحساب ده، وبعدين اضغط تحقق.', public.verify_target_username());
+        'التأكيد الآلي غير متاح حاليًا. قدّم طلب مراجعة يدوية للحساب بعد إرفاق ما يثبت ملكيته.';
 end $$;
 
 revoke execute on function public.account_verify_start(uuid) from public, anon;
@@ -329,74 +323,25 @@ security definer
 set search_path = public
 as $$
 declare
-    v_uid   uuid := auth.uid();
-    v_acc   public.tiktok_accounts%rowtype;
-    v_req   bigint;
-    v_c     text;
-    v_n     integer;
+    v_uid uuid := auth.uid();
+    v_acc public.tiktok_accounts%rowtype;
 begin
-    if v_uid is null then raise exception 'لازم تدخل بحسابك الأول'; end if;
-    select * into v_acc from public.tiktok_accounts where id = p_account_id and member_id = v_uid;
-    if v_acc.id is null then raise exception 'الحساب ده مش من حساباتك'; end if;
+    if v_uid is null then
+        raise exception 'لازم تدخل بحسابك الأول';
+    end if;
+    select * into v_acc
+      from public.tiktok_accounts
+     where id = p_account_id and member_id = v_uid;
+    if v_acc.id is null then
+        raise exception 'الحساب ده مش من حساباتك';
+    end if;
     if v_acc.verified then
-        return query select 'done'::text, 'الحساب مؤكد ✓'::text;
+        return query select 'done'::text, 'الحساب مؤكد بمراجعة موثقة ✓'::text;
         return;
     end if;
-    if coalesce(v_acc.platform, 'tiktok') <> 'tiktok' then
-        return query select 'failed'::text, 'تأكيد ملكية الحساب لسه لتيك توك بس. كلم صاحب الموقع.'::text;
-        return;
-    end if;
-    if v_acc.verify_baseline is null then
-        return query select 'ready'::text,
-            format('اعمل متابعة لـ @%s من الحساب ده، وبعدين اضغط تحقق.', public.verify_target_username());
-        return;
-    end if;
-
-    select mr.request_id into v_req
-      from public.member_reads mr
-     where mr.account_id = p_account_id and mr.request_id is not null
-     order by mr.id desc limit 1;
-
-    if v_req is not null then
-        select content into v_c from net._http_response where id = v_req;
-        if v_c is not null then
-            v_n := public._parse_following(v_c);
-        end if;
-    end if;
-
-    if v_n is null then
-        if v_acc.following_attempted_at is null
-           or v_acc.following_attempted_at < now() - interval '10 seconds' then
-            perform public.refresh_account_following(p_account_id);
-        end if;
-        if v_acc.following_attempted_at is not null
-           and v_acc.following_attempted_at < now() - interval '3 minutes' then
-            return query select 'failed'::text, 'مقدرناش نقرا عدد المتابعات دلوقتي. جرّب تاني بعد شوية.'::text;
-            return;
-        end if;
-        return query select 'reading'::text, 'بنتأكد…'::text;
-        return;
-    end if;
-
-    update public.tiktok_accounts
-       set following_now = v_n,
-           following_checked_at = now(),
-           following_baseline = coalesce(following_baseline, v_n)
-     where id = p_account_id;
-
-    if v_n > v_acc.verify_baseline then
-        update public.tiktok_accounts set verified = true, verified_at = now() where id = p_account_id;
-        return query select 'done'::text, 'الحساب اتأكد ✓'::text;
-        return;
-    end if;
-
-    if v_acc.following_attempted_at is not null
-       and v_acc.following_attempted_at < now() - interval '3 minutes' then
-        return query select 'failed'::text,
-            format('لسه مش شايفين متابعة @%s. اتأكد إنك عملت المتابعة من الحساب ده وجرّب تاني.', public.verify_target_username());
-        return;
-    end if;
-    return query select 'reading'::text, 'بنتأكد…'::text;
+    -- إجمالي following لا يثبت متابعة الهدف المحدد؛ لا نمنح verified آليًا.
+    return query select 'failed'::text,
+        'التأكيد الآلي غير متاح لأنه لا يوجد إثبات فردي موثوق. قدّم طلب مراجعة يدوية للحساب.'::text;
 end $$;
 
 revoke execute on function public.account_verify_check(uuid) from public, anon;
@@ -619,104 +564,17 @@ grant execute on function public.cancel_task(uuid) to authenticated;
 -- نفس الدالة زي ما هي، النص بس اللي اتغيّر
 -- ============================================================
 
+-- مسار التسوية القديم معطّل: فروق أعداد المتابعين لا تثبت تنفيذ كل مهمة على حدة.
+-- لا تصرف هذه الدالة أي مكافآت؛ استخدم مسار مراجعة كل تسليم بعد تحقق موثوق.
 CREATE OR REPLACE FUNCTION public.settle_task(p_task_id uuid)
- RETURNS integer
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'public'
+RETURNS integer
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
 AS $function$
-declare
-    v_task tasks;
-    v_k integer;
-    v_paid numeric;
-    v_allowed integer;
-    v_sub record;
-    v_acc tiktok_accounts;
-    v_reward numeric;
-    v_cap numeric;
-    v_today numeric;
-    v_n integer := 0;
-begin
-    select * into v_task from tasks where id = p_task_id for update;
-    if v_task.id is null then return 0; end if;
-    if v_task.follower_baseline is null or v_task.followers_now is null then return 0; end if;
-
-    select count(*), coalesce(sum(reward), 0)
-      into v_k, v_paid
-      from submissions
-     where task_id = p_task_id and status = 'approved';
-
-    v_allowed := v_task.followers_now - v_task.follower_baseline - v_k;
-    if v_allowed <= 0 then return 0; end if;
-
-    v_cap := setting_number('daily_earn_cap', 20);
-
-    for v_sub in
-        select s.id, s.member_id, s.tiktok_account_id
-          from submissions s
-         where s.task_id = p_task_id and s.status = 'pending'
-         order by s.created_at, s.id
-         limit 200
-    loop
-        exit when v_k >= v_task.slots;
-        exit when v_n >= v_allowed;
-
-        -- التسليم لازم يكون متسجل بحساب مربوط ومقروء
-        continue when v_sub.tiktok_account_id is null;
-
-        select * into v_acc from tiktok_accounts where id = v_sub.tiktok_account_id for update;
-        continue when v_acc.id is null;
-        continue when v_acc.following_baseline is null or v_acc.following_now is null;
-        -- الشرط التاني: الحساب اللي اتنفذت بيه بيتابع أكتر من قبل
-        continue when v_acc.following_now <= v_acc.following_baseline;
-
-        if v_task.pool_total is null then
-            v_reward := round(v_task.reward, 2);
-        else
-            v_reward := round(v_task.pool_total * (v_k + 1) / v_task.slots, 2) - v_paid;
-            v_reward := round(v_reward, 2);
-        end if;
-        exit when v_reward <= 0;
-
-        -- السقف اليومي للعضو (كل حساباته مع بعض)
-        if v_cap > 0 then
-            select coalesce(sum(amount), 0) into v_today
-              from transactions
-             where user_id = v_sub.member_id
-               and kind = 'approve'
-               and (created_at at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date;
-            continue when v_today + v_reward > v_cap;
-        end if;
-
-        v_k := v_k + 1;
-
-        update submissions
-           set status = 'approved', reward = v_reward, reviewed_at = now(),
-               observed_count = v_task.followers_now,
-               member_following_count = v_acc.following_now,
-               check_method = 'auto'
-         where id = v_sub.id;
-
-        -- نقطة البداية الجديدة للحساب
-        update tiktok_accounts set following_baseline = v_acc.following_now where id = v_acc.id;
-
-        update wallets set available = available + v_reward, updated_at = now() where user_id = v_sub.member_id;
-        update wallets set escrow = greatest(escrow - v_reward, 0), updated_at = now() where user_id = v_task.advertiser_id;
-
-        insert into transactions (user_id, kind, amount, ref_id, note)
-        values (v_sub.member_id, 'approve', v_reward, v_sub.id,
-                format('مكافأة مهمة — اتأكدت المتابعة (الحملة عندها %s متابع، وحسابك بيتبع %s)',
-                       v_task.followers_now, v_acc.following_now));
-
-        insert into transactions (user_id, kind, amount, ref_id, note)
-        values (v_task.advertiser_id, 'task_release', -v_reward, v_sub.id, 'صرف مكافأة عضو');
-
-        v_paid := v_paid + v_reward;
-        v_n := v_n + 1;
-    end loop;
-
-    return v_n;
-end;
+BEGIN
+    RETURN 0;
+END;
 $function$
 
 

@@ -50,9 +50,10 @@ ${p}`}var X=class extends Error{constructor({message:e,code:r,cause:n,name:s}){v
     );
   var vc = "mahammy.supabase.v1";
   function wc() {
+    // Isolated preview: deliberately disable all Supabase traffic until a separate test backend exists.
     return {
-      url: "https://tcxegebyoxpshjosbxow.supabase.co",
-      anonKey: "sb_publishable_7b88WmEYH1wFSyFRxcgADQ_qiG7ZUfW",
+      url: "https://preview-disabled.invalid",
+      anonKey: "preview-disabled",
     };
   }
   function Dm(t) {

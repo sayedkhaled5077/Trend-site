@@ -1,0 +1,17 @@
+# Repository documentation and internal review files
+*.md
+*.txt
+*.zip
+*.sql
+supabase/
+.github/
+
+# Never publish repository metadata or local Wrangler state
+.git/
+.wrangler/
+.env
+.env.*
+.dev.vars
+
+# Wrangler deployment configuration
+wrangler.jsonc

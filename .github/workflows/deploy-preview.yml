@@ -1,6 +1,9 @@
 name: Deploy TREND isolated preview
 
 on:
+  push:
+    branches:
+      - audit/permissions-approvals-hardening
   workflow_dispatch:
     inputs:
       confirm_preview:
@@ -13,7 +16,7 @@ permissions:
 
 jobs:
   deploy-preview:
-    if: github.ref == 'refs/heads/audit/permissions-approvals-hardening' && inputs.confirm_preview == 'PREVIEW'
+    if: github.ref == 'refs/heads/audit/permissions-approvals-hardening' && (github.event_name == 'push' || inputs.confirm_preview == 'PREVIEW')
     runs-on: ubuntu-latest
     steps:
       - name: Check out the audit branch
@@ -26,6 +29,18 @@ jobs:
         with:
           node-version: 22
 
+      - name: Verify only public app files are deployable
+        run: |
+          test -f index.html
+          test -f app.js
+          test -f style.css
+          test -f .assetsignore
+          node --check app.js
+          grep -Fxq 'supabase/' .assetsignore
+          grep -Fxq '*.sql' .assetsignore
+          grep -Fxq '.github/' .assetsignore
+          grep -Fq '"name": "lingering-tree-1704-preview"' wrangler.jsonc
+
       - name: Check Cloudflare credentials are configured
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -33,15 +48,6 @@ jobs:
         run: |
           test -n "$CLOUDFLARE_API_TOKEN" || { echo "Missing repository secret CLOUDFLARE_API_TOKEN"; exit 1; }
           test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "Missing repository secret CLOUDFLARE_ACCOUNT_ID"; exit 1; }
-
-      - name: Verify only public app files are deployable
-        run: |
-          test -f index.html
-          test -f app.js
-          test -f style.css
-          grep -Fxq 'supabase/' .assetsignore
-          grep -Fxq '*.sql' .assetsignore
-          grep -Fq '"name": "lingering-tree-1704-preview"' wrangler.jsonc
 
       - name: Deploy isolated preview Worker
         run: npx --yes wrangler@4.174.0 deploy --name lingering-tree-1704-preview
