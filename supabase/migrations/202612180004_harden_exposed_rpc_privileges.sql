@@ -230,7 +230,7 @@ grant execute on function public.request_withdrawal(numeric, text, text) to auth
 revoke all on function public.request_phone_code(text) from public, anon;
 grant execute on function public.request_phone_code(text) to authenticated;
 revoke all on function public.submit_task(uuid, integer, text) from public, anon;
-grant execute on function public.submit_task(uuid, integer, text) to authenticated;
+-- Legacy submit_task remains revoked; clients must use submit_task_pending.
 revoke all on function public.task_submissions(uuid) from public, anon;
 grant execute on function public.task_submissions(uuid) to authenticated;
 revoke all on function public.update_my_profile(text, text) from public, anon;
