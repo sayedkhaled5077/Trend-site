@@ -2,6 +2,13 @@
 -- Branch-only draft. No automatic platform verification or wallet mutation is added here.
 BEGIN;
 
+-- Add audit fields required by the manual-review decision RPC.
+ALTER TABLE public.submission_verification_checks
+  ADD COLUMN IF NOT EXISTS reviewed_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS reviewed_at timestamptz,
+  ADD COLUMN IF NOT EXISTS review_note text;
+
+
 CREATE OR REPLACE FUNCTION public.account_verify_request_manual(p_account_id uuid)
 RETURNS text
 LANGUAGE plpgsql
