@@ -100,7 +100,7 @@ The branch files cover the same broad work areas as the live registry:
 - Submission review/evidence and account confirmation: files 005, 011, 014, 017, 025; live entries include lock-order hardening, manual review, manual evidence, and evidence scoping.
 - Privileges, search paths, bootstrap, and legacy RPC retirement: files 004, 013, 018, 020, 021, 022; live entries include the corresponding privilege, search-path, bootstrap, and account-serialization operations.
 
-This grouping is deliberately feature-level. The production registry contains additional hotfixes and revisions that do not have a unique one-file counterpart in the branch. In particular, the final two live entries (20261218065221 and 20261218065229) are not represented by numbered branch migration files. Do not mark the branch fully reconciled until their original SQL and any one-time data repair effects are recovered and preserved as a non-replaying audit artifact.
+This grouping is deliberately feature-level. The production registry contains additional hotfixes and revisions that do not have a unique one-file counterpart in the branch. The exact SQL for the final two live entries (20261218065221 and 20261218065229) was recovered from the live migration history and archived in `PRODUCTION_HOTFIX_ARCHIVE.md`. That archive is historical reference only and must never be replayed: the first migration includes one-time escrow repairs that moved real campaign balances and wrote ledger rows; the second includes a one-time pending-ledger backfill.
 
 ## Confirmed live implementation details
 
@@ -133,8 +133,8 @@ No pending submission was approved or rejected as part of this reconciliation. N
 
 ## Remaining reconciliation work
 
-1. Recover the exact SQL and any one-time data repair performed by the final two live migrations.
-2. Compare all live function definitions, trigger definitions, policies, and grants against the branch SQL; record differences explicitly.
-3. Produce a canonical, non-replaying baseline/snapshot for future migration history management. Do not fabricate historical migration files or insert fake migration registry rows.
-4. Run the full transactional rollback test suite before any campaign publishing/resume permissions are restored.
+1. Complete the full live-vs-branch comparison for function definitions, triggers, policies, and grants; the current inventory is feature-level, not yet a byte-for-byte schema diff.
+2. Produce a canonical, non-replaying baseline/snapshot for future migration history management. Do not fabricate historical migration files or insert fake migration registry rows.
+3. Run the full transactional rollback test suite, including positive-path cancellation/refund and payout accounting, before any campaign publishing/resume permissions are restored.
+4. Deploy the audit branch only to the isolated Cloudflare preview Worker and test member/admin screens in a real browser.
 5. Keep PR #1 draft/unmerged until reconciliation, tests, and deployment checks are complete.
