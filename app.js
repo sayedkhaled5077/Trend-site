@@ -6552,39 +6552,20 @@ function WalletPage(props) {
       return;
     }
     setBusy(true);
-    followAudit(profile.id)
-      .catch(function () {
-        return { ok: true, accepted: 0, increase: 0, missing: 1 };
+    // No automatic follower-count check or wallet deduction at withdrawal time.
+    // Every withdrawal remains pending for an administrator's manual review.
+    var pn = String(payoutNote || "").trim();
+    var reviewNote = "مراجعة إدارية مطلوبة: مراجعة تنفيذ المتابعات يدويًا قبل اعتماد السحب.";
+    var combinedNote = pn ? reviewNote + " ملاحظة العضو: " + pn : reviewNote;
+    Ym(v, method, String(acc).trim())
+      .then(function () {
+        return setWithdrawalNote(combinedNote);
       })
-      .then(function (aud) {
-        if (aud && aud.missing > 0) {
-          setMsg("هنراجع طلب السحب يدوي — فيه حساب لسه ما اتقريش.");
-        } else if (aud && aud.ok === false && aud.accepted > 0) {
-          fail(
-            "عندك " + aud.accepted + " مهمة متابعة مقبولة، والزيادة في متابعات حساباتك " +
-              aud.increase +
-              ". لازم الزيادة تغطي عدد المهام — رجّع متابعة الحسابات اللي فكيتها أو كلم الدعم.",
-          );
-          return null;
-        }
-        return withdrawalPrecheck()
-      .then(function (pre) {
-        var note =
-          pre.deducted > 0
-            ? "اتخصم " + O(pre.deducted) + " من رصيد المهمات. "
-            : "";
-        var pn = String(payoutNote || "").trim();
-        return Ym(v, method, String(acc).trim())
-          .then(function () {
-            return pn ? setWithdrawalNote(pn) : null;
-          })
-          .then(function () {
-            setAmount("");
-            setPayoutNote("");
-            setMsg(note + "طلب السحب اتسجل ✓ ومستني التأكيد.");
-            load();
-          });
-      });
+      .then(function () {
+        setAmount("");
+        setPayoutNote("");
+        setMsg("طلب السحب اتسجل ✓ وهيتحول للإدارة للمراجعة اليدوية قبل الاعتماد.");
+        load();
       })
       .catch(function (e) {
         fail(e.message);
