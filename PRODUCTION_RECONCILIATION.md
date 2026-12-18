@@ -65,6 +65,7 @@ The live registry currently contains 44 entries:
 
 The intermediate cancellation variants are superseded. The authoritative live cancellation implementation is `restore_tracked_escrow_cancel`; the final submission implementation is `live_submit_task_pending_use_tracked_escrow`.
 
+
 ## Git branch migration files
 
 The audit branch currently contains 30 SQL migration files:
@@ -99,6 +100,7 @@ The audit branch currently contains 30 SQL migration files:
 202612180027_pause_campaign_creation_and_resume.sql
 202612180028_cancel_task_from_tracked_escrow.sql
 202612180029_restore_tracked_escrow_cancel.sql
+202612180030_submit_task_pending_use_tracked_escrow.sql
 202612180030_submit_task_pending_use_tracked_escrow.sql
 ```
 
