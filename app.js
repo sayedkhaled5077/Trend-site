@@ -210,7 +210,7 @@ ${p}`}var X=class extends Error{constructor({message:e,code:r,cause:n,name:s}){v
     );
   }
   async function Km(t) {
-    var base = "id,task_id,answer,units,reward,status,created_at,tasks(title)";
+    var base = "id,task_id,answer,units,reward,status,created_at,tiktok_account_id,tasks(title)";
     try {
       return await Z(
         D()
@@ -288,7 +288,7 @@ ${p}`}var X=class extends Error{constructor({message:e,code:r,cause:n,name:s}){v
     }
   }
   async function Ym(t, e, r) {
-    await Z(
+    return Z(
       D().rpc("request_withdrawal", { p_amount: t, p_method: e, p_account: r }),
     );
   }
@@ -415,16 +415,16 @@ ${p}`}var X=class extends Error{constructor({message:e,code:r,cause:n,name:s}){v
   async function sg() {
     return Z(D().rpc("admin_submissions")).then(newestFirst);
   }
-  async function ig(t, e) {
-    await Z(D().rpc("review_submission", { p_submission_id: t, p_approve: e }));
-  }
   async function og() {
     return Z(D().rpc("admin_withdrawals")).then(newestFirst);
   }
-  async function ag(t, e) {
-    await Z(D().rpc("decide_withdrawal", { p_withdrawal_id: t, p_approve: e }));
-  }
   function decideWithdrawalProof(t, e, r, proof) {
+    // A paid withdrawal must carry an uploaded proof image. The database
+    // must independently validate the Storage object before marking it paid.
+    if (e && !String(proof || "").trim()) {
+      return Promise.reject(new Error("لازم ترفع صورة إثبات التحويل قبل تأكيد دفع طلب السحب."));
+    }
+    // Fail closed: never fall back to a legacy decision RPC.
     return Z(
       D().rpc("admin_decide_withdrawal", {
         p_withdrawal_id: t,
@@ -432,36 +432,23 @@ ${p}`}var X=class extends Error{constructor({message:e,code:r,cause:n,name:s}){v
         p_note: r || null,
         p_proof: proof || null,
       }),
-    ).catch(function (o) {
-      if (isMissingFn(o) || /p_proof/.test(String((o && o.message) || ""))) {
-        return decideWithdrawalNote(t, e, r);
-      }
-      throw o;
-    });
+    );
   }
   function decideWithdrawalNote(t, e, r) {
-    return Z(
-      D().rpc("admin_decide_withdrawal", {
-        p_withdrawal_id: t,
-        p_approve: !!e,
-        p_note: r || null
-      })
-    ).catch(function (o) {
-      if (isMissingFn(o)) return ag(t, e);
-      throw o;
-    });
+    // The proof-capable admin RPC is required for every withdrawal decision.
+    // Missing RPC/signature errors must stop the action, not downgrade it.
+    return decideWithdrawalProof(t, e, r, null);
   }
   function reviewSubmissionNote(t, e, r) {
+    // Fail closed: legacy review_submission does not carry the review note
+    // and may not enforce the current verification workflow.
     return Z(
       D().rpc("admin_review_submission", {
         p_submission_id: t,
         p_approve: !!e,
         p_note: r || null
       })
-    ).catch(function (o) {
-      if (isMissingFn(o)) return ig(t, e);
-      throw o;
-    });
+    );
   }
   function markSubmissionManualReview(t, note) {
     return Z(
@@ -1908,8 +1895,8 @@ function TopBar(props) {
   );
 }
 
-function proofUrl(path) {
-  return Z(D().storage.from("pay-proofs").createSignedUrl(path, 3600))
+function proofUrl(path, bucket) {
+  return Z(D().storage.from(bucket || "pay-proofs").createSignedUrl(path, 3600))
     .then(function (r) {
       return (r && (r.signedUrl || (r.data && r.data.signedUrl))) || null;
     })
@@ -1972,7 +1959,7 @@ function ProofImage(props) {
       var alive = true;
       setBad(false);
       setUrl(null);
-      proofUrl(props.path).then(function (u) {
+      proofUrl(props.path, props.bucket).then(function (u) {
         if (!alive) return;
         if (u) setUrl(u);
         else setBad(true);
@@ -1981,7 +1968,7 @@ function ProofImage(props) {
         alive = false;
       };
     },
-    [props.path]
+    [props.path, props.bucket]
   );
   if (bad) return null;
   if (!url)
@@ -2157,8 +2144,36 @@ function submitTaskPending(taskId, accountId) {
     });
 }
 
+function uploadSubmissionEvidence(taskId, accountId, file) {
+  if (!file) return Promise.reject(new Error("ارفع صورة توضح المتابعة قبل إرسال المهمة."));
+  if (!/^image\/(jpeg|png|webp)$/.test(String(file.type || "")))
+    return Promise.reject(new Error("الصورة لازم تكون JPG أو PNG أو WEBP."));
+  if (file.size > 5 * 1024 * 1024)
+    return Promise.reject(new Error("الصورة أكبر من 5 ميجا."));
+  return D().auth.getUser().then(function (auth) {
+    var user = auth && auth.data && auth.data.user;
+    if (!user) throw new Error("سجّل الدخول تاني قبل رفع الإثبات.");
+    var ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+    var path = user.id + "/" + taskId + "/" + Date.now() + "-" +
+      Math.random().toString(36).slice(2, 8) + "." + ext;
+    return D().storage.from("submission-proofs").upload(path, file, {
+      upsert: false,
+      contentType: file.type
+    }).then(function (up) {
+      if (up && up.error) throw up.error;
+      return Z(D().rpc("attach_submission_evidence", {
+        p_task_id: taskId,
+        p_account_id: accountId,
+        p_storage_path: path
+      }));
+    });
+  }).catch(function (e) {
+    throw new Error((e && e.message) || "رفع صورة الإثبات فشل. جرّب تاني.");
+  });
+}
+
 function adminVerifyEvidence() {
-  return Z(D().rpc("admin_verify_evidence"))
+  return Z(D().rpc("admin_submission_evidence"))
     .then(function (r) { return r || []; })
     .catch(function (e) {
       if (isMissingFn(e)) return [];
@@ -2166,16 +2181,18 @@ function adminVerifyEvidence() {
     });
 }
 
-function adminVerifyAllAccounts(note) {
-  return Z(D().rpc("admin_verify_all_accounts", { p_note: note || null }))
-    .then(function (r) {
-      var v = typeof r === "string" ? r : Array.isArray(r) ? r[0] : r;
-      return typeof v === "string" && v ? v : "اتأكدوا ✓";
-    })
-    .catch(function (e) {
-      if (isMissingFn(e)) throw new Error("الموافقة الجماعية محتاجة تنفيذ ملف الـSQL الأول.");
-      throw e;
-    });
+function adminReviewSubmissionEvidence(id, approve, note) {
+  return Z(D().rpc("admin_review_submission_evidence", {
+    p_submission_id: id,
+    p_approve: !!approve,
+    p_note: note || null
+  }));
+}
+
+function adminVerifyAllAccounts() {
+  return Promise.reject(
+    new Error("التأكيد الجماعي متوقف لحماية الحسابات. راجع كل حساب بدليل مستقل.")
+  );
 }
 
 function newestFirst(rows) {
@@ -2456,9 +2473,14 @@ function cancelTask(id) {
   });
 }
 
-function setWithdrawalNote(note) {
-  return Z(D().rpc("set_last_withdrawal_note", { p_note: note || "" })).catch(function () {
-    return null;
+function setWithdrawalNote(withdrawalId, note) {
+  return Z(D().rpc("set_withdrawal_note", {
+    p_withdrawal_id: withdrawalId,
+    p_note: note || ""
+  })).then(function (saved) {
+    return saved === true;
+  }).catch(function () {
+    return false;
   });
 }
 
@@ -2930,7 +2952,29 @@ function waitVerifyTask(id, onTick, readFn) {
   });
 }
 
-function runTaskConfirm(task, accountId, onMsg, onErr, after) {
+function runTaskConfirm(task, accountId, onMsg, onErr, after, evidenceFile) {
+  if (task.platform === "tiktok" && task.interaction === "follow") {
+    if (!evidenceFile) {
+      onErr("ارفع لقطة شاشة من حسابك توضح إنك بتتابع الحساب المطلوب.");
+      return Promise.resolve(null);
+    }
+    onMsg("بنرفع صورة الإثبات وبنسجل التسليم للمراجعة…");
+    return submitTaskPending(task.id, accountId).then(function (r) {
+      if (!r || r.needsFn) {
+        throw new Error("تحديث قاعدة البيانات مطلوب لتفعيل رفع إثبات المتابعة. لم يتم إرسال التسليم.");
+      }
+      return uploadSubmissionEvidence(task.id, accountId, evidenceFile).then(function () {
+        onMsg("تم رفع الإثبات ✓ التسليم بانتظار مراجعة الإدارة، ومفيش مكافأة اتصرفت لسه.");
+        if (after) after();
+      });
+    }).catch(function (e) {
+      onMsg("");
+      onErr((e && e.message) || "تعذر تسجيل إثبات المتابعة.");
+      if (after) after();
+      return null;
+    });
+  }
+
   var pay = function () {
     return Gm(task.id, accountId || null).then(function (r) {
       onMsg(
@@ -3294,8 +3338,11 @@ function TaskCard(props) {
   var setBusy = st4[1];
   var st5 = useState(accounts.length ? accounts[0].id : null);
   var accLocal = st5[0];
-  var acc = props.selectedAccount || accLocal;
+  var acc = (props.mine && props.mine.tiktok_account_id) || props.selectedAccount || accLocal;
   var setAcc = st5[1];
+  var st6 = useState(null);
+  var evidenceFile = st6[0];
+  var setEvidenceFile = st6[1];
 
   var stop = function (e) {
     if (e && e.stopPropagation) e.stopPropagation();
@@ -3313,9 +3360,31 @@ function TaskCard(props) {
     setBusy(true);
     setMsg("");
     setErr("");
-    runTaskConfirm(t, acc, setMsg, setErr, props.onDone)
+    runTaskConfirm(t, acc, setMsg, setErr, props.onDone, evidenceFile)
       .catch(function (er) {
         setErr(er.message);
+      })
+      .finally(function () {
+        setBusy(false);
+      });
+  };
+
+  var retryEvidence = function () {
+    if (!evidenceFile) {
+      setErr("اختار صورة الإثبات الأول.");
+      return;
+    }
+    setBusy(true);
+    setErr("");
+    setMsg("بنرفع صورة الإثبات…");
+    uploadSubmissionEvidence(t.id, acc, evidenceFile)
+      .then(function () {
+        setMsg("تم رفع الإثبات ✓ بانتظار مراجعة الإدارة.");
+        if (props.onDone) props.onDone();
+      })
+      .catch(function (e) {
+        setMsg("");
+        setErr(e.message);
       })
       .finally(function () {
         setBusy(false);
@@ -3473,11 +3542,34 @@ function TaskCard(props) {
               ? h(
                   "div",
                   { className: "tr-cta tr-cta-two" },
+                  t.platform === "tiktok" && t.interaction === "follow"
+                    ? h("label", {
+                        className: "mh-hint",
+                        style: { display: "block", width: "100%", marginBottom: "8px" },
+                        children: [
+                          "صورة إثبات المتابعة (مطلوبة) — افتح قائمة Following بحيث يظهر الحساب المستهدف واسم حسابك.",
+                          h("input", {
+                            type: "file",
+                            accept: "image/jpeg,image/png,image/webp",
+                            disabled: busy,
+                            style: { display: "block", marginTop: "8px", maxWidth: "100%" },
+                            onChange: function (ev) {
+                              var file = ev.target.files && ev.target.files[0];
+                              setEvidenceFile(file || null);
+                            }
+                          }),
+                          evidenceFile ? h("span", {
+                            style: { display: "block", marginTop: "5px" },
+                            children: "تم اختيار: " + evidenceFile.name
+                          }) : null
+                        ]
+                      })
+                    : null,
                   h(ae, {
                     compact: true,
                     onClick: confirm,
-                    disabled: busy,
-                    children: busy ? "بنتأكد…" : "تأكيد " + ii(t.interaction)
+                    disabled: busy || (t.platform === "tiktok" && t.interaction === "follow" && !evidenceFile),
+                    children: busy ? "بنرفع الإثبات…" : "تأكيد " + ii(t.interaction)
                   }),
                   h(ae, {
                     variant: "secondary",
@@ -3506,6 +3598,34 @@ function TaskCard(props) {
           err ? h("p", { className: "mh-hint tr-cardmsg", children: err }) : null,
           msg ? h("p", { className: "tr-ok tr-cardmsg", children: msg }) : null
         )
+      : null,
+    props.mine && props.mine.status === "pending" && t.platform === "tiktok" && t.interaction === "follow"
+      ? h("div", {
+          className: "tr-cardact",
+          children: [
+            h("p", {
+              className: "mh-hint",
+              children: "التسليم مسجل. لو صورة الإثبات ما اترفعتش أو حصل خطأ، تقدر ترفعها من هنا:"
+            }),
+            h("input", {
+              type: "file",
+              accept: "image/jpeg,image/png,image/webp",
+              disabled: busy,
+              onChange: function (ev) {
+                var file = ev.target.files && ev.target.files[0];
+                setEvidenceFile(file || null);
+              }
+            }),
+            h(ae, {
+              compact: true,
+              disabled: busy || !evidenceFile,
+              onClick: retryEvidence,
+              children: busy ? "بنرفع…" : "رفع / تحديث الإثبات"
+            }),
+            err ? h("p", { className: "mh-hint tr-cardmsg", children: err }) : null,
+            msg ? h("p", { className: "tr-ok tr-cardmsg", children: msg }) : null
+          ]
+        })
       : null
   );
 }
@@ -4921,10 +5041,6 @@ function AdminVerifyAccountsPage() {
   var st8 = useState({});
   var rejections = st8[0];
   var setRejections = st8[1];
-  var st9 = useState(false);
-  var bulkAsk = st9[0];
-  var setBulkAsk = st9[1];
-
   var load = function () {
     adminVerifyRejections()
       .then(function (rs) {
@@ -5094,24 +5210,6 @@ function AdminVerifyAccountsPage() {
     return !!r.verify_requested_at;
   }).length;
 
-  var approveAll = function () {
-    setBusyId("all");
-    setErr("");
-    setMsg("");
-    adminVerifyAllAccounts("اتأكد يدويًا من لوحة الإدارة")
-      .then(function (m) {
-        setMsg(m);
-        setBulkAsk(false);
-        load();
-      })
-      .catch(function (e) {
-        setErr(e.message);
-      })
-      .finally(function () {
-        setBusyId("");
-      });
-  };
-
   return h(
     "div",
     { className: "tr-page" },
@@ -5128,46 +5226,9 @@ function AdminVerifyAccountsPage() {
           "div",
           { className: "tr-cta" },
           h(ae, {
-            onClick: function () {
-              setBulkAsk(true);
-              setErr("");
-              setMsg("");
-            },
-            disabled: busyId === "all",
-            children: "الموافقة على الكل (" + pendingCount + ")"
+            disabled: true,
+            children: "التأكيد الجماعي متوقف — راجع كل حساب منفردًا"
           })
-        )
-      : null,
-    bulkAsk
-      ? h(
-          "div",
-          { className: "tr-ask" },
-          h("p", {
-            className: "tr-ask-q",
-            children: "توافق على كل طلبات تأكيد الحسابات المستنية (" + pendingCount + ")؟"
-          }),
-          h("p", {
-            className: "mh-hint",
-            children: "كل حساب مستني هيتأكد يدويًا ويتسجل إنك اللي أكدته. الشاشة دي مابتلمسش أي فلوس."
-          }),
-          h(
-            "div",
-            { className: "tr-row-end" },
-            h(ae, {
-              variant: "secondary",
-              compact: true,
-              onClick: function () {
-                setBulkAsk(false);
-              },
-              children: "إلغاء"
-            }),
-            h(ae, {
-              compact: true,
-              disabled: busyId === "all",
-              onClick: approveAll,
-              children: busyId === "all" ? "…" : "أيوه، وافق على الكل"
-            })
-          )
         )
       : null,
     rows && rows.length === 0
@@ -6383,12 +6444,8 @@ function WalletPage(props) {
       setTopErr("اكتب المبلغ اللي محتاجه.");
       return;
     }
-    if (!proofPath && pay.length < 5) {
-      setTopErr(
-        pay.length > 0
-          ? "اكتب الرقم اللي حوّلت منه كامل، أو ارفع صورة التحويل."
-          : "مفيش إثبات دفع: ارفع صورة التحويل أو اكتب الرقم اللي حوّلت منه."
-      );
+    if (!proofPath) {
+      setTopErr("صورة إثبات التحويل مطلوبة. كتابة رقم التحويل وحده مش كفاية.");
       return;
     }
     setBusy(true);
@@ -6500,39 +6557,22 @@ function WalletPage(props) {
       return;
     }
     setBusy(true);
-    followAudit(profile.id)
-      .catch(function () {
-        return { ok: true, accepted: 0, increase: 0, missing: 1 };
+    // No automatic follower-count check or wallet deduction at withdrawal time.
+    // Every withdrawal remains pending for an administrator's manual review.
+    var pn = String(payoutNote || "").trim();
+    var reviewNote = "مراجعة إدارية مطلوبة: مراجعة تنفيذ المتابعات يدويًا قبل اعتماد السحب.";
+    var combinedNote = pn ? reviewNote + " ملاحظة العضو: " + pn : reviewNote;
+    Ym(v, method, String(acc).trim())
+      .then(function (withdrawalId) {
+        return setWithdrawalNote(withdrawalId, combinedNote);
       })
-      .then(function (aud) {
-        if (aud && aud.missing > 0) {
-          setMsg("هنراجع طلب السحب يدوي — فيه حساب لسه ما اتقريش.");
-        } else if (aud && aud.ok === false && aud.accepted > 0) {
-          fail(
-            "عندك " + aud.accepted + " مهمة متابعة مقبولة، والزيادة في متابعات حساباتك " +
-              aud.increase +
-              ". لازم الزيادة تغطي عدد المهام — رجّع متابعة الحسابات اللي فكيتها أو كلم الدعم.",
-          );
-          return null;
-        }
-        return withdrawalPrecheck()
-      .then(function (pre) {
-        var note =
-          pre.deducted > 0
-            ? "اتخصم " + O(pre.deducted) + " من رصيد المهمات. "
-            : "";
-        var pn = String(payoutNote || "").trim();
-        return Ym(v, method, String(acc).trim())
-          .then(function () {
-            return pn ? setWithdrawalNote(pn) : null;
-          })
-          .then(function () {
-            setAmount("");
-            setPayoutNote("");
-            setMsg(note + "طلب السحب اتسجل ✓ ومستني التأكيد.");
-            load();
-          });
-      });
+      .then(function (noteSaved) {
+        setAmount("");
+        setPayoutNote("");
+        setMsg(noteSaved
+          ? "طلب السحب اتسجل ✓ وهيتحول للإدارة للمراجعة اليدوية قبل الاعتماد."
+          : "طلب السحب اتسجل ✓ وهو معلّق لمراجعة الإدارة. ملاحظة العضو لم تُحفظ، لكن الطلب نفسه محفوظ.");
+        load();
       })
       .catch(function (e) {
         fail(e.message);
@@ -6698,7 +6738,7 @@ function WalletPage(props) {
               })
             : null
         ),
-        h("span", { className: "tr-paylabel", children: "أو اكتب الرقم اللي حوّلت منه" }),
+        h("span", { className: "tr-paylabel", children: "رقم التحويل (معلومة إضافية)" }),
         h("textarea", {
           className: "mh-input",
           rows: 2,
@@ -6712,7 +6752,7 @@ function WalletPage(props) {
         }),
         h("p", {
           className: "mh-hint",
-          children: "صورة التحويل أو رقم المحوّل — واحد منهم على الأقل، وإلا الطلب مش هيتبعت."
+          children: "لازم ترفع صورة إثبات التحويل؛ رقم المحوّل وحده مش كفاية لاعتماد الشحن."
         })
       ),
       h(ce, { message: topErr }),
@@ -7901,6 +7941,14 @@ function TopupsPage(props) {
   }, [list]);
 
   var decide = function (id, approve, why) {
+    if (approve) {
+      var request = (list || []).find(function (x) { return String(x.id) === String(id); });
+      // Require reviewable payment evidence before crediting the member.
+      if (!request || !proofs[id]) {
+        setRErr("مينفعش نشحن الرصيد قبل رفع صورة إثبات التحويل وظهورها للمراجعة.");
+        return;
+      }
+    }
     if (!approve && String(why || "").trim().length < 3) {
       setRErr("اكتب سبب الرفض — العضو هيشوفه في محفظته.");
       return;
@@ -9333,6 +9381,7 @@ function CampaignControls(props) {
       [reason, setReason] = E.default.useState(""),
       [rErr, setRErr] = E.default.useState(""),
       [evMap, setEvMap] = E.default.useState({}),
+      [evNotes, setEvNotes] = E.default.useState({}),
       l = E.default.useCallback(async () => {
         try {
           (e(await sg()), n(""));
@@ -9355,8 +9404,12 @@ function CampaignControls(props) {
       l();
     }, [l]);
     let u = async (h, g, note) => {
-      if (!g && String(note || "").trim().length < 3) {
-        setRErr("اكتب سبب الرفض — العضو هيشوفه في صفحة المهام.");
+      // Final decisions are made manually by an authenticated admin.
+      // The database RPC records the review and performs the single settlement atomically.
+      if (String(note || "").trim().length < 3) {
+        setRErr(g
+          ? "اكتب ملاحظة المراجعة اليدوية (3 حروف على الأقل) قبل اعتماد المهمة."
+          : "اكتب سبب الرفض — العضو هيشوفه في صفحة المهام.");
         return;
       }
       a(h);
@@ -9376,6 +9429,24 @@ function CampaignControls(props) {
           id,
           "تم تحويل التسليم للمراجعة اليدوية؛ لم يتم قبول الطلب أو رفضه أو صرف المكافأة."
         );
+        await l();
+      } catch (err) {
+        n(err.message);
+      } finally {
+        a("");
+      }
+    };
+    let rejectEvidence = async (id) => {
+      let note = String(evNotes[String(id)] || "").trim();
+      if (note.length < 3) {
+        n("اكتب سبب رفض صورة الإثبات (3 أحرف على الأقل).");
+        return;
+      }
+      a(id);
+      n("");
+      try {
+        await adminReviewSubmissionEvidence(id, false, note);
+        setEvNotes((prev) => ({ ...prev, [String(id)]: "" }));
         await l();
       } catch (err) {
         n(err.message);
@@ -9439,6 +9510,69 @@ function CampaignControls(props) {
                   className: "mh-hint",
                   children: verifyEvidenceLine(evMap[String(h.id)]),
                 }),
+                evMap[String(h.id)] && evMap[String(h.id)].evidence && evMap[String(h.id)].evidence.storage_path
+                  ? (0, c.jsxs)("div", {
+                      className: "mh-panel",
+                      children: [
+                        (0, c.jsx)("p", {
+                          className: "mh-hint",
+                          children: "إثبات المتابعة المرفوع من العضو:"
+                        }),
+                        (0, c.jsx)(ProofImage, {
+                          path: evMap[String(h.id)].evidence.storage_path,
+                          bucket: "submission-proofs"
+                        }),
+                        evMap[String(h.id)].verification_status !== "verified"
+                          ? (0, c.jsxs)(c.Fragment, {
+                              children: [
+                                (0, c.jsx)("textarea", {
+                                  className: "mh-input",
+                                  rows: 2,
+                                  value: evNotes[String(h.id)] || "",
+                                  placeholder: "سبب رفض صورة الإثبات (مطلوب عند الرفض)",
+                                  onChange: (event) => setEvNotes((prev) => ({
+                                    ...prev,
+                                    [String(h.id)]: event.target.value
+                                  }))
+                                }),
+                                (0, c.jsxs)("div", {
+                                  className: "mh-actions",
+                                  children: [
+                                    (0, c.jsx)(ae, {
+                                      compact: true,
+                                      disabled: o === h.id,
+                                      onClick: async () => {
+                                        a(h.id);
+                                        n("");
+                                        try {
+                                          await adminReviewSubmissionEvidence(h.id, true, "تمت مراجعة صورة إثبات المتابعة وقبولها.");
+                                          await l();
+                                        } catch (err) {
+                                          n(err.message);
+                                        } finally {
+                                          a("");
+                                        }
+                                      },
+                                      children: o === h.id ? "جاري اعتماد الدليل…" : "اعتماد الدليل"
+                                    }),
+                                    (0, c.jsx)(ae, {
+                                      compact: true,
+                                      variant: "secondary",
+                                      disabled: o === h.id || String(evNotes[String(h.id)] || "").trim().length < 3,
+                                      onClick: () => rejectEvidence(h.id),
+                                      children: o === h.id ? "جاري تسجيل المراجعة…" : "رفض الدليل مع السبب"
+                                    })
+                                  ]
+                                })
+                              ]
+                            })
+                          : (0, c.jsx)("p", {
+                              className: "mh-hint",
+                              children: "تم اعتماد الدليل ✓ ويمكن الآن قبول التسليم."
+                            })
+                      ]
+                    })
+                  : null,
                 ask && ask.id === h.id
                   ? (0, c.jsx)(ConfirmAsk, {
                       q: ask.approve
@@ -9450,8 +9584,10 @@ function CampaignControls(props) {
                         (h.units || 0) +
                         " وحدة · " +
                         O(h.reward),
-                      reasonLabel: ask.approve ? null : "سبب الرفض (إجباري)",
-                      reasonPlaceholder: "مثلاً: التفاعل مش ظاهر على الحساب",
+                      reasonLabel: ask.approve ? "ملاحظة المراجعة اليدوية (إجباري)" : "سبب الرفض (إجباري)",
+                      reasonPlaceholder: ask.approve
+                        ? "مثلاً: راجعت الحساب والمهمة والتفاعل ظاهر"
+                        : "مثلاً: التفاعل مش ظاهر على الحساب",
                       reason: reason,
                       onReason: setReason,
                       reasonError: rErr,
@@ -9470,7 +9606,7 @@ function CampaignControls(props) {
                         (setReason(""), setRErr(""), setAsk({ id: h.id, approve: !0 }));
                       },
                       disabled: o === h.id,
-                      children: "اقبل",
+                      children: "اقبل بعد المراجعة اليدوية",
                     }),
                     (0, c.jsx)(ae, {
                       variant: "secondary",
@@ -9650,6 +9786,21 @@ function CampaignControls(props) {
                     O(h.amount),
                     " \xB7 عمولة السحب ",
                     O(h.fee),
+                  ],
+                }),
+                (0, c.jsx)("div", {
+                  className: "mh-panel",
+                  style: { marginTop: "10px", borderStyle: "dashed" },
+                  children: [
+                    (0, c.jsx)("strong", {
+                      children: "مطلوب مراجعة إدارية يدوية",
+                    }),
+                    (0, c.jsx)("p", {
+                      className: "mh-hint",
+                      children:
+                        h.note ||
+                        "راجع تنفيذ المهام والحسابات يدويًا قبل اعتماد السحب. لا يوجد فحص أو خصم تلقائي.",
+                    }),
                   ],
                 }),
                 ask && ask.id === h.id
