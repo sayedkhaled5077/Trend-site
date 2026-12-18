@@ -158,3 +158,25 @@ Status: test plan only. No tests in this document have been executed against pro
 - A note cannot be attached to a different pending request when two requests are created close together.
 - If saving the optional note fails, the client still reports the withdrawal as successfully submitted and explicitly says the note was not saved; it must not invite a duplicate withdrawal submission.
 - Verify `set_last_withdrawal_note` is no longer called by the client.
+
+### Manual account confirmation workflow
+- A member can request manual confirmation only for an account owned by auth.uid(); a foreign account UUID must fail.
+- Repeating a request within one hour returns the existing pending message and does not create duplicate notifications.
+- The admin account queue lists every unverified account, including accounts without a prior request, and sorts requested accounts first.
+- Confirming an account requires admin authorization, locks the account row, sets verified/verified_manual/verified_by/verified_at, clears stale request/rejection state, and sends one member notification.
+- Two concurrent admin confirmation attempts cannot create duplicate confirmation notifications or overwrite each other's decision.
+- Rejecting a pending account request requires a real pending request, records the rejection and reason, and notifies the member; an unrequested account cannot be rejected through the request-rejection RPC.
+- Unverifying an account requires admin authorization and a row lock, clears verification fields, and notifies the member.
+- Verify a non-admin cannot call any admin account decision RPC; anon cannot execute them.
+
+### Manual task-submission decisions (including missing/inconclusive checks)
+- Admin queue displays every pending submission, including submissions with no verification-check row and submissions marked inconclusive/manual_review.
+- An admin can approve a pending submission after manually reviewing the linked account/task, even if automated verification is missing or inconclusive; the admin must enter a review note of at least 3 characters.
+- The admin decision RPC creates or updates the latest verification row as admin_manual_review, records reviewer/time/note, then calls the existing locked review_submission settlement in the same transaction.
+- An admin rejection requires a reason of at least 3 characters and records reviewer/time/note; it does not require a verified check.
+- Non-admin and anonymous callers cannot execute admin_review_submission.
+- Repeating approval/rejection, or racing two admin decisions for one submission, must result in exactly one terminal status and one settlement only.
+- For approval, the member pending balance decreases once, available increases once, advertiser escrow decreases once, and exactly one approve plus one task_release ledger row are written with ref_id = submission UUID.
+- For rejection, the member pending balance decreases once, advertiser escrow decreases once, campaign_available increases once, and exactly one reject_release plus one task_refund ledger row are written with ref_id = submission UUID.
+- If any wallet row is missing, reserved balance is insufficient, ledger insert fails, or the approval guard fails, the whole decision rolls back with no partial wallet or ledger changes.
+- An admin manual approval note is stored in the verification review record and submissions.owner_note; no external automated verification is represented as successful.
