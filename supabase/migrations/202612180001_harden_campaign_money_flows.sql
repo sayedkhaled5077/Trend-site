@@ -368,7 +368,8 @@ BEGIN
     SELECT p.status, p.status_until
       INTO v_member_status, v_status_until
       FROM public.profiles p
-     WHERE p.id = v_uid;
+     WHERE p.id = v_uid
+     FOR SHARE;
 
     IF v_member_status = 'banned'
        OR (v_member_status = 'suspended'
@@ -423,7 +424,8 @@ BEGIN
     SELECT p.status, p.status_until
       INTO v_member_status, v_status_until
       FROM public.profiles p
-     WHERE p.id = v_uid;
+     WHERE p.id = v_uid
+     FOR SHARE;
 
     IF v_member_status = 'banned'
        OR (v_member_status = 'suspended'
