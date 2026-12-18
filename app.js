@@ -9781,6 +9781,21 @@ function CampaignControls(props) {
                     O(h.fee),
                   ],
                 }),
+                (0, c.jsx)("div", {
+                  className: "mh-panel",
+                  style: { marginTop: "10px", borderStyle: "dashed" },
+                  children: [
+                    (0, c.jsx)("strong", {
+                      children: "مطلوب مراجعة إدارية يدوية",
+                    }),
+                    (0, c.jsx)("p", {
+                      className: "mh-hint",
+                      children:
+                        h.note ||
+                        "راجع تنفيذ المهام والحسابات يدويًا قبل اعتماد السحب. لا يوجد فحص أو خصم تلقائي.",
+                    }),
+                  ],
+                }),
                 ask && ask.id === h.id
                   ? (0, c.jsxs)(c.Fragment, {
                       children: [
