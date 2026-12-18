@@ -6,5 +6,12 @@
 supabase/
 .github/
 
+# Never publish repository metadata or local Wrangler state
+.git/
+.wrangler/
+.env
+.env.*
+.dev.vars
+
 # Wrangler deployment configuration
 wrangler.jsonc
