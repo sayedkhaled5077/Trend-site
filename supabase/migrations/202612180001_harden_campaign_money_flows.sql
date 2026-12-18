@@ -131,7 +131,7 @@ BEGIN
     END IF;
     v_user := btrim(regexp_replace(btrim(p_username), '^@+', ''));
     IF v_user = '' THEN RAISE EXCEPTION 'اسم المستخدم المستهدف فاضي'; END IF;
-    IF v_user ~ '\s' THEN RAISE EXCEPTION 'اسم المستخدم من غير مسافات'; END IF;
+    IF v_user ~ '[[:space:]]' THEN RAISE EXCEPTION 'اسم المستخدم من غير مسافات'; END IF;
     IF position('/' in v_user) > 0 THEN RAISE EXCEPTION 'اسم المستخدم من غير / — اكتب الاسم بس'; END IF;
     IF length(v_user) > 60 THEN RAISE EXCEPTION 'اسم المستخدم طويل أوي (أقصى 60 حرف)'; END IF;
 
