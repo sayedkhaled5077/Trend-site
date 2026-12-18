@@ -20,7 +20,7 @@ DECLARE
     v_a public.tiktok_accounts%rowtype;
     v_id uuid;
     v_taken integer;
-    v_reserved numeric;
+    v_pending_reserved numeric;
     v_answer text;
     v_reward numeric;
     v_w public.wallets%rowtype;
@@ -29,7 +29,7 @@ BEGIN
         RAISE EXCEPTION 'لازم تدخل بحسابك الأول';
     END IF;
 
-    -- Lock the task first: serializes submissions and cancellation.
+    -- The task lock serializes submissions, approvals and cancellation.
     SELECT *
       INTO v_t
       FROM public.tasks
@@ -62,10 +62,11 @@ BEGIN
         RAISE EXCEPTION 'الحساب ده لسه مش مؤكد. أكّد إنه بتاعك الأول من صفحة الحسابات';
     END IF;
 
-    -- Rejected submissions release their slot and their reserved reward.
+    -- Rejected submissions free a slot while the campaign is open/paused;
+    -- their reward remains reserved in escrow for a replacement.
     SELECT coalesce(sum(s.units), 0)::integer,
-           coalesce(sum(s.reward), 0)::numeric
-      INTO v_taken, v_reserved
+           coalesce(sum(s.reward) FILTER (WHERE s.status = 'pending'), 0)::numeric
+      INTO v_taken, v_pending_reserved
       FROM public.submissions s
      WHERE s.task_id = p_task_id
        AND s.status <> 'rejected';
@@ -74,22 +75,15 @@ BEGIN
         RAISE EXCEPTION 'المهمة اكتملت — مفيش أماكن';
     END IF;
 
-    -- Distribute a legacy campaign's exact pool in cents. This prevents
-    -- rounded per-unit rewards from exceeding its original reserved pool.
-    IF v_t.pool_total IS NOT NULL THEN
-        IF v_t.pool_total <= 0 THEN
-            RAISE EXCEPTION 'ميزانية الحملة غير صالحة';
-        END IF;
-        v_reward := round(
-            v_t.pool_total * (v_taken + 1)::numeric / v_t.slots,
-            2
-        ) - v_reserved;
-    ELSE
-        v_reward := round(coalesce(v_t.reward, 0), 2);
+    v_reward := round(coalesce(v_t.reward, 0), 2);
+    IF v_reward <= 0 THEN
+        RAISE EXCEPTION 'الحملة دي مالهاش مكافأة محددة — كلّم صاحب الموقع';
     END IF;
 
-    IF v_reward IS NULL OR v_reward <= 0 THEN
-        RAISE EXCEPTION 'ميزانية الأماكن المتبقية لا تكفي لمكافأة جديدة. راجع الإدارة قبل فتح الحملة.';
+    -- escrow_remaining is the authoritative per-task reserve. Pending rewards
+    -- are already included in it; approved rewards have already been released.
+    IF coalesce(v_t.escrow_remaining, 0) < v_pending_reserved + v_reward THEN
+        RAISE EXCEPTION 'الحجز المتبقي للحملة لا يكفي للمكافأة دي. راجع الإدارة قبل فتح الحملة.';
     END IF;
 
     v_answer := 'متابعة من @' || coalesce(nullif(btrim(v_a.username), ''), 'حساب العضو');
@@ -128,7 +122,6 @@ BEGIN
         END IF;
     END IF;
 
-    -- Record the pending reservation in the ledger as well as the wallet.
     INSERT INTO public.transactions (user_id, kind, amount, ref_id, note)
     VALUES (v_uid, 'credit_pending', v_reward, v_id, 'مكافأة مستنية المراجعة');
 
