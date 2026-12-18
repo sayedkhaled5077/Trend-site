@@ -142,3 +142,11 @@ Status: test plan only. No tests in this document have been executed against pro
 - Confirm that no withdrawal-time process automatically approves, rejects, or deducts a member's earnings based on follower-count deltas. Only the administrator's existing manual withdrawal decision may pay or reject/refund the held amount.
 - Verify the member-facing confirmation states that the request is pending manual administrative review.
 - Confirm all wallet balances and transaction history remain unchanged by the retired precheck functions.
+
+### Admin withdrawal manual-review visibility
+
+- The `admin_withdrawals()` RPC returns each withdrawal's member-supplied review note, while still rejecting non-admin callers.
+- The admin withdrawal queue visibly labels every pending request for manual review and displays the stored note.
+- A missing note still displays a safe default instruction to inspect the member's task/account history manually.
+- Confirm the withdrawal admin RPC exposes no extra member-private fields beyond its existing queue fields plus the note.
+- Confirm approved/rejected decisions still require the existing admin decision RPC and proof rules; displaying a review note must not approve or reject a withdrawal.
