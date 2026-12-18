@@ -1,6 +1,6 @@
 # Archived production hotfix SQL (historical reference only)
 
-> **DO NOT EXECUTE OR REPLAY THIS FILE.** These two operations were already applied to the live production database and include one-time wallet/escrow data repairs and ledger backfill. Replaying them can move real balances a second time. This file is an audit archive, not a Supabase migration.
+> **DO NOT EXECUTE OR REPLAY THIS FILE.** These operations were already applied to the live production database and include one-time wallet/escrow data repairs, pending-ledger backfill, and the final tracked-escrow cancellation function. Replaying data-repair sections can move real balances a second time. This file is an audit archive, not a Supabase migration.
 
 Recovered read-only from `supabase_migrations.schema_migrations.statements` on 2026-12-18.
 
@@ -1283,3 +1283,14 @@ REVOKE ALL ON FUNCTION public.cancel_task(uuid) FROM PUBLIC, anon, service_role;
 GRANT EXECUTE ON FUNCTION public.cancel_task(uuid) TO authenticated;
 ```
 
+
+
+## 20261218065331 — live_reconcile_two_pending_wallet_mismatches
+
+One-time wallet reconciliation only; the SQL contained two specific production member IDs and is intentionally not reproduced in this repository. Read-only comparison showed the platform-wide pending total matched the total pending submissions (3.85 EGP), but two member wallets were misallocated by 0.11 EGP in opposite directions. The repair moved 0.11 EGP from the wallet with excess pending balance to the wallet backing the unfunded pending submission and wrote paired `admin_adjust` ledger rows. Aggregate pending liability was unchanged. The post-repair check returned zero mismatched members. **Never replay or generalize this one-time correction.**
+
+## 20261218065702 — restore_tracked_escrow_cancel
+
+The final live `cancel_task(uuid)` implementation uses `tasks.escrow_remaining` as the authoritative per-campaign reserve, locks pending submissions and all affected wallets in stable order, rejects pending submissions and releases member pending balances atomically, verifies the advertiser's global escrow can cover this campaign's exact reserve, blocks duplicate campaign refunds, and returns only this task's tracked escrow. It clears `escrow_remaining` and closes the task in the same transaction. This supersedes the intermediate cancellation variants registered at 20261218065422, 20261218065602, 20261218065617, and 20261218065646.
+
+The replay-safe source definition is tracked in `supabase/migrations/202612180028_cancel_task_from_tracked_escrow.sql`. The live version was applied under the registry name `restore_tracked_escrow_cancel`; the file in the branch is for source reconciliation and must not be blindly replayed while the production migration baseline is unresolved.
