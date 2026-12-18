@@ -288,7 +288,7 @@ ${p}`}var X=class extends Error{constructor({message:e,code:r,cause:n,name:s}){v
     }
   }
   async function Ym(t, e, r) {
-    await Z(
+    return Z(
       D().rpc("request_withdrawal", { p_amount: t, p_method: e, p_account: r }),
     );
   }
@@ -2473,9 +2473,14 @@ function cancelTask(id) {
   });
 }
 
-function setWithdrawalNote(note) {
-  return Z(D().rpc("set_last_withdrawal_note", { p_note: note || "" })).catch(function () {
-    return null;
+function setWithdrawalNote(withdrawalId, note) {
+  return Z(D().rpc("set_withdrawal_note", {
+    p_withdrawal_id: withdrawalId,
+    p_note: note || ""
+  })).then(function (saved) {
+    return saved === true;
+  }).catch(function () {
+    return false;
   });
 }
 
@@ -6558,13 +6563,15 @@ function WalletPage(props) {
     var reviewNote = "مراجعة إدارية مطلوبة: مراجعة تنفيذ المتابعات يدويًا قبل اعتماد السحب.";
     var combinedNote = pn ? reviewNote + " ملاحظة العضو: " + pn : reviewNote;
     Ym(v, method, String(acc).trim())
-      .then(function () {
-        return setWithdrawalNote(combinedNote);
+      .then(function (withdrawalId) {
+        return setWithdrawalNote(withdrawalId, combinedNote);
       })
-      .then(function () {
+      .then(function (noteSaved) {
         setAmount("");
         setPayoutNote("");
-        setMsg("طلب السحب اتسجل ✓ وهيتحول للإدارة للمراجعة اليدوية قبل الاعتماد.");
+        setMsg(noteSaved
+          ? "طلب السحب اتسجل ✓ وهيتحول للإدارة للمراجعة اليدوية قبل الاعتماد."
+          : "طلب السحب اتسجل ✓ وهو معلّق لمراجعة الإدارة. ملاحظة العضو لم تُحفظ، لكن الطلب نفسه محفوظ.");
         load();
       })
       .catch(function (e) {
