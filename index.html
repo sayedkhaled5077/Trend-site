@@ -1,137 +1,47 @@
 <!doctype html>
 <html lang="ar" dir="rtl" data-theme="dark">
-    <head>
-        <meta charset="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-        <meta name="theme-color" content="#0B1220" />
-        <title>تريند</title>
-        <meta name="description" content="تريند: انشر حملة تفاعل مدفوعة، أو نفّذ مهمة واستلم أرباحك في محفظتك." />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-        <link
-            href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&display=swap"
-            rel="stylesheet"
-        />
-        <link rel="icon" href="./favicon.ico" sizes="any" />
-        <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
-        <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16.png" />
-        <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-        <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
-        <link rel="stylesheet" href="./style.css" />
-        <script>
-            // قبل أول رسم: الوضع الليلي افتراضي، والزائر اللي داخل بحسابه يشوف التطبيق
-            // على طول، والزائر الجديد يشوف شاشة البداية.
-            (function () {
-                var root = document.documentElement;
-                var theme = "dark";
-                try {
-                    if (localStorage.getItem("trend.theme.v1") === "light") theme = "light";
-                } catch (e) {}
-                root.setAttribute("data-theme", theme);
-                // Preview only: clear stale Supabase sessions and always start signed out.
-                try {
-                    for (var i = localStorage.length - 1; i >= 0; i--) {
-                        var key = localStorage.key(i) || "";
-                        if (key.indexOf("sb-") === 0 && key.indexOf("auth-token") > -1) {
-                            localStorage.removeItem(key);
-                        }
-                    }
-                } catch (e) {}
-                root.classList.remove("tr-app");
-                root.classList.add("tr-landing-on");
-            })();
-        </script>
-        <script>
-            // إعدادات الاتصال بقت جوه الموقع نفسه: الزائر اللي بيفتح اللينك أول
-            // مرة يلاقي تسجيل الدخول على طول، من غير شاشة إعداد.
-            // لو الزائر عنده إعدادات محفوظة عندها أصلاً، بنحترمها ومش بنلمسها.
-            (function () {
-                // Preview only: remove any cached production connection.
-                try { localStorage.removeItem("mahammy.supabase.v1"); } catch (e) {}
-            })();
-        </script>
-    </head>
-    <body>
-        <div id="tr-preview-notice" role="status" style="position:sticky;top:0;z-index:99999;padding:12px 16px;background:#7c2d12;color:#fff;text-align:center;font:700 13px/1.7 Almarai,system-ui,sans-serif;box-shadow:0 2px 12px #0003">
-            نسخة معاينة آمنة — غير متصلة بقاعدة البيانات. تسجيل الدخول والمهام والشحن والسحب غير مفعّلين، ولن يتم حفظ أي طلب أو رصيد.
-        </div>
-        <div class="tr-landing" id="tr-landing">
-            <div class="tr-hero-card">
-                <h1 class="tr-brand">تريند</h1>
-                <p class="tr-fact">مهام بفلوس</p>
-                <p class="tr-line">انشر حملة تفاعل مدفوعة، أو نفّذ مهمة واستلم أرباحك في المحفظة.</p>
-                <button type="button" class="tr-cta" id="tr-cta">ابدأ الآن</button>
-            </div>
-        </div>
-        <div id="root"></div>
-        <script src="./app.js"></script>
-        <script>
-            // التطبيق بيكتب عنوان التاب من إعداداته كل مرة يرسم، فبنرجّعه لـ«تريند».
-            (function () {
-                var titleEl = document.querySelector("title");
-                function keep() {
-                    if (document.title !== "تريند") document.title = "تريند";
-                }
-                keep();
-                if (window.MutationObserver && titleEl) {
-                    new MutationObserver(keep).observe(titleEl, {
-                        childList: true,
-                        characterData: true,
-                        subtree: true
-                    });
-                }
-            })();
-        </script>
-        <script>
-            // الزرار يودّي الزائر على أول خانة في التطبيق، وأول ما التطبيق يظهر
-            // (يعني دخل بحسابه) الهيرو يختفي.
-            (function () {
-                var root = document.documentElement;
-                var hero = document.getElementById("tr-landing");
-                var cta = document.getElementById("tr-cta");
-                if (!hero || !cta) return;
-
-                function showApp() {
-                    root.classList.remove("tr-landing-on");
-                    root.classList.add("tr-app");
-                    hero.setAttribute("hidden", "");
-                    window.scrollTo(0, 0);
-                }
-
-                function focusApp() {
-                    var target =
-                        document.querySelector('#root input:not([type="hidden"])') ||
-                        document.querySelector("#root textarea, #root select, #root button");
-                    if (!target) return;
-                    var box = target.closest(".mh-panel") || target;
-                    if (box.scrollIntoView) box.scrollIntoView({ behavior: "smooth", block: "center" });
-                    try {
-                        target.focus({ preventScroll: true });
-                    } catch (e) {
-                        try {
-                            target.focus();
-                        } catch (e2) {}
-                    }
-                }
-
-                cta.addEventListener("click", function () {
-                    if (document.querySelector(".tr-shell")) showApp();
-                    else focusApp();
-                });
-
-                if (window.MutationObserver) {
-                    var rootEl = document.getElementById("root") || document.body;
-                    var watcher = new MutationObserver(function () {
-                        if (document.querySelector(".tr-shell")) {
-                            showApp();
-                            watcher.disconnect();
-                        }
-                    });
-                    watcher.observe(rootEl, { childList: true, subtree: true });
-                }
-            })();
-        </script>
-        <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "0e7894b62bd9485e98e81f1f8d84f7c1"}'></script>
-    </body>
-</html>
-<script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "0e7894b62bd9485e98e81f1f8d84f7c1"}'></script>
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0B1220"><title>تريند | معاينة تجريبية</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#121d30;--line:#263650;--muted:#9fb0c8;--txt:#f3f6fb;--green:#20c997;--blue:#528bff;--orange:#f59e0b}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#172a47,var(--bg) 55%);color:var(--txt);font-family:system-ui,"Segoe UI",Tahoma,sans-serif}.notice{position:sticky;top:0;z-index:9;background:#7c2d12;color:#fff;text-align:center;padding:11px 14px;font-size:13px;font-weight:800;line-height:1.6}.wrap{max-width:1050px;margin:auto;padding:22px 16px 60px}.head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}.brand{font-size:28px;font-weight:900;letter-spacing:.5px}.brand small{display:block;font-size:12px;color:var(--muted);font-weight:500}.pill{border:1px solid #854d0e;background:#422006;color:#fcd34d;border-radius:30px;padding:7px 12px;font-size:12px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}.tab,button{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:#1a2940;color:var(--txt)}.tab.active,button.primary{background:var(--blue);border-color:var(--blue);color:white}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.card{background:linear-gradient(145deg,#15243a,#101a2b);border:1px solid var(--line);border-radius:18px;padding:17px;margin-bottom:13px}.stat{font-size:26px;font-weight:900;margin-top:8px}.muted{color:var(--muted);font-size:13px}.section{font-size:19px;font-weight:800;margin:22px 0 12px}.task{display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap}.task h3{margin:0 0 7px}.tag{display:inline-block;border-radius:8px;padding:4px 8px;background:#183a39;color:#6ee7b7;font-size:12px}.status{color:#fcd34d;font-size:12px}.status.ok{color:#6ee7b7}button:disabled{opacity:.45;cursor:not-allowed}.actions{display:flex;gap:8px;flex-wrap:wrap}input,select,textarea{width:100%;background:#0b1525;border:1px solid var(--line);border-radius:10px;padding:11px;color:var(--txt);font:inherit;margin:7px 0 12px}label{font-size:13px;color:var(--muted)}.formrow{max-width:460px}.hidden{display:none}.feed{padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}.footer{text-align:center;color:var(--muted);font-size:12px;margin-top:25px}@media(max-width:520px){.wrap{padding:16px 12px 40px}.task{align-items:flex-start}.brand{font-size:24px}}
+</style></head>
+<body>
+<div class="notice">وضع معاينة آمن — بيانات وهمية داخل المتصفح فقط. لا يوجد اتصال بـ Supabase ولا حفظ أو شحن أو سحب حقيقي.</div>
+<main class="wrap">
+<header class="head"><div class="brand">TREND <small>منصة المهام والتفاعل</small></div><span class="pill">● DEMO MODE · غير حقيقي</span></header>
+<div class="grid">
+<div class="card"><div class="muted">رصيد الأرباح التجريبي</div><div class="stat" id="earn">125.00 ج.م</div></div>
+<div class="card"><div class="muted">رصيد الحملات التجريبي</div><div class="stat">500.00 ج.م</div></div>
+<div class="card"><div class="muted">طلبات قيد المراجعة</div><div class="stat" id="pendingCount">1</div></div>
+</div>
+<nav class="tabs"><button class="tab active" data-view="member">واجهة العضو</button><button class="tab" data-view="admin">لوحة الإدارة التجريبية</button></nav>
+<section id="member">
+<div class="section">المهمات المتاحة</div>
+<div class="card task"><div><h3>متابعة حساب TikTok</h3><div class="muted">المكافأة: 3.00 ج.م · حساب تجريبي: @trend_demo</div><span class="tag">متابعة</span></div><div class="actions"><button class="primary" id="acceptTask">تنفيذ المهمة</button><button id="submitTask" disabled>إرسال للمراجعة</button></div></div>
+<div class="card"><div class="section" style="margin-top:0">تأكيد حساب TikTok</div><div class="muted">أرسل طلب تأكيد لحسابك التجريبي ليراجعه مسؤول المنصة.</div><div class="formrow"><label for="username">اسم المستخدم</label><input id="username" value="@my_demo_account"><button class="primary" id="requestAccount">طلب تأكيد الحساب</button><div id="accountState" class="status">لم يتم إرسال طلب بعد</div></div></div>
+<div class="section">سجل النشاط</div><div class="card" id="memberFeed"><div class="feed">تم إنشاء حساب تجريبي — لا توجد بيانات حقيقية.</div></div>
+</section>
+<section id="admin" class="hidden">
+<div class="section">مراجعة المهمات</div><div class="card"><div class="task"><div><b>طلب تنفيذ: متابعة TikTok</b><div class="muted">العضو: demo_member · المكافأة: 3.00 ج.م</div><span id="taskReviewState" class="status">بانتظار الإرسال</span></div><div class="actions"><button id="approveTask" class="primary" disabled>قبول تجريبي</button><button id="rejectTask" disabled>رفض تجريبي</button></div></div></div>
+<div class="section">طلبات تأكيد الحسابات</div><div class="card"><div class="task"><div><b id="accountName">لا توجد طلبات</b><div class="muted">طلب تأكيد حساب عضو تجريبي</div><span id="accountReviewState" class="status">بانتظار الطلب</span></div><div class="actions"><button id="approveAccount" class="primary" disabled>تأكيد الحساب</button><button id="rejectAccount" disabled>رفض الطلب</button></div></div></div>
+<div class="section">سجل الإدارة</div><div class="card" id="adminFeed"><div class="feed">كل الإجراءات هنا محاكاة مؤقتة داخل الصفحة.</div></div>
+</section>
+<p class="footer">هذه المعاينة لا تختبر قاعدة البيانات أو الصلاحيات الفعلية. لا تستخدم بيانات دخول حقيقية أو معلومات دفع.</p>
+</main>
+<script>
+(function(){
+const $=id=>document.getElementById(id);let task="idle",account="idle",earn=125;
+function log(id,msg){const el=$(id),row=document.createElement("div");row.className="feed";row.textContent=msg;el.prepend(row)}
+function pending(){ $("pendingCount").textContent=(task==="sent"?1:0)+(account==="requested"?1:0)}
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));$("member").classList.toggle("hidden",b.dataset.view!=="member");$("admin").classList.toggle("hidden",b.dataset.view!=="admin")}));
+$("acceptTask").onclick=()=>{task="accepted";$("acceptTask").disabled=true;$("submitTask").disabled=false;log("memberFeed","تم بدء المهمة التجريبية. بعد التنفيذ اضغط إرسال للمراجعة.");};
+$("submitTask").onclick=()=>{task="sent";$("submitTask").disabled=true;$("taskReviewState").textContent="بانتظار مراجعة الإدارة";$("approveTask").disabled=false;$("rejectTask").disabled=false;log("memberFeed","تم إرسال المهمة للمراجعة (محاكاة).");log("adminFeed","وصل طلب مراجعة مهمة من demo_member.");pending()};
+$("approveTask").onclick=()=>{if(task!=="sent")return;task="approved";earn+=3;$("earn").textContent=earn.toFixed(2)+" ج.م";$("taskReviewState").textContent="تم القبول التجريبي";$("taskReviewState").className="status ok";$("approveTask").disabled=$("rejectTask").disabled=true;log("memberFeed","تم قبول المهمة التجريبية وإضافة 3 جنيه افتراضيًا.");log("adminFeed","تم قبول المهمة التجريبية.");pending()};
+$("rejectTask").onclick=()=>{if(task!=="sent")return;task="rejected";$("taskReviewState").textContent="تم الرفض التجريبي";$("approveTask").disabled=$("rejectTask").disabled=true;log("memberFeed","تم رفض المهمة التجريبية.");log("adminFeed","تم رفض المهمة التجريبية.");pending()};
+$("requestAccount").onclick=()=>{const name=$("username").value.trim();if(!name){$("username").focus();return}account="requested";$("accountName").textContent=name;$("accountState").textContent="تم إرسال الطلب — بانتظار الإدارة";$("accountState").className="status";$("approveAccount").disabled=$("rejectAccount").disabled=false;log("memberFeed","تم إرسال طلب تأكيد الحساب "+name+" (محاكاة).");log("adminFeed","طلب تأكيد حساب جديد: "+name);pending()};
+$("approveAccount").onclick=()=>{if(account!=="requested")return;account="verified";$("accountReviewState").textContent="تم التأكيد التجريبي";$("accountReviewState").className="status ok";$("accountState").textContent="الحساب مؤكد في وضع العرض فقط";$("accountState").className="status ok";$("approveAccount").disabled=$("rejectAccount").disabled=true;log("memberFeed","تم تأكيد الحساب التجريبي.");log("adminFeed","تم تأكيد الحساب التجريبي.");pending()};
+$("rejectAccount").onclick=()=>{if(account!=="requested")return;account="rejected";$("accountReviewState").textContent="تم الرفض التجريبي";$("accountState").textContent="تم رفض طلب الحساب التجريبي";$("approveAccount").disabled=$("rejectAccount").disabled=true;log("memberFeed","تم رفض طلب الحساب التجريبي.");log("adminFeed","تم رفض طلب الحساب التجريبي.");pending()};
+})();
+</script>
+</body></html>
