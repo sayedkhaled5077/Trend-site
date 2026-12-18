@@ -64,7 +64,7 @@ The live registry currently contains 45 entries:
 | 20261218065744 | live_submit_task_pending_use_tracked_escrow |
 | 20261218065918 | live_cancel_task_stable_lock_order_and_tracked_escrow |
 
-The intermediate cancellation variants are superseded. The authoritative live cancellation implementation is `restore_tracked_escrow_cancel`; the final submission implementation is `live_submit_task_pending_use_tracked_escrow`.
+The intermediate cancellation variants are superseded. The latest authoritative live cancellation implementation is `live_cancel_task_stable_lock_order_and_tracked_escrow`, preserving the tracked escrow and stable lock order; the final submission implementation is `live_submit_task_pending_use_tracked_escrow`.
 
 
 
