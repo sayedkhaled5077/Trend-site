@@ -2502,3 +2502,28 @@ html[data-theme="light"] .tr-hero-card {
   color: var(--ds-ink-2);
   font-weight: 400;
 }
+
+/* Fix: keep the pending screenshot uploader inside its task card on narrow screens */
+.tr-task-static,
+.tr-task-static > *,
+.tr-cardact,
+.tr-cardact > * {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.tr-cardact input[type="file"] {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  font-size: 12px;
+  overflow: hidden;
+}
+.tr-cardact .file-button,
+.tr-cardact button {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
