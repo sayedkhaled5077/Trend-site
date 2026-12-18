@@ -14,7 +14,7 @@ This document records a read-only comparison between the live Supabase migration
 
 ## Live Supabase migration registry
 
-The current live registry contains 36 entries:
+The current live registry contains 42 entries:
 
 | Version | Registered migration |
 |---|---|
@@ -55,10 +55,16 @@ The current live registry contains 36 entries:
 | 20261218065020 | live_fix_campaign_target_username_whitespace |
 | 20261218065221 | live_task_escrow_accounting_and_reserve_repair |
 | 20261218065229 | live_prevent_duplicate_campaign_refunds_and_backfill_pending_ledger |
+| 20261218065331 | live_reconcile_two_pending_wallet_mismatches |
+| 20261218065422 | live_cancel_task_from_tracked_escrow |
+| 20261218065602 | live_cancel_task_refund_actual_escrow |
+| 20261218065617 | fix_campaign_cancel_refund_accounting |
+| 20261218065646 | live_cancel_task_refund_from_tracked_escrow_v2 |
+| 20261218065702 | restore_tracked_escrow_cancel |
 
 ## Git branch migration files
 
-The branch currently contains 27 SQL migration files:
+The branch currently contains 29 SQL migration files:
 
 ```
 202612180001_harden_campaign_money_flows.sql
@@ -88,6 +94,8 @@ The branch currently contains 27 SQL migration files:
 202612180025_manual_admin_account_and_submission_review.sql
 202612180026_fix_topup_proof_regex.sql
 202612180027_pause_campaign_creation_and_resume.sql
+202612180028_fix_campaign_cancel_refund_accounting.sql
+202612180029_restore_tracked_escrow_cancel.sql
 ```
 
 ## Candidate feature correspondence (not an exact replay map)
@@ -100,14 +108,14 @@ The branch files cover the same broad work areas as the live registry:
 - Submission review/evidence and account confirmation: files 005, 011, 014, 017, 025; live entries include lock-order hardening, manual review, manual evidence, and evidence scoping.
 - Privileges, search paths, bootstrap, and legacy RPC retirement: files 004, 013, 018, 020, 021, 022; live entries include the corresponding privilege, search-path, bootstrap, and account-serialization operations.
 
-This grouping is deliberately feature-level. The production registry contains additional hotfixes and revisions that do not have a unique one-file counterpart in the branch. The exact SQL for the final two live entries (20261218065221 and 20261218065229) was recovered from the live migration history and archived in `PRODUCTION_HOTFIX_ARCHIVE.md`. That archive is historical reference only and must never be replayed: the first migration includes one-time escrow repairs that moved real campaign balances and wrote ledger rows; the second includes a one-time pending-ledger backfill.
+This grouping is deliberately feature-level. The production registry contains additional hotfixes and revisions that do not have a unique one-file counterpart in the branch. Eight production-only or superseded hotfix statements are preserved in `PRODUCTION_HOTFIX_ARCHIVE.md` as historical reference only; never replay them. The archive includes one-time escrow repairs, a pending-ledger backfill, and a guarded correction that moved 0.11 EGP of pending wallet balance from an over-credited member to an under-credited member, with matching `admin_adjust` ledger entries. That correction verified the exact expected wallet and submission values before changing anything.
 
 ## Confirmed live implementation details
 
 Read-only inspection of the live database confirmed:
 
 1. `publish_task` computes a per-unit reward by flooring the distributable pool to cents, then recomputes the exact pool as unit reward × quantity. The campaign reserve and reward pool therefore use the same rounded amount.
-2. `cancel_task` excludes already-approved and already-rejected rewards from the cancellation refund, releases pending member reservations, locks the advertiser wallet, and caps the refund at escrow actually held.
+2. `cancel_task` now treats `tasks.escrow_remaining` as the source of truth, locks pending submissions and all affected wallets in stable order, rejects pending submissions while releasing their pending balances, verifies the advertiser's actual escrow covers the refund, prevents duplicate campaign-refund ledger rows, and clears the task escrow in the same transaction.
 3. A `BEFORE INSERT` trigger named `trg_set_task_initial_escrow_remaining` initializes `tasks.escrow_remaining` from `pool_total` (or reward × slots) when it is zero.
 4. `withdrawal_precheck()` returns a zero deduction and directs the request to manual review. No automatic follow-count deduction is performed by this function.
 5. The legacy `submit_task` function still exists in the catalog for compatibility; its execute grants must remain revoked. Do not confuse function existence with client-call permission.
@@ -123,18 +131,19 @@ The latest read-only checks returned:
 | Pending submissions | 35 |
 | Pending submissions missing a `credit_pending` ledger row | 0 |
 | Pending submissions with duplicate `credit_pending` ledger rows | 0 |
+| Wallet pending-bucket mismatches against pending submissions | 0 |
 | Unverified TikTok accounts | 32 |
 | authenticated can execute `publish_task` | no |
 | authenticated can execute `resume_task` | no |
 | authenticated can execute `pause_task` | yes |
 | authenticated can execute `cancel_task` | yes |
 
-No pending submission was approved or rejected as part of this reconciliation. No wallet balance was changed. The five paused campaigns remain paused.
+No production submission was approved or rejected as part of this reconciliation. The guarded 0.11 EGP pending-bucket correction is the only documented live member-wallet adjustment in the latest hotfix set; it was paired with an equal debit and matching ledger entries. All rollback-only test data was removed. The five paused campaigns remain paused.
 
 ## Remaining reconciliation work
 
-1. Complete the full live-vs-branch comparison for function definitions, triggers, policies, and grants; the current inventory is feature-level, not yet a byte-for-byte schema diff.
+1. Complete the full live-vs-branch comparison for all function definitions, triggers, policies, and grants; the current inventory is feature-level, not yet a byte-for-byte schema diff.
 2. Produce a canonical, non-replaying baseline/snapshot for future migration history management. Do not fabricate historical migration files or insert fake migration registry rows.
-3. Run the full transactional rollback test suite, including positive-path cancellation/refund and payout accounting, before any campaign publishing/resume permissions are restored.
+3. Complete the remaining rollback-only payout, top-up, account-review, and evidence UI checks before any campaign publishing/resume permissions are restored.
 4. Deploy the audit branch only to the isolated Cloudflare preview Worker and test member/admin screens in a real browser.
 5. Keep PR #1 draft/unmerged until reconciliation, tests, and deployment checks are complete.
