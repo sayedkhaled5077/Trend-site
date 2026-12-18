@@ -1,6 +1,9 @@
 name: Deploy TREND isolated preview
 
 on:
+  push:
+    branches:
+      - audit/permissions-approvals-hardening
   workflow_dispatch:
     inputs:
       confirm_preview:
@@ -13,7 +16,7 @@ permissions:
 
 jobs:
   deploy-preview:
-    if: github.ref == 'refs/heads/audit/permissions-approvals-hardening' && inputs.confirm_preview == 'PREVIEW'
+    if: github.ref == 'refs/heads/audit/permissions-approvals-hardening' && (github.event_name == 'push' || inputs.confirm_preview == 'PREVIEW')
     runs-on: ubuntu-latest
     steps:
       - name: Check out the audit branch
@@ -39,8 +42,11 @@ jobs:
           test -f index.html
           test -f app.js
           test -f style.css
+          test -f .assetsignore
+          node --check app.js
           grep -Fxq 'supabase/' .assetsignore
           grep -Fxq '*.sql' .assetsignore
+          grep -Fxq '.github/' .assetsignore
           grep -Fq '"name": "lingering-tree-1704-preview"' wrangler.jsonc
 
       - name: Deploy isolated preview Worker
