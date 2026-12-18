@@ -61,6 +61,12 @@ The current live registry contains 42 entries:
 | 20261218065617 | fix_campaign_cancel_refund_accounting |
 | 20261218065646 | live_cancel_task_refund_from_tracked_escrow_v2 |
 | 20261218065702 | restore_tracked_escrow_cancel |
+| 20261218065331 | live_reconcile_two_pending_wallet_mismatches |
+| 20261218065422 | live_cancel_task_from_tracked_escrow |
+| 20261218065602 | live_cancel_task_refund_actual_escrow |
+| 20261218065617 | fix_campaign_cancel_refund_accounting |
+| 20261218065646 | live_cancel_task_refund_from_tracked_escrow_v2 |
+| 20261218065702 | restore_tracked_escrow_cancel |
 
 ## Git branch migration files
 
@@ -129,10 +135,20 @@ The latest read-only checks returned:
 | Open campaigns | 0 |
 | Paused campaigns | 5 |
 | Pending submissions | 35 |
+| Total pending submission liability | 3.85 EGP |
+| Wallet pending total | 3.85 EGP |
+| Members with pending-wallet mismatch | 0 |
 | Pending submissions missing a `credit_pending` ledger row | 0 |
 | Pending submissions with duplicate `credit_pending` ledger rows | 0 |
 | Wallet pending-bucket mismatches against pending submissions | 0 |
 | Unverified TikTok accounts | 32 |
+| Unverified accounts with an admin-review request | 0 |
+| Pending verification checks marked inconclusive | 12 |
+| Pending submissions with no verification-check row | 23 |
+| Pending top-up requests | 0 |
+| Pending withdrawal requests | 0 |
+| Advertiser escrow | 4.84 EGP |
+| Tracked task escrow remaining | 4.84 EGP |
 | authenticated can execute `publish_task` | no |
 | authenticated can execute `resume_task` | no |
 | authenticated can execute `pause_task` | yes |
