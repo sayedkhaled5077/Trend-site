@@ -1294,3 +1294,10 @@ One-time wallet reconciliation only; the SQL contained two specific production m
 The final live `cancel_task(uuid)` implementation uses `tasks.escrow_remaining` as the authoritative per-campaign reserve, locks pending submissions and all affected wallets in stable order, rejects pending submissions and releases member pending balances atomically, verifies the advertiser's global escrow can cover this campaign's exact reserve, blocks duplicate campaign refunds, and returns only this task's tracked escrow. It clears `escrow_remaining` and closes the task in the same transaction. This supersedes the intermediate cancellation variants registered at 20261218065422, 20261218065602, 20261218065617, and 20261218065646.
 
 The replay-safe source definition is tracked in `supabase/migrations/202612180028_cancel_task_from_tracked_escrow.sql`. The live version was applied under the registry name `restore_tracked_escrow_cancel`; the file in the branch is for source reconciliation and must not be blindly replayed while the production migration baseline is unresolved.
+
+
+## 20261218065744 — live_submit_task_pending_use_tracked_escrow
+
+The final live `submit_task_pending(uuid, uuid)` implementation keeps the task row lock, requires a member-owned verified TikTok account, checks available task slots, and validates that `tasks.escrow_remaining` can cover the already-pending rewards plus the new submission reward. It then creates the pending submission, increases the member's pending wallet bucket, and inserts the matching `credit_pending` ledger row in the same transaction. Rejected submissions in open/paused campaigns keep their slot funded in escrow; approval decreases both the member pending balance and the task/advertiser escrow. The matching source definition is in `supabase/migrations/202612180030_submit_task_pending_use_tracked_escrow.sql`.
+
+This is a function replacement, not a one-time balance migration. It was applied live under the registry name shown above. Do not replay the numbered branch migration blindly while production migration-baseline reconciliation remains open.
