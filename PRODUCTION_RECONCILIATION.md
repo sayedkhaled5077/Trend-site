@@ -14,7 +14,7 @@ This document records the current comparison between the live Supabase migration
 
 ## Live Supabase migration registry
 
-The live registry currently contains 44 entries:
+The live registry currently contains 45 entries:
 
 | Version | Registered migration |
 |---|---|
@@ -62,6 +62,7 @@ The live registry currently contains 44 entries:
 | 20261218065646 | live_cancel_task_refund_from_tracked_escrow_v2 |
 | 20261218065702 | restore_tracked_escrow_cancel |
 | 20261218065744 | live_submit_task_pending_use_tracked_escrow |
+| 20261218065918 | live_cancel_task_stable_lock_order_and_tracked_escrow |
 
 The intermediate cancellation variants are superseded. The authoritative live cancellation implementation is `restore_tracked_escrow_cancel`; the final submission implementation is `live_submit_task_pending_use_tracked_escrow`.
 
