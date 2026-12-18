@@ -9404,14 +9404,12 @@ function CampaignControls(props) {
       l();
     }, [l]);
     let u = async (h, g, note) => {
-      // UI guard only; the database RPC must enforce this rule independently.
-      // Inconclusive, missing, and manual-review checks must never be approved.
-      if (g && (!evMap[String(h)] || evMap[String(h)].verification_status !== "verified")) {
-        setRErr("لا يمكن قبول المهمة قبل ظهور نتيجة تحقق موثوقة بحالة verified. حوّلها للمراجعة اليدوية بدلًا من ذلك.");
-        return;
-      }
-      if (!g && String(note || "").trim().length < 3) {
-        setRErr("اكتب سبب الرفض — العضو هيشوفه في صفحة المهام.");
+      // Final decisions are made manually by an authenticated admin.
+      // The database RPC records the review and performs the single settlement atomically.
+      if (String(note || "").trim().length < 3) {
+        setRErr(g
+          ? "اكتب ملاحظة المراجعة اليدوية (3 حروف على الأقل) قبل اعتماد المهمة."
+          : "اكتب سبب الرفض — العضو هيشوفه في صفحة المهام.");
         return;
       }
       a(h);
@@ -9586,8 +9584,10 @@ function CampaignControls(props) {
                         (h.units || 0) +
                         " وحدة · " +
                         O(h.reward),
-                      reasonLabel: ask.approve ? null : "سبب الرفض (إجباري)",
-                      reasonPlaceholder: "مثلاً: التفاعل مش ظاهر على الحساب",
+                      reasonLabel: ask.approve ? "ملاحظة المراجعة اليدوية (إجباري)" : "سبب الرفض (إجباري)",
+                      reasonPlaceholder: ask.approve
+                        ? "مثلاً: راجعت الحساب والمهمة والتفاعل ظاهر"
+                        : "مثلاً: التفاعل مش ظاهر على الحساب",
                       reason: reason,
                       onReason: setReason,
                       reasonError: rErr,
@@ -9605,8 +9605,8 @@ function CampaignControls(props) {
                       onClick: () => {
                         (setReason(""), setRErr(""), setAsk({ id: h.id, approve: !0 }));
                       },
-                      disabled: o === h.id || !evMap[String(h.id)] || evMap[String(h.id)].verification_status !== "verified",
-                      children: "اقبل",
+                      disabled: o === h.id,
+                      children: "اقبل بعد المراجعة اليدوية",
                     }),
                     (0, c.jsx)(ae, {
                       variant: "secondary",
