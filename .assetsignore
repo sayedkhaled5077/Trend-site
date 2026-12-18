@@ -1,0 +1,12 @@
+.git/**
+.github/**
+supabase/**
+*.sql
+*.md
+trend-sql.txt
+wrangler.jsonc
+.assetsignore
+.env*
+.dev.vars*
+node_modules/**
+package*.json
