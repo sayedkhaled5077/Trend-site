@@ -150,3 +150,11 @@ Status: test plan only. No tests in this document have been executed against pro
 - A missing note still displays a safe default instruction to inspect the member's task/account history manually.
 - Confirm the withdrawal admin RPC exposes no extra member-private fields beyond its existing queue fields plus the note.
 - Confirm approved/rejected decisions still require the existing admin decision RPC and proof rules; displaying a review note must not approve or reject a withdrawal.
+
+### Exact withdrawal-note ownership and concurrency
+
+- `request_withdrawal` returns a withdrawal UUID; the client passes that exact UUID to `set_withdrawal_note`.
+- A member can update the note only on a pending withdrawal whose `member_id = auth.uid()`; attempts to target another member's request update zero rows.
+- A note cannot be attached to a different pending request when two requests are created close together.
+- If saving the optional note fails, the client still reports the withdrawal as successfully submitted and explicitly says the note was not saved; it must not invite a duplicate withdrawal submission.
+- Verify `set_last_withdrawal_note` is no longer called by the client.
