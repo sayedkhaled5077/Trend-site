@@ -143,11 +143,15 @@ BEGIN
     v_total := round(v_rate * p_quantity / 1000, 2);
     v_fee := round(v_total * v_margin / 100, 2);
     v_pool := v_total - v_fee;
-    v_unit := round(v_pool / p_quantity, 2);
+    -- Floor the per-unit reward to cents, then derive the exact reserved pool
+    -- from that reward so reward * slots always equals escrow exactly.
+    v_unit := trunc(v_pool / p_quantity, 2);
     IF v_total <= 0 THEN RAISE EXCEPTION 'السعر طلع صفر — زوّد العدد أو سعر الألف'; END IF;
     IF v_unit < 0.01 THEN
         RAISE EXCEPTION 'نصيب الوحدة أقل من قرش واحد (%). زوّد سعر الألف أو قلّل العدد', v_unit;
     END IF;
+    v_pool := round(v_unit * p_quantity, 2);
+    v_fee := round(v_total - v_pool, 2);
 
     SELECT w.campaign_available
       INTO v_available
