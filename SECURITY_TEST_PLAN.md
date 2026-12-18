@@ -132,3 +132,13 @@ Status: test plan only. No tests in this document have been executed against pro
 - Repeat with an expired timed suspension: resume and transfer follow the active-member behavior, matching `member_state`.
 
 - Suspension race regression: run `admin_set_member_status` concurrently with `resume_task` and `transfer_to_campaign`. The profile row lock must serialize the operations: if suspension commits first, resume/transfer must reject; if resume/transfer obtains the profile lock first, the admin status update must wait until that operation completes. No operation may proceed based on a stale pre-suspension status read.
+
+### Manual-only withdrawal verification (TikTok and Instagram)
+
+- Submit a withdrawal while following counts match the task snapshots: the request is created as pending and is visible to administrators.
+- Submit a withdrawal when one or more account following counts are lower than their task snapshots: the request is still created as pending for manual admin review; the member is not blocked by an automatic count comparison.
+- Verify the withdrawal request path does not call `followAudit`, `withdrawal_precheck`, or `withdrawal_precheck_ig`.
+- Call the legacy `withdrawal_precheck()` and `withdrawal_precheck_ig()` RPCs as the authenticated owner: both must return deducted=0 and must not insert into `deductions` or update `wallets`.
+- Confirm that no withdrawal-time process automatically approves, rejects, or deducts a member's earnings based on follower-count deltas. Only the administrator's existing manual withdrawal decision may pay or reject/refund the held amount.
+- Verify the member-facing confirmation states that the request is pending manual administrative review.
+- Confirm all wallet balances and transaction history remain unchanged by the retired precheck functions.
