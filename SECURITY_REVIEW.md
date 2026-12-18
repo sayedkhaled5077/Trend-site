@@ -373,3 +373,32 @@ All of these remain branch-only changes. They have not been tested on a Supabase
 - `pause_task` and `cancel_task` remain available to the campaign owner so an already-running campaign can be stopped or cancelled and escrow safely released.
 - A timed suspension whose `status_until` is in the past is treated as active, matching the existing `member_state` logic. The new checks also block permanent bans from resume/transfer, without changing campaign-creation behavior for bans.
 - These checks are branch-only and have not been deployed or runtime-tested.
+
+
+## Production verification update — 2026-12-18 (supersedes older observations above)
+
+This section records direct checks performed against the connected live Supabase project after the latest production hardening. Earlier entries in this document are historical snapshots and should not be read as the current live state where they conflict with this section.
+
+### Current live security and storage state
+
+- The private Storage bucket `submission-proofs` now exists with a 5 MiB limit and JPEG/PNG/WebP allow-list. Its authenticated INSERT policy restricts uploads to the caller's own first folder segment, the task UUID as the second folder segment, an image extension, and a matching pending submission owned by that caller. Its SELECT policy permits the owner or admin. No member UPDATE/DELETE policy was found; the frontend uses non-upsert uploads with unique names.
+- The private `topup-proofs` and `pay-proofs` buckets also exist with the same 5 MiB image allow-list.
+- The live `task_board` and `task_board2` definitions now filter to `status = 'open'`; `my_campaign_posts` filters by `advertiser_id = auth.uid()`. All three views are selectable by authenticated users but not by anon. They remain SECURITY DEFINER and are still reported by the Supabase linter. Do not flip them to SECURITY INVOKER blindly: authenticated has no direct SELECT grant on `tasks`, and the task-board count subquery depends on rows hidden by submissions RLS. Any replacement must preserve correct global slot counts while exposing only the intended task-board projection.
+- A current privilege scan found exactly one anon-executable SECURITY DEFINER function: `quote_price(text,text,integer)`, the intentionally public, read-only price calculator. The prior 22-function anon count was stale and included internal/trigger functions or pre-hardening grants.
+- Eighty-five SECURITY DEFINER functions are executable by authenticated users. Most are user-scoped or admin-scoped in their bodies. The three with no obvious `auth.uid()` / `is_admin()` text guard are `admin_exists()`, `quote_price(...)`, and `verify_target_username()`; the frontend references the admin-existence and verification-target helpers, and their outputs are limited to a boolean, public price quote, and configured verification target respectively. Continue reviewing function bodies and grants rather than bulk-revoking authenticated execution.
+- The `site_settings` multiple-permissive-policy warning is caused by the general read policy plus the admin ALL policy. The read policy excludes `rate_%` and `margin_pct`; writes remain admin-only.
+- Supabase still reports three SECURITY DEFINER view findings, leaked-password protection disabled, 17 RLS init-plan performance findings, and the overlapping `site_settings` policy warning. Leaked-password protection requires enabling the setting in the Supabase Auth dashboard; no connected tool in this workflow can change that Auth setting.
+- The pending wallet bucket currently matches pending submission rewards for every member (zero mismatches).
+
+### Additional rollback-only payment tests
+
+- A positive top-up approval with a real-shaped Storage object and member-scoped path credited the campaign bucket exactly once and wrote one linked `topup` ledger row. A second pending request reusing that proof path was rejected before credit. Both test requests, objects, ledger rows, and wallet changes were rolled back.
+- A positive withdrawal payout with a matching object in `pay-proofs` reached `paid`, stored the proof path and admin note, and wrote a zero-amount settlement ledger row without a second wallet debit. A rejection test reached `rejected`, returned the reserved amount to the available bucket, and wrote the refund ledger row. These tests used synthetic withdrawals and were rolled back; no real payout or member funds were changed.
+- A post-test read confirmed no rollback test top-ups, withdrawals, Storage objects, tasks, submissions, or ledger rows remain.
+
+### Preview deployment status
+
+- The audit branch is synced with the latest `main` commit (0 commits behind); the PR remains draft and unmerged.
+- The isolated preview workflow runs on audit-branch pushes and checks `node --check app.js`, required static assets, and the deployment target before checking Cloudflare credentials.
+- The first workflow attempt stopped at credential preflight because the repository Actions secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` were empty. No preview deployment occurred. The next workflow attempt moves static checks before the credential check so the code check can complete independently.
+- No production Worker deployment, PR merge, campaign reopen, or live payout was performed.
