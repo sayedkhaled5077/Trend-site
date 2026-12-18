@@ -28,22 +28,17 @@
                     if (localStorage.getItem("trend.theme.v1") === "light") theme = "light";
                 } catch (e) {}
                 root.setAttribute("data-theme", theme);
-                var signedIn = false;
+                // Preview only: clear stale Supabase sessions and always start signed out.
                 try {
-                    for (var i = 0; i < localStorage.length; i++) {
+                    for (var i = localStorage.length - 1; i >= 0; i--) {
                         var key = localStorage.key(i) || "";
-                        if (
-                            key.indexOf("sb-") === 0 &&
-                            key.indexOf("auth-token") > -1 &&
-                            key.indexOf("code-verifier") === -1
-                        ) {
-                            signedIn = true;
-                            break;
+                        if (key.indexOf("sb-") === 0 && key.indexOf("auth-token") > -1) {
+                            localStorage.removeItem(key);
                         }
                     }
                 } catch (e) {}
-                root.classList.remove("tr-landing-on");
-                root.classList.add(signedIn ? "tr-app" : "tr-landing-on");
+                root.classList.remove("tr-app");
+                root.classList.add("tr-landing-on");
             })();
         </script>
         <script>
@@ -57,6 +52,9 @@
         </script>
     </head>
     <body>
+        <div id="tr-preview-notice" role="status" style="position:sticky;top:0;z-index:99999;padding:12px 16px;background:#7c2d12;color:#fff;text-align:center;font:700 13px/1.7 Almarai,system-ui,sans-serif;box-shadow:0 2px 12px #0003">
+            نسخة معاينة آمنة — غير متصلة بقاعدة البيانات. تسجيل الدخول والمهام والشحن والسحب غير مفعّلين، ولن يتم حفظ أي طلب أو رصيد.
+        </div>
         <div class="tr-landing" id="tr-landing">
             <div class="tr-hero-card">
                 <h1 class="tr-brand">تريند</h1>
