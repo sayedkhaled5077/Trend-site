@@ -3167,6 +3167,25 @@ function TasksPage(props) {
     load();
   }, [load]);
 
+  // Keep the member task list in sync after an administrator approves a submission.
+  useEffect(function () {
+    var refreshQuietly = function () {
+      Promise.all([qm(), Km(props.profile.id)])
+        .then(function (rows) {
+          setTasks(rows[0] || []);
+          setSubs(rows[1] || []);
+          setErr("");
+        })
+        .catch(function (e) { setErr(e.message); });
+    };
+    var timer = setInterval(refreshQuietly, 15000);
+    window.addEventListener("focus", refreshQuietly);
+    return function () {
+      clearInterval(timer);
+      window.removeEventListener("focus", refreshQuietly);
+    };
+  }, [props.profile.id]);
+
   var platAccounts = (props.accounts || []).filter(function (a) {
     return a.platform === platform;
   });
@@ -3181,7 +3200,10 @@ function TasksPage(props) {
   );
 
   var shown = tasks.filter(function (t) {
-    return t.platform === platform && t.interaction === interaction;
+    var alreadyApproved = subs.some(function (sub) {
+      return sub.task_id === t.id && sub.status === "approved";
+    });
+    return t.platform === platform && t.interaction === interaction && !alreadyApproved;
   });
 
   var subOf = function (id) {
@@ -9406,15 +9428,14 @@ function CampaignControls(props) {
     let u = async (h, g, note) => {
       // Final decisions are made manually by an authenticated admin.
       // The database RPC records the review and performs the single settlement atomically.
-      if (String(note || "").trim().length < 3) {
-        setRErr(g
-          ? "اكتب ملاحظة المراجعة اليدوية (3 حروف على الأقل) قبل اعتماد المهمة."
-          : "اكتب سبب الرفض — العضو هيشوفه في صفحة المهام.");
+      var cleanNote = String(note || "").trim();
+      if (!g && cleanNote.length < 3) {
+        setRErr("اكتب سبب الرفض — العضو هيشوفه في صفحة المهام (3 حروف على الأقل).");
         return;
       }
       a(h);
       try {
-        (await reviewSubmissionNote(h, g, note), await l(), setAsk(null), setReason(""), setRErr(""));
+        (await reviewSubmissionNote(h, g, cleanNote || null), await l(), setAsk(null), setReason(""), setRErr(""));
       } catch (v) {
         n(v.message);
       } finally {
@@ -9584,9 +9605,9 @@ function CampaignControls(props) {
                         (h.units || 0) +
                         " وحدة · " +
                         O(h.reward),
-                      reasonLabel: ask.approve ? "ملاحظة المراجعة اليدوية (إجباري)" : "سبب الرفض (إجباري)",
+                      reasonLabel: ask.approve ? "ملاحظة القبول (اختياري)" : "سبب الرفض (إجباري)",
                       reasonPlaceholder: ask.approve
-                        ? "مثلاً: راجعت الحساب والمهمة والتفاعل ظاهر"
+                        ? "يمكنك كتابة ملاحظة إضافية أو تركها فارغة"
                         : "مثلاً: التفاعل مش ظاهر على الحساب",
                       reason: reason,
                       onReason: setReason,
